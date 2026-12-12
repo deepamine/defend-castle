@@ -1,4 +1,4 @@
-import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, SPIKE_W } from './game';
+import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, cx, cy } from './game';
 import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
 
 const INK = '#1e1e24';
@@ -45,9 +45,16 @@ function cloudSprite(scale: number, w: number, seed: number) {
   return c;
 }
 
+// 성 좌표(폭 150 기준)로 그리도록 캔버스를 줄인다
+function castleSpace(ctx: CanvasRenderingContext2D) {
+  ctx.translate(CASTLE_X, GROUND);
+  ctx.scale(CASTLE_SCALE, CASTLE_SCALE);
+  ctx.translate(-CASTLE_X, -GROUND);
+}
+
 function drawCastle(ctx: CanvasRenderingContext2D) {
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3 / CASTLE_SCALE;
   ctx.strokeStyle = INK;
   const stone = '#a3a6ad', stoneDark = '#8b8e96';
 
@@ -163,7 +170,10 @@ function buildBackground(scale: number) {
   hill(585, 26, 0.012, 0.6, '#8fcf62');
   hill(630, 20, 0.018, 2.2, '#6dbb4a');
 
+  ctx.save();
+  castleSpace(ctx);
   drawCastle(ctx);
+  ctx.restore();
 
   // 앞 땅
   ctx.beginPath();
@@ -327,9 +337,11 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   });
 
   // 깃발
+  ctx.save();
+  castleSpace(ctx);
   const fx = 225, fy = 372;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3 / CASTLE_SCALE;
   ctx.beginPath();
   ctx.moveTo(fx, 407);
   ctx.lineTo(fx, fy);
@@ -341,7 +353,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   ctx.closePath();
   ctx.fillStyle = '#e23b2e';
   ctx.fill();
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2 / CASTLE_SCALE;
   ctx.stroke();
 
   // 궁수와 탑 숫자
@@ -361,8 +373,11 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
       ctx.fillStyle = STICK;
       ctx.fill();
     }
-    outlinedText(ctx, String(g.archers), 172, 580, 20, '#ffffff');
-    outlinedText(ctx, '🏹', 278, 580, 18, '#ffffff');
+  }
+  ctx.restore();
+  if (g.archers > 0) {
+    outlinedText(ctx, String(g.archers), cx(172), cy(580), 18, '#ffffff');
+    outlinedText(ctx, '🏹', cx(278), cy(580), 16, '#ffffff');
   }
 
   // 가시

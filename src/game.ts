@@ -4,12 +4,17 @@ import { CARDS, Card } from './cards';
 // 논리 해상도 9:16
 export const W = 450, H = 800, GROUND = 690;
 export const GRAVITY = 1500;
-export const CASTLE_X = 225, CASTLE_L = 150, CASTLE_R = 300;
+export const CASTLE_X = 225;
+// 성은 폭 150 기준 좌표로 설계하고 가운데 바닥을 기준으로 줄여서 쓴다
+export const CASTLE_SCALE = 0.72;
+export const cx = (x: number) => CASTLE_X + (x - CASTLE_X) * CASTLE_SCALE;
+export const cy = (y: number) => GROUND - (GROUND - y) * CASTLE_SCALE;
+export const CASTLE_L = cx(150), CASTLE_R = cx(300);
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
 export const WAVE_COUNT = 5;
-const MAX_ACTIVE = 22;
-const MAX_ARCHERS = 12;
+const MAX_ACTIVE = 24;
+const MAX_ARCHERS = 8;
 
 export interface Rect { l: number; r: number; t: number }
 // 성벽, 양쪽 탑, 가운데 망루
@@ -18,7 +23,7 @@ export const CASTLE_RECTS: Rect[] = [
   { l: 150, r: 195, t: 500 },
   { l: 255, r: 300, t: 500 },
   { l: 200, r: 250, t: 470 },
-];
+].map((r) => ({ l: cx(r.l), r: cx(r.r), t: cy(r.t) }));
 
 export type Kind = 'basic' | 'balloon' | 'heavy';
 export type EState = 'walk' | 'attack' | 'rag' | 'dead';
@@ -26,18 +31,18 @@ export type Phase = 'title' | 'play' | 'pick' | 'over' | 'win';
 
 interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
 export const KINDS: Record<Kind, KindDef> = {
-  basic: { hp: 100, speed: 24, dps: 2, s: 1, score: 10 },
-  balloon: { hp: 80, speed: 27, dps: 2, s: 0.95, score: 15 },
-  heavy: { hp: 180, speed: 14, dps: 4, s: 1.3, score: 30 },
+  basic: { hp: 100, speed: 24, dps: 3.5, s: 1, score: 10 },
+  balloon: { hp: 80, speed: 27, dps: 3, s: 0.95, score: 15 },
+  heavy: { hp: 200, speed: 15, dps: 6, s: 1.3, score: 30 },
 };
 
 interface WaveDef { count: number; interval: number; mix: Partial<Record<Kind, number>>; speedMul: number }
 const WAVES: WaveDef[] = [
-  { count: 10, interval: 1.6, mix: { basic: 1 }, speedMul: 1 },
-  { count: 14, interval: 1.35, mix: { basic: 0.7, balloon: 0.3 }, speedMul: 1.05 },
-  { count: 18, interval: 1.15, mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, speedMul: 1.1 },
-  { count: 22, interval: 1.0, mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, speedMul: 1.18 },
-  { count: 28, interval: 0.85, mix: { basic: 0.45, balloon: 0.3, heavy: 0.25 }, speedMul: 1.25 },
+  { count: 10, interval: 1.5, mix: { basic: 1 }, speedMul: 1 },
+  { count: 20, interval: 1.0, mix: { basic: 0.7, balloon: 0.3 }, speedMul: 1.2 },
+  { count: 24, interval: 0.9, mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, speedMul: 1.25 },
+  { count: 32, interval: 0.75, mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, speedMul: 1.35 },
+  { count: 40, interval: 0.65, mix: { basic: 0.45, balloon: 0.3, heavy: 0.25 }, speedMul: 1.5 },
 ];
 
 export interface Enemy {
@@ -274,7 +279,7 @@ export class Game {
       } else {
         this.castleHp -= KINDS[e.kind].dps * dt;
       }
-      if (this.onSpikes(e.x)) this.damage(e, 14 * this.lvl('spikes') * dt);
+      if (this.onSpikes(e.x)) this.damage(e, 8 * this.lvl('spikes') * dt);
       return;
     }
 
@@ -311,7 +316,7 @@ export class Game {
 
     if (!e.held && e.state === 'rag' && e.kind !== 'heavy' && this.has('archer') && this.archers < MAX_ARCHERS) {
       const c = r.center();
-      if (c.x > CASTLE_L && c.x < CASTLE_R && c.y > 400 && c.y < GROUND) {
+      if (c.x > CASTLE_L && c.x < CASTLE_R && c.y > cy(400) && c.y < GROUND) {
         this.convert(e);
         return;
       }
@@ -374,7 +379,7 @@ export class Game {
       this.lightning(e);
     }
     let dmg = e.kind === 'heavy' ? 0 : Math.max(0, impact - 480) * 0.28 * this.fallMul();
-    if (spike && impact > 200) dmg += 35;
+    if (spike && impact > 200) dmg += 25;
     if (this.has('explode') && !e.exploded && impact > 650) {
       e.exploded = true;
       this.explode(e.rag!.center(), e);
@@ -443,8 +448,8 @@ export class Game {
     e.state = 'dead';
     e.deadT = 99;
     this.score += 20;
-    this.popup(CASTLE_X, 440, '궁수 합류!', '#9dff8a', 18, 1);
-    this.effects.push({ kind: 'spark', x: CASTLE_X, y: 470, t: 0 });
+    this.popup(CASTLE_X, cy(440), '궁수 합류!', '#9dff8a', 18, 1);
+    this.effects.push({ kind: 'spark', x: CASTLE_X, y: cy(470), t: 0 });
   }
 
   private popup(x: number, y: number, text: string, color: string, size: number, life: number) {
@@ -518,19 +523,20 @@ export class Game {
       if (b === src || b.state === 'dead' || b.held) continue;
       const cb = this.center(b);
       const d = Math.hypot(cb.x - c.x, cb.y - c.y);
-      if (d > 85) continue;
-      const f = 1 - d / 85;
+      if (d > 72) continue;
+      const f = 1 - d / 72;
       if (b.kind !== 'heavy') {
         if (!b.rag) {
           b.rag = new Ragdoll(b.x, GROUND, b.s);
           b.state = 'rag';
         }
         b.thrown = true;
+        b.exploded = true; // 폭발에 날아간 적은 다시 터지지 않아 연쇄 폭발이 끝없이 번지지 않는다
         b.settle = 0;
         const nx = (cb.x - c.x) / (d || 1);
         b.rag.addVel(nx * 550 * f, -350 - 300 * f);
       }
-      this.damage(b, 40 * f + 10, true);
+      this.damage(b, 30 * f + 10, true);
     }
   }
 
@@ -562,7 +568,7 @@ export class Game {
     if (!this.archers) return;
     this.archerT -= dt;
     if (this.archerT > 0) return;
-    this.archerT = Math.max(0.25, 2.2 / this.archers);
+    this.archerT = Math.max(0.4, 3 / this.archers);
     let target: Enemy | null = null, bd = 260;
     for (const e of this.enemies) {
       if (e.state === 'dead' || e.held) continue;
@@ -574,7 +580,7 @@ export class Game {
     }
     if (!target) return;
     const c = this.center(target);
-    const fx = c.x < CASTLE_X ? 172 : 278, fy = 492;
+    const fx = c.x < CASTLE_X ? cx(172) : cx(278), fy = cy(492);
     const T = 0.55 + Math.abs(c.x - fx) / 900;
     const tx = target.state === 'walk' ? c.x + target.dir * target.speed * T : c.x;
     const g = GRAVITY * 0.5;
@@ -593,7 +599,7 @@ export class Game {
         if (e.state === 'dead' || e.held) continue;
         const c = this.center(e);
         if (Math.hypot(c.x - a.x, c.y - a.y) < 16 * e.s) {
-          this.damage(e, e.kind === 'heavy' ? 30 : 45);
+          this.damage(e, e.kind === 'heavy' ? 20 : 35);
           a.dead = true;
           break;
         }
