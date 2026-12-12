@@ -1,0 +1,695 @@
+import { DT, Ragdoll, HIP, HEAD } from './physics';
+import { CARDS, Card } from './cards';
+
+// 논리 해상도 9:16
+export const W = 450, H = 800, GROUND = 690;
+export const GRAVITY = 1500;
+export const CASTLE_X = 225, CASTLE_L = 150, CASTLE_R = 300;
+export const SPIKE_W = 48;
+export const MAX_HP = 100;
+export const WAVE_COUNT = 5;
+const MAX_ACTIVE = 22;
+const MAX_ARCHERS = 12;
+
+export interface Rect { l: number; r: number; t: number }
+// 성벽, 양쪽 탑, 가운데 망루
+export const CASTLE_RECTS: Rect[] = [
+  { l: 150, r: 300, t: 560 },
+  { l: 150, r: 195, t: 500 },
+  { l: 255, r: 300, t: 500 },
+  { l: 200, r: 250, t: 470 },
+];
+
+export type Kind = 'basic' | 'balloon' | 'heavy';
+export type EState = 'walk' | 'attack' | 'rag' | 'dead';
+export type Phase = 'title' | 'play' | 'pick' | 'over' | 'win';
+
+interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
+export const KINDS: Record<Kind, KindDef> = {
+  basic: { hp: 100, speed: 24, dps: 2, s: 1, score: 10 },
+  balloon: { hp: 80, speed: 27, dps: 2, s: 0.95, score: 15 },
+  heavy: { hp: 180, speed: 14, dps: 4, s: 1.3, score: 30 },
+};
+
+interface WaveDef { count: number; interval: number; mix: Partial<Record<Kind, number>>; speedMul: number }
+const WAVES: WaveDef[] = [
+  { count: 10, interval: 1.6, mix: { basic: 1 }, speedMul: 1 },
+  { count: 14, interval: 1.35, mix: { basic: 0.7, balloon: 0.3 }, speedMul: 1.05 },
+  { count: 18, interval: 1.15, mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, speedMul: 1.1 },
+  { count: 22, interval: 1.0, mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, speedMul: 1.18 },
+  { count: 28, interval: 0.85, mix: { basic: 0.45, balloon: 0.3, heavy: 0.25 }, speedMul: 1.25 },
+];
+
+export interface Enemy {
+  id: number;
+  kind: Kind;
+  state: EState;
+  x: number;
+  dir: 1 | -1;
+  speed: number;
+  hp: number;
+  maxHp: number;
+  s: number;
+  walkT: number;
+  rag: Ragdoll | null;
+  held: boolean;
+  thrown: boolean; // 던져졌거나 튕겨 나가 날아가는 중
+  settle: number;
+  balloon: boolean;
+  floatT: number;
+  charged: boolean;
+  exploded: boolean;
+  hitCd: number;
+  impCd: number;
+  deadT: number;
+  hurtT: number;
+}
+
+export interface Popup { x: number; y: number; text: string; color: string; size: number; t: number; life: number }
+export type Effect =
+  | { kind: 'boom'; x: number; y: number; t: number }
+  | { kind: 'bolt'; pts: number[]; t: number }
+  | { kind: 'spark'; x: number; y: number; t: number }
+  | { kind: 'pop'; x: number; y: number; t: number };
+export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
+
+interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
+
+function shuffle<T>(a: T[]) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export class Game {
+  phase: Phase = 'title';
+  enemies: Enemy[] = [];
+  popups: Popup[] = [];
+  effects: Effect[] = [];
+  arrows: Arrow[] = [];
+  grabs = new Map<number, Grab>();
+  cards = new Map<string, number>();
+  choices: Card[] = [];
+  castleHp = MAX_HP;
+  score = 0;
+  kills = 0;
+  wave = 0;
+  combo = 0;
+  comboT = 0;
+  maxCombo = 0;
+  shake = 0;
+  time = 0;
+  slow = 1;
+  archers = 0;
+  bannerT = 0;
+  private acc = 0;
+  private spawnList: Kind[] = [];
+  private spawnT = 0;
+  private spawnInterval = 1;
+  private speedMul = 1;
+  private archerT = 0;
+  private nextId = 1;
+  private pairHits = new Map<number, number>(); // 같은 두 적이 계속 맞부딪혀 콤보가 부풀지 않게
+  onPhase?: (p: Phase) => void;
+
+  start() {
+    this.enemies = [];
+    this.popups = [];
+    this.effects = [];
+    this.arrows = [];
+    this.grabs.clear();
+    this.cards.clear();
+    this.castleHp = MAX_HP;
+    this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
+    this.shake = this.time = this.archers = 0;
+    this.slow = 1;
+    this.startWave(1);
+  }
+
+  lvl(id: string) {
+    return this.cards.get(id) ?? 0;
+  }
+  has(id: string) {
+    return this.lvl(id) > 0;
+  }
+  fallMul() {
+    return 1 + 0.5 * this.lvl('heavy');
+  }
+
+  private setPhase(p: Phase) {
+    this.phase = p;
+    this.onPhase?.(p);
+  }
+
+  private startWave(n: number) {
+    const def = WAVES[n - 1];
+    this.wave = n;
+    const list: Kind[] = [];
+    for (const [k, frac] of Object.entries(def.mix) as [Kind, number][]) {
+      for (let i = 0; i < Math.round(def.count * frac); i++) list.push(k);
+    }
+    shuffle(list);
+    // 처음 두 명은 기본 졸개로 시작
+    list.push('basic', 'basic');
+    this.spawnList = list;
+    this.spawnInterval = def.interval;
+    this.speedMul = def.speedMul;
+    this.spawnT = 1.2;
+    this.bannerT = 2;
+    this.setPhase('play');
+  }
+
+  chooseCard(id: string) {
+    if (this.phase !== 'pick') return;
+    if (id === 'repair') this.castleHp = Math.min(MAX_HP, this.castleHp + 40);
+    this.cards.set(id, this.lvl(id) + 1);
+    this.startWave(this.wave + 1);
+  }
+
+  private pickChoices() {
+    const pool = CARDS.filter((c) => c.stack || !this.has(c.id));
+    this.choices = shuffle(pool.slice()).slice(0, 3);
+  }
+
+  update(realDt: number) {
+    if (this.phase !== 'play') return;
+    realDt = Math.min(realDt, 0.05);
+    const target = this.grabs.size > 0 && this.has('slowmo') ? 0.35 : 1;
+    this.slow += (target - this.slow) * Math.min(1, realDt * 10);
+    this.acc += realDt * this.slow;
+    let n = 0;
+    while (this.acc >= DT && n < 10 && this.phase === 'play') {
+      this.step();
+      this.acc -= DT;
+      n++;
+    }
+    if (n >= 10) this.acc = 0;
+  }
+
+  alive(e: Enemy) {
+    return e.state !== 'dead';
+  }
+
+  private step() {
+    const dt = DT;
+    this.time += dt;
+    this.bannerT = Math.max(0, this.bannerT - dt);
+
+    if (this.spawnList.length) {
+      this.spawnT -= dt;
+      if (this.spawnT <= 0 && this.enemies.filter((e) => this.alive(e)).length < MAX_ACTIVE) {
+        this.spawn(this.spawnList.pop()!);
+        this.spawnT = this.spawnInterval * (0.7 + Math.random() * 0.6);
+      }
+    }
+
+    for (const e of this.enemies) this.updateEnemy(e, dt);
+    this.collideProjectiles();
+    this.updateArchers(dt);
+    this.updateArrows(dt);
+
+    for (const p of this.popups) p.t += dt;
+    this.popups = this.popups.filter((p) => p.t < p.life);
+    for (const f of this.effects) f.t += dt;
+    this.effects = this.effects.filter((f) => f.t < (f.kind === 'boom' ? 0.45 : 0.3));
+    if (this.comboT > 0) {
+      this.comboT -= dt;
+      if (this.comboT <= 0) this.combo = 0;
+    }
+    this.shake = Math.max(0, this.shake - dt * 30);
+    this.enemies = this.enemies.filter((e) => !(e.state === 'dead' && e.deadT > 2.6));
+
+    if (this.castleHp <= 0) {
+      this.castleHp = 0;
+      this.releaseAll();
+      this.setPhase('over');
+    } else if (!this.spawnList.length && !this.enemies.some((e) => this.alive(e))) {
+      this.releaseAll();
+      if (this.wave >= WAVE_COUNT) {
+        this.setPhase('win');
+      } else {
+        this.pickChoices();
+        this.setPhase('pick');
+      }
+    }
+  }
+
+  private spawn(kind: Kind) {
+    const d = KINDS[kind];
+    const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    this.enemies.push({
+      id: this.nextId++, kind, state: 'walk', x: dir > 0 ? -18 : W + 18, dir,
+      speed: d.speed * this.speedMul * (0.9 + Math.random() * 0.2),
+      hp: d.hp, maxHp: d.hp, s: d.s, walkT: Math.random() * 3,
+      rag: null, held: false, thrown: false, settle: 0,
+      balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
+      hitCd: 0, impCd: 0, deadT: 0, hurtT: 0,
+    });
+  }
+
+  onSpikes(x: number) {
+    return this.has('spikes') && ((x > CASTLE_L - SPIKE_W && x < CASTLE_L) || (x > CASTLE_R && x < CASTLE_R + SPIKE_W));
+  }
+
+  center(e: Enemy) {
+    return e.rag ? e.rag.center() : { x: e.x, y: GROUND - 28 * e.s };
+  }
+
+  private updateEnemy(e: Enemy, dt: number) {
+    e.hitCd = Math.max(0, e.hitCd - dt);
+    e.impCd = Math.max(0, e.impCd - dt);
+    e.hurtT = Math.max(0, e.hurtT - dt);
+
+    if (e.state === 'walk' || e.state === 'attack') {
+      e.walkT += dt;
+      if (e.state === 'walk') {
+        const tx = e.dir > 0 ? CASTLE_L - 8 * e.s : CASTLE_R + 8 * e.s;
+        e.x += e.dir * e.speed * dt;
+        if ((e.x - tx) * e.dir >= 0) {
+          e.x = tx;
+          e.state = 'attack';
+        }
+      } else {
+        this.castleHp -= KINDS[e.kind].dps * dt;
+      }
+      if (this.onSpikes(e.x)) this.damage(e, 14 * this.lvl('spikes') * dt);
+      return;
+    }
+
+    const r = e.rag;
+    if (!r) return;
+    if (e.state === 'dead') e.deadT += dt;
+
+    // 풍선을 단 적은 터지기 전까지 둥실 떠서 멀리 날아간다
+    let g = GRAVITY, damp = 0.998;
+    if (e.balloon && !e.held) {
+      g = GRAVITY * 0.22;
+      damp = 0.993;
+      if (e.thrown) {
+        e.floatT += dt;
+        if (e.floatT > 2.2) this.popBalloon(e);
+      }
+    }
+
+    const grab = e.held ? this.grabOf(e) : undefined;
+    if (grab) {
+      r.pin = grab.idx;
+      const p = r.pts[grab.idx];
+      // 중갑병은 낮게만 들린다
+      const ty = e.kind === 'heavy' ? Math.max(grab.ty, GROUND - 70) : grab.ty;
+      p.px = p.x;
+      p.py = p.y;
+      p.x += (grab.tx - p.x) * 0.35;
+      p.y += (ty - p.y) * 0.35;
+    } else {
+      r.pin = -1;
+    }
+    r.integrate(g, damp);
+    r.solve(3);
+
+    if (!e.held && e.state === 'rag' && e.kind !== 'heavy' && this.has('archer') && this.archers < MAX_ARCHERS) {
+      const c = r.center();
+      if (c.x > CASTLE_L && c.x < CASTLE_R && c.y > 400 && c.y < GROUND) {
+        this.convert(e);
+        return;
+      }
+    }
+
+    let impact = 0, spike = false;
+    for (const p of r.pts) {
+      const vx = p.x - p.px;
+      if (p.x < -30) {
+        p.x = -30;
+        p.px = p.x + vx * 0.5;
+      } else if (p.x > W + 30) {
+        p.x = W + 30;
+        p.px = p.x + vx * 0.5;
+      }
+      if (p.y > GROUND) {
+        impact = Math.max(impact, this.land(p, GROUND));
+        if (this.onSpikes(p.x)) spike = true;
+      }
+      for (const rc of CASTLE_RECTS) {
+        if (p.x <= rc.l || p.x >= rc.r || p.y <= rc.t) continue;
+        const up = p.y - rc.t, left = p.x - rc.l, right = rc.r - p.x;
+        if (up <= Math.min(left, right)) {
+          impact = Math.max(impact, this.land(p, rc.t));
+        } else {
+          const pvx = p.x - p.px;
+          p.x = left < right ? rc.l : rc.r;
+          p.px = p.x + pvx * 0.4;
+        }
+      }
+    }
+    if (impact > 0 && e.thrown && e.state === 'rag') this.onImpact(e, impact, spike);
+
+    if (e.held) {
+      e.settle = 0;
+      return;
+    }
+    const vh = r.vel(HIP), vd = r.vel(HEAD);
+    if (Math.hypot(vh.x, vh.y) < 60 && Math.hypot(vd.x, vd.y) < 80) e.settle += dt;
+    else e.settle = 0;
+    if (e.settle > 0.6 && e.state === 'rag') this.getUp(e);
+  }
+
+  // 바닥에 닿은 점을 되튕기고 수직 충돌 속도를 돌려준다
+  private land(p: { x: number; y: number; px: number; py: number }, y: number) {
+    const vy = p.y - p.py;
+    p.y = y;
+    p.py = y + vy * 0.25;
+    p.px = p.x - (p.x - p.px) * 0.75;
+    return vy / DT;
+  }
+
+  private onImpact(e: Enemy, impact: number, spike: boolean) {
+    if (impact < 150 || e.impCd > 0) return;
+    e.impCd = 0.15;
+    if (e.balloon) this.popBalloon(e);
+    if (impact > 600) this.shake = Math.min(10, this.shake + impact / 350);
+    if (e.charged) {
+      e.charged = false;
+      this.lightning(e);
+    }
+    let dmg = e.kind === 'heavy' ? 0 : Math.max(0, impact - 480) * 0.28 * this.fallMul();
+    if (spike && impact > 200) dmg += 35;
+    if (this.has('explode') && !e.exploded && impact > 650) {
+      e.exploded = true;
+      this.explode(e.rag!.center(), e);
+    }
+    if (dmg > 0) this.damage(e, dmg, true);
+  }
+
+  private getUp(e: Enemy) {
+    let x = e.rag!.pts[HIP].x;
+    if (x > CASTLE_L - 4 && x < CASTLE_R + 4) x = x < CASTLE_X ? CASTLE_L - 10 : CASTLE_R + 10;
+    x = Math.max(-15, Math.min(W + 15, x));
+    e.x = x;
+    e.dir = x < CASTLE_X ? 1 : -1;
+    e.rag = null;
+    e.state = 'walk';
+    e.thrown = e.charged = false;
+    e.settle = e.floatT = 0;
+  }
+
+  damage(e: Enemy, d: number, byThrow = false) {
+    if (e.state === 'dead' || d <= 0) return;
+    e.hp -= d;
+    e.hurtT = 0.2;
+    if (d >= 5) {
+      const c = this.center(e);
+      this.popup(c.x, c.y - 24, String(Math.round(d)), '#ffffff', 15, 0.7);
+    }
+    if (e.hp <= 0) this.kill(e, byThrow);
+  }
+
+  private kill(e: Enemy, byThrow: boolean) {
+    if (!e.rag) e.rag = new Ragdoll(e.x, GROUND, e.s, -e.dir * 120, -260);
+    e.state = 'dead';
+    e.deadT = 0;
+    e.charged = false;
+    if (e.held) {
+      for (const [id, g] of this.grabs) if (g.e === e) this.grabs.delete(id);
+      e.held = false;
+      e.rag.pin = -1;
+    }
+    this.popBalloon(e);
+    this.kills++;
+    if (byThrow) this.bumpCombo();
+    const pts = KINDS[e.kind].score * Math.min(10, Math.max(1, this.combo));
+    this.score += pts;
+    const c = e.rag.center();
+    this.popup(c.x, c.y - 40, `+${pts}`, '#ffd23f', 18, 0.9);
+  }
+
+  private bumpCombo() {
+    this.combo++;
+    this.comboT = 1.6;
+    this.maxCombo = Math.max(this.maxCombo, this.combo);
+  }
+
+  private popBalloon(e: Enemy) {
+    if (!e.balloon) return;
+    e.balloon = false;
+    const c = e.rag ? e.rag.pts[HEAD] : { x: e.x, y: GROUND - 46 * e.s };
+    this.effects.push({ kind: 'pop', x: c.x, y: c.y - 30 * e.s, t: 0 });
+    this.popup(c.x, c.y - 40, '펑!', '#ff8a7a', 16, 0.6);
+  }
+
+  private convert(e: Enemy) {
+    this.archers++;
+    e.state = 'dead';
+    e.deadT = 99;
+    this.score += 20;
+    this.popup(CASTLE_X, 440, '궁수 합류!', '#9dff8a', 18, 1);
+    this.effects.push({ kind: 'spark', x: CASTLE_X, y: 470, t: 0 });
+  }
+
+  private popup(x: number, y: number, text: string, color: string, size: number, life: number) {
+    if (this.popups.length > 40) this.popups.shift();
+    this.popups.push({ x: Math.max(30, Math.min(W - 30, x)), y, text, color, size, t: 0, life });
+  }
+
+  // 날아가는 적이 다른 적에 부딪히면 볼링처럼 쓰러뜨린다
+  private collideProjectiles() {
+    if (this.pairHits.size > 300) {
+      for (const [k, t] of this.pairHits) if (this.time - t > 0.6) this.pairHits.delete(k);
+    }
+    for (const a of this.enemies) {
+      if (!a.rag || !(a.held || a.thrown)) continue;
+      if (a.state === 'dead' && a.deadT > 1.2) continue;
+      const v = a.rag.vel(HIP);
+      if (Math.hypot(v.x, v.y) < 260) continue;
+      const ca = a.rag.center();
+      const ra = 13 * a.s;
+      for (const b of this.enemies) {
+        if (b === a || b.state === 'dead' || b.held || b.hitCd > 0) continue;
+        const key = Math.min(a.id, b.id) * 100000 + Math.max(a.id, b.id);
+        if (this.time - (this.pairHits.get(key) ?? -9) < 0.6) continue;
+        const cb = this.center(b);
+        const rr = ra + 13 * b.s;
+        const dx = cb.x - ca.x, dy = cb.y - ca.y;
+        if (dx * dx + dy * dy > rr * rr) continue;
+        const bv = b.rag ? b.rag.vel(HIP) : { x: b.state === 'walk' ? b.dir * b.speed : 0, y: 0 };
+        const rvx = v.x - bv.x, rvy = v.y - bv.y;
+        const rs = Math.hypot(rvx, rvy);
+        if (rs < 260) continue;
+        this.pairHits.set(key, this.time);
+        this.hit(a, b, rvx, rvy, rs, (ca.x + cb.x) / 2, (ca.y + cb.y) / 2);
+        if (!a.rag) break;
+      }
+    }
+  }
+
+  private hit(a: Enemy, b: Enemy, vx: number, vy: number, rs: number, mx: number, my: number) {
+    b.hitCd = 0.4;
+    this.bumpCombo();
+    this.shake = Math.min(10, this.shake + rs / 300);
+    this.effects.push({ kind: 'spark', x: mx, y: my, t: 0 });
+    this.popup(mx, my - 14, '쾅!', '#ffd23f', 17, 0.5);
+    this.popBalloon(a);
+    if (a.charged) {
+      a.charged = false;
+      this.lightning(a);
+    }
+    if (b.kind === 'heavy') {
+      // 중갑병은 쓰러지지 않고 위에서 떨어진 적에 크게 다친다
+      this.damage(b, rs * 0.16 * this.fallMul(), true);
+      a.rag!.addVel(-vx * 0.5, -vy * 0.5 - 200);
+      return;
+    }
+    if (!b.rag) {
+      b.rag = new Ragdoll(b.x, GROUND, b.s);
+      b.state = 'rag';
+    }
+    b.thrown = true;
+    b.settle = 0;
+    b.rag.addVel(vx * 0.7, vy * 0.7 - 180);
+    a.rag!.addVel(-vx * 0.4, -vy * 0.4);
+    this.damage(b, rs * 0.03, true);
+  }
+
+  private explode(c: { x: number; y: number }, src: Enemy) {
+    this.effects.push({ kind: 'boom', x: c.x, y: c.y, t: 0 });
+    this.shake = Math.min(12, this.shake + 7);
+    for (const b of this.enemies) {
+      if (b === src || b.state === 'dead' || b.held) continue;
+      const cb = this.center(b);
+      const d = Math.hypot(cb.x - c.x, cb.y - c.y);
+      if (d > 85) continue;
+      const f = 1 - d / 85;
+      if (b.kind !== 'heavy') {
+        if (!b.rag) {
+          b.rag = new Ragdoll(b.x, GROUND, b.s);
+          b.state = 'rag';
+        }
+        b.thrown = true;
+        b.settle = 0;
+        const nx = (cb.x - c.x) / (d || 1);
+        b.rag.addVel(nx * 550 * f, -350 - 300 * f);
+      }
+      this.damage(b, 40 * f + 10, true);
+    }
+  }
+
+  private lightning(src: Enemy) {
+    let cur = this.center(src);
+    const pts = [cur.x, cur.y];
+    const done = new Set<Enemy>([src]);
+    for (let i = 0; i < 3; i++) {
+      let best: Enemy | null = null, bd = 190;
+      for (const e of this.enemies) {
+        if (done.has(e) || e.state === 'dead') continue;
+        const c = this.center(e);
+        const d = Math.hypot(c.x - cur.x, c.y - cur.y);
+        if (d < bd) {
+          bd = d;
+          best = e;
+        }
+      }
+      if (!best) break;
+      done.add(best);
+      cur = this.center(best);
+      pts.push(cur.x, cur.y);
+      this.damage(best, 55, true);
+    }
+    if (pts.length > 2) this.effects.push({ kind: 'bolt', pts, t: 0 });
+  }
+
+  private updateArchers(dt: number) {
+    if (!this.archers) return;
+    this.archerT -= dt;
+    if (this.archerT > 0) return;
+    this.archerT = Math.max(0.25, 2.2 / this.archers);
+    let target: Enemy | null = null, bd = 260;
+    for (const e of this.enemies) {
+      if (e.state === 'dead' || e.held) continue;
+      const d = Math.abs(this.center(e).x - CASTLE_X);
+      if (d < bd) {
+        bd = d;
+        target = e;
+      }
+    }
+    if (!target) return;
+    const c = this.center(target);
+    const fx = c.x < CASTLE_X ? 172 : 278, fy = 492;
+    const T = 0.55 + Math.abs(c.x - fx) / 900;
+    const tx = target.state === 'walk' ? c.x + target.dir * target.speed * T : c.x;
+    const g = GRAVITY * 0.5;
+    this.arrows.push({ x: fx, y: fy, vx: (tx - fx) / T, vy: (c.y - fy) / T - 0.5 * g * T, t: 0, dead: false });
+  }
+
+  private updateArrows(dt: number) {
+    for (const a of this.arrows) {
+      a.vy += GRAVITY * 0.5 * dt;
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.t += dt;
+      if (a.y > GROUND || a.t > 3) a.dead = true;
+      if (a.dead) continue;
+      for (const e of this.enemies) {
+        if (e.state === 'dead' || e.held) continue;
+        const c = this.center(e);
+        if (Math.hypot(c.x - a.x, c.y - a.y) < 16 * e.s) {
+          this.damage(e, e.kind === 'heavy' ? 30 : 45);
+          a.dead = true;
+          break;
+        }
+      }
+    }
+    this.arrows = this.arrows.filter((a) => !a.dead);
+  }
+
+  private grabOf(e: Enemy) {
+    for (const g of this.grabs.values()) if (g.e === e) return g;
+    return undefined;
+  }
+
+  private releaseAll() {
+    for (const g of this.grabs.values()) {
+      g.e.held = false;
+      if (g.e.rag) g.e.rag.pin = -1;
+    }
+    this.grabs.clear();
+  }
+
+  // ---- 입력 (논리 좌표) ----
+  pointerDown(id: number, x: number, y: number) {
+    if (this.phase !== 'play') return;
+    if (this.grabs.size >= (this.has('multi') ? 2 : 1)) return;
+    let best: Enemy | null = null, bd = 38;
+    for (const e of this.enemies) {
+      if (e.state === 'dead' || e.held) continue;
+      let d: number;
+      if (e.rag) {
+        d = Math.min(...e.rag.pts.map((p) => Math.hypot(p.x - x, p.y - y)));
+      } else {
+        const top = GROUND - 50 * e.s;
+        d = Math.hypot(x - e.x, y - Math.max(top, Math.min(GROUND, y)));
+      }
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (!best) return;
+    if (!best.rag) {
+      best.rag = new Ragdoll(best.x, GROUND, best.s);
+      best.state = 'rag';
+    }
+    let idx = 0, id2 = Infinity;
+    best.rag.pts.forEach((p, i) => {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < id2) {
+        id2 = d;
+        idx = i;
+      }
+    });
+    best.held = true;
+    best.settle = 0;
+    best.thrown = false;
+    this.grabs.set(id, { e: best, idx, tx: x, ty: y, hist: [{ x, y, t: performance.now() }] });
+  }
+
+  pointerMove(id: number, x: number, y: number) {
+    const g = this.grabs.get(id);
+    if (!g) return;
+    g.tx = x;
+    g.ty = y;
+    g.hist.push({ x, y, t: performance.now() });
+    if (g.hist.length > 8) g.hist.shift();
+  }
+
+  pointerUp(id: number) {
+    const g = this.grabs.get(id);
+    if (!g) return;
+    this.grabs.delete(id);
+    const e = g.e;
+    e.held = false;
+    if (!e.rag) return;
+    e.rag.pin = -1;
+    e.thrown = true;
+    const now = performance.now();
+    const h = g.hist;
+    let i = 0;
+    while (i < h.length - 1 && now - h[i].t > 90) i++;
+    const a = h[i], b = h[h.length - 1];
+    const span = (b.t - a.t) / 1000;
+    let vx = 0, vy = 0;
+    if (span > 0.005 && now - b.t < 100) {
+      vx = (b.x - a.x) / span;
+      vy = (b.y - a.y) / span;
+    }
+    const max = e.kind === 'heavy' ? 400 : 2600;
+    const sp = Math.hypot(vx, vy);
+    if (sp > max) {
+      vx *= max / sp;
+      vy *= max / sp;
+    }
+    e.rag.setVel(vx, vy);
+    if (sp > 1100 && this.has('lightning') && e.state === 'rag') e.charged = true;
+    e.floatT = 0;
+  }
+}

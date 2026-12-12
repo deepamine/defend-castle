@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#3b86d6" />
+    <link rel="icon" href="data:," />
+    <title>집어던져! 성주</title>
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="cv"></canvas>
+      <div id="hud">
+        <div class="hp">
+          <span class="lbl">성</span>
+          <div class="bar"><div class="fill" id="hpfill"></div></div>
+          <span id="hpnum">100</span>
+        </div>
+        <div class="stats">
+          <span>웨이브 <b id="wave">1</b>/5</span>
+          <span>점수 <b id="score">0</b></span>
+          <span>처치 <b id="kills">0</b></span>
+        </div>
+      </div>
+      <div id="overlay"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
