@@ -1,4 +1,4 @@
-import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, cx, cy } from './game';
+import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
 import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
 
 const INK = '#1e1e24';
@@ -307,6 +307,42 @@ function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: num
   }
 }
 
+// 하늘에서 탑으로 내려오는 빛기둥. 0.1초 동안 펼쳐지고 나머지 동안 가늘어지며 사라진다
+function drawPillar(ctx: CanvasRenderingContext2D, x: number, baseY: number, t: number) {
+  const k = t / EFFECT_LIFE.pillar;
+  const a = k < 0.1 ? k / 0.1 : 1 - (k - 0.1) / 0.9;
+  const w = 34 * (k < 0.1 ? 0.4 + 6 * k : 1 - 0.5 * (k - 0.1));
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const glow = ctx.createLinearGradient(x - w * 1.6, 0, x + w * 1.6, 0);
+  glow.addColorStop(0, 'rgba(255,220,120,0)');
+  glow.addColorStop(0.5, `rgba(255,220,120,${0.6 * a})`);
+  glow.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - w * 1.6, 0, w * 3.2, baseY);
+  const core = ctx.createLinearGradient(x - w * 0.35, 0, x + w * 0.35, 0);
+  core.addColorStop(0, 'rgba(255,255,255,0)');
+  core.addColorStop(0.5, `rgba(255,255,255,${0.95 * a})`);
+  core.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = core;
+  ctx.fillRect(x - w * 0.35, 0, w * 0.7, baseY);
+  const halo = ctx.createRadialGradient(x, baseY, 0, x, baseY, 64);
+  halo.addColorStop(0, `rgba(255,250,200,${0.85 * a})`);
+  halo.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 64, baseY - 64, 128, 128);
+  // 위로 올라가는 반짝이
+  ctx.fillStyle = `rgba(255,255,215,${a})`;
+  for (let i = 0; i < 16; i++) {
+    const sx = x + Math.sin(i * 37.7) * w * 0.9;
+    const sy = baseY - ((t * (160 + (i % 5) * 60) + ((i * 53) % 220)) % baseY);
+    const s = 1.5 + (i % 3);
+    ctx.fillRect(sx - s / 2, sy - s * 2, s, s * 4);
+    ctx.fillRect(sx - s * 2, sy - s / 2, s * 4, s);
+  }
+  ctx.restore();
+}
+
 function outlinedText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string) {
   ctx.font = `900 ${size}px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif`;
   ctx.textAlign = 'center';
@@ -446,6 +482,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
         }
         ctx.stroke();
       }
+    } else if (f.kind === 'pillar') {
+      drawPillar(ctx, f.x, f.y, f.t);
     } else {
       const k = f.t / 0.3;
       ctx.globalAlpha = 1 - k;
@@ -469,6 +507,12 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   ctx.globalAlpha = 1;
   ctx.restore();
 
+  // 아군 합류 순간 화면이 잠깐 밝아진다
+  for (const f of g.effects) {
+    if (f.kind !== 'pillar' || f.t > 0.18) continue;
+    ctx.fillStyle = `rgba(255,252,230,${0.4 * (1 - f.t / 0.18)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
   if (g.combo >= 2 && g.phase === 'play') {
     const pulse = 1 + Math.max(0, g.comboT - 1.3) * 1.2;
     outlinedText(ctx, `${g.combo} 콤보!`, CASTLE_X, 130, 30 * pulse, '#ffd23f');

@@ -75,7 +75,11 @@ export type Effect =
   | { kind: 'boom'; x: number; y: number; t: number }
   | { kind: 'bolt'; pts: number[]; t: number }
   | { kind: 'spark'; x: number; y: number; t: number }
-  | { kind: 'pop'; x: number; y: number; t: number };
+  | { kind: 'pop'; x: number; y: number; t: number }
+  | { kind: 'pillar'; x: number; y: number; t: number };
+export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1 };
+
+export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
 
 interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
@@ -118,6 +122,9 @@ export class Game {
   private nextId = 1;
   private pairHits = new Map<number, number>(); // 같은 두 적이 계속 맞부딪혀 콤보가 부풀지 않게
   onPhase?: (p: Phase) => void;
+  // 소리와 진동을 내는 쪽에 넘기는 이벤트. v는 세기나 콤보 수
+  sfx?: (name: Sfx, v?: number) => void;
+  private castleHitAcc = 0;
 
   start() {
     this.enemies = [];
@@ -163,6 +170,7 @@ export class Game {
     this.speedMul = def.speedMul;
     this.spawnT = 1.2;
     this.bannerT = 2;
+    this.sfx?.('wave');
     this.setPhase('play');
   }
 
@@ -170,6 +178,7 @@ export class Game {
     if (this.phase !== 'pick') return;
     if (id === 'repair') this.castleHp = Math.min(MAX_HP, this.castleHp + 40);
     this.cards.set(id, this.lvl(id) + 1);
+    this.sfx?.('card');
     this.startWave(this.wave + 1);
   }
 
@@ -218,7 +227,7 @@ export class Game {
     for (const p of this.popups) p.t += dt;
     this.popups = this.popups.filter((p) => p.t < p.life);
     for (const f of this.effects) f.t += dt;
-    this.effects = this.effects.filter((f) => f.t < (f.kind === 'boom' ? 0.45 : 0.3));
+    this.effects = this.effects.filter((f) => f.t < EFFECT_LIFE[f.kind]);
     if (this.comboT > 0) {
       this.comboT -= dt;
       if (this.comboT <= 0) this.combo = 0;
@@ -278,6 +287,11 @@ export class Game {
         }
       } else {
         this.castleHp -= KINDS[e.kind].dps * dt;
+        this.castleHitAcc += KINDS[e.kind].dps * dt;
+        if (this.castleHitAcc >= 2) {
+          this.castleHitAcc = 0;
+          this.sfx?.('castle');
+        }
       }
       if (this.onSpikes(e.x)) this.damage(e, 8 * this.lvl('spikes') * dt);
       return;
@@ -373,6 +387,7 @@ export class Game {
     if (impact < 150 || e.impCd > 0) return;
     e.impCd = 0.15;
     if (e.balloon) this.popBalloon(e);
+    if (impact > 300) this.sfx?.('impact', impact);
     if (impact > 600) this.shake = Math.min(10, this.shake + impact / 350);
     if (e.charged) {
       e.charged = false;
@@ -415,6 +430,7 @@ export class Game {
     e.state = 'dead';
     e.deadT = 0;
     e.charged = false;
+    this.sfx?.('death');
     if (e.held) {
       for (const [id, g] of this.grabs) if (g.e === e) this.grabs.delete(id);
       e.held = false;
@@ -444,12 +460,14 @@ export class Game {
   }
 
   private convert(e: Enemy) {
+    const tx = e.rag!.center().x < CASTLE_X ? cx(172) : cx(278);
     this.archers++;
     e.state = 'dead';
     e.deadT = 99;
     this.score += 20;
-    this.popup(CASTLE_X, cy(440), '궁수 합류!', '#9dff8a', 18, 1);
-    this.effects.push({ kind: 'spark', x: CASTLE_X, y: cy(470), t: 0 });
+    this.popup(tx, cy(400), '궁수 합류!', '#9dff8a', 18, 1.1);
+    this.effects.push({ kind: 'pillar', x: tx, y: cy(500), t: 0 });
+    this.sfx?.('convert');
   }
 
   private popup(x: number, y: number, text: string, color: string, size: number, life: number) {
@@ -491,6 +509,7 @@ export class Game {
   private hit(a: Enemy, b: Enemy, vx: number, vy: number, rs: number, mx: number, my: number) {
     b.hitCd = 0.4;
     this.bumpCombo();
+    this.sfx?.('hit', this.combo);
     this.shake = Math.min(10, this.shake + rs / 300);
     this.effects.push({ kind: 'spark', x: mx, y: my, t: 0 });
     this.popup(mx, my - 14, '쾅!', '#ffd23f', 17, 0.5);
@@ -518,6 +537,7 @@ export class Game {
 
   private explode(c: { x: number; y: number }, src: Enemy) {
     this.effects.push({ kind: 'boom', x: c.x, y: c.y, t: 0 });
+    this.sfx?.('boom');
     this.shake = Math.min(12, this.shake + 7);
     for (const b of this.enemies) {
       if (b === src || b.state === 'dead' || b.held) continue;
@@ -561,7 +581,10 @@ export class Game {
       pts.push(cur.x, cur.y);
       this.damage(best, 55, true);
     }
-    if (pts.length > 2) this.effects.push({ kind: 'bolt', pts, t: 0 });
+    if (pts.length > 2) {
+      this.effects.push({ kind: 'bolt', pts, t: 0 });
+      this.sfx?.('zap');
+    }
   }
 
   private updateArchers(dt: number) {
@@ -656,6 +679,7 @@ export class Game {
     best.held = true;
     best.settle = 0;
     best.thrown = false;
+    this.sfx?.('grab');
     this.grabs.set(id, { e: best, idx, tx: x, ty: y, hist: [{ x, y, t: performance.now() }] });
   }
 
@@ -695,6 +719,7 @@ export class Game {
       vy *= max / sp;
     }
     e.rag.setVel(vx, vy);
+    if (sp > 300) this.sfx?.('throw', sp);
     if (sp > 1100 && this.has('lightning') && e.state === 'rag') e.charged = true;
     e.floatT = 0;
   }

@@ -39,6 +39,16 @@ html, body {
 .fill { height: 100%; width: 100%; background: linear-gradient(#8ef06a, #4cc23a); transition: width .15s; }
 .fill.low { background: linear-gradient(#ff8a72, #e23b2e); }
 #hpnum { min-width: 36px; text-align: right; }
+.mute {
+  pointer-events: auto;
+  font-size: 18px; line-height: 1;
+  width: 36px; height: 32px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 3px solid #1e1e24;
+  border-radius: 10px;
+  padding: 0;
+  cursor: pointer;
+}
 .stats { display: flex; justify-content: space-between; margin-top: 8px; font-size: 16px; }
 .stats b { font-size: 20px; }
 

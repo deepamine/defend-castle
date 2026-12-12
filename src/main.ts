@@ -1,6 +1,7 @@
 import './style.css';
 import { Game, Phase, W, H, MAX_HP, WAVE_COUNT } from './game';
 import { draw, resizeRender } from './render';
+import { play, unlockAudio, isMuted, setMuted } from './audio';
 
 const game = new Game();
 const root = document.getElementById('game')!;
@@ -94,7 +95,26 @@ function showOverlay(p: Phase) {
     overlay.append(button('다시 하기', () => game.start()));
   }
 }
-game.onPhase = showOverlay;
+game.onPhase = (p) => {
+  if (p === 'pick') play('clear');
+  else if (p === 'over' || p === 'win') play(p);
+  showOverlay(p);
+};
+game.sfx = (n, v) => play(n, v);
+
+// 첫 터치에서 소리를 켠다 (모바일 자동 재생 규칙)
+for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+
+const muteBtn = $('mute');
+const syncMute = () => {
+  muteBtn.textContent = isMuted() ? '🔇' : '🔊';
+  muteBtn.setAttribute('aria-label', isMuted() ? '소리와 진동 켜기' : '소리와 진동 끄기');
+};
+muteBtn.addEventListener('click', () => {
+  setMuted(!isMuted());
+  syncMute();
+});
+syncMute();
 showOverlay('title');
 
 // HUD는 값이 바뀔 때만 고친다
