@@ -137,6 +137,7 @@ export class Game {
   converts = 0;
   powersUsed = 0;
   bossKills = 0;
+  revived = false; // 광고 부활은 판마다 한 번
   private acc = 0;
   private spawnList: Kind[] = [];
   private spawnT = 0;
@@ -161,6 +162,7 @@ export class Game {
     this.freezeT = this.slowT = 0;
     this.meteors = [];
     this.throws = this.converts = this.powersUsed = this.bossKills = 0;
+    this.revived = false;
     this.enemies = [];
     this.popups = [];
     this.effects = [];
@@ -268,6 +270,29 @@ export class Game {
       }
       this.damage(b, dmg * (0.5 + 0.5 * f), true);
     }
+  }
+
+  // 아직 안 나온 적과 살아 있는 적 수 (아깝게 진 판 안내용)
+  get remaining() {
+    return this.spawnList.length + this.enemies.filter((e) => this.alive(e)).length;
+  }
+
+  // 성이 무너진 뒤 한 번 되살린다: 체력 절반, 성에 붙은 적을 밀어내고 잠깐 얼린다
+  revive() {
+    if (this.phase !== 'over' || this.revived) return;
+    this.revived = true;
+    this.castleHp = this.maxHp() * 0.5;
+    for (const e of this.enemies) {
+      if (e.state !== 'attack' || e.kind === 'heavy' || e.kind === 'giant') continue;
+      e.rag = new Ragdoll(e.x, GROUND, e.s, -e.dir * 500, -500);
+      e.state = 'rag';
+      e.thrown = true;
+      e.settle = 0;
+    }
+    this.freezeT = 2.5;
+    this.shake = 8;
+    this.sfx?.('boom');
+    this.setPhase('play');
   }
 
   // 지도로 돌아갈 때 판을 비운다
