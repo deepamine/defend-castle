@@ -129,13 +129,14 @@ export interface DailyMod {
   interval: number; // 나오는 간격 배수 (작을수록 촘촘)
   count: number; // 기체 수 배수
   hiCount?: number; // 깬 스테이지 20에서 25로 갈수록 기체 수에 더 곱하는 값 (25 이상은 그대로). 높은 레벨에서만 어려운 날을 고르게
+  score: number; // 그날 점수 사다리 배수: 기체 수와 구성 때문에 나는 점수 차이를 맞춘다 (보통 사람 봇 점수 중앙값을 모든 날 중앙값으로 나눈 값)
 }
 export const DAILY_MODS: DailyMod[] = [
-  { id: 'tide', mix: { basic: 0.35, crab: 0.35, balloon: 0.1, heavy: 0.1, shield: 0.1 }, speed: 0.92, interval: 0.9, count: 1.1 },
-  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1.2, count: 0.66, hiCount: 0.88 },
-  { id: 'drone', mix: { basic: 0.25, balloon: 0.55, bomber: 0.1, smoke: 0.1 }, speed: 1.05, interval: 0.82, count: 1.2 },
-  { id: 'shield', mix: { basic: 0.3, shield: 0.3, heavy: 0.25, hook: 0.15 }, speed: 0.9, interval: 1.1, count: 0.9 },
-  { id: 'blast', mix: { basic: 0.4, bomber: 0.3, balloon: 0.15, crab: 0.15 }, speed: 1.08, interval: 0.95, count: 1.08 },
+  { id: 'tide', mix: { basic: 0.35, crab: 0.35, balloon: 0.1, heavy: 0.1, shield: 0.1 }, speed: 0.92, interval: 0.9, count: 1.1, score: 1.1 },
+  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1.2, count: 0.66, hiCount: 0.88, score: 0.78 },
+  { id: 'drone', mix: { basic: 0.25, balloon: 0.55, bomber: 0.1, smoke: 0.1 }, speed: 1.05, interval: 0.82, count: 1.2, score: 1.17 },
+  { id: 'shield', mix: { basic: 0.3, shield: 0.3, heavy: 0.25, hook: 0.15 }, speed: 0.9, interval: 1.1, count: 0.9, score: 1.12 },
+  { id: 'blast', mix: { basic: 0.4, bomber: 0.3, balloon: 0.15, crab: 0.15 }, speed: 1.08, interval: 0.95, count: 1.08, score: 1 },
 ];
 const NEW_KINDS: Kind[] = ['crab', 'shield', 'bomber', 'hook', 'smoke'];
 // 2000-01-01 부터 센 날 수 (시드 YYYYMMDD 에서). 하루씩 다음 날씨로 넘어간다
@@ -155,6 +156,7 @@ function dailyPressure(L: number) {
   const env = (globalThis as { __dailyK?: number[] }).__dailyK ?? DAILY_K;
   return (s / k) * (env[i] + (env[i + 1] - env[i]) * (x - i));
 }
+const hiMul = (mod: DailyMod, L: number) => 1 + ((mod.hiCount ?? 1) - 1) * Math.max(0, Math.min(1, (L - 20) / 5));
 export function makeDaily(seed: number, rnd: () => number, level = 15): StageDef {
   const mod = dailyMod(seed);
   const chapter = ((dayNum(seed) % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
@@ -162,7 +164,7 @@ export function makeDaily(seed: number, rnd: () => number, level = 15): StageDef
   const d = (L - 1) / (STAGE_COUNT - 1);
   const early = L < 4;
   const p = dailyPressure(L);
-  const hi = 1 + ((mod.hiCount ?? 1) - 1) * Math.max(0, Math.min(1, (L - 20) / 5));
+  const hi = hiMul(mod, L);
   const dense = (early ? 1 : 1.3 + 0.2 * d) * p ** EXP[0] * hi;
   const waves: WaveDef[] = [];
   for (let w = 0; w < 4; w++) {
@@ -195,19 +197,22 @@ export function makeDaily(seed: number, rnd: () => number, level = 15): StageDef
   };
 }
 
-// 선단 습격 점수 사다리: 그날 처음 넘을 때마다 부품을 준다. 점수 기준은 세기(level)에 맞춰 늘어난다.
+// 선단 습격 점수 사다리: 그날 처음 넘을 때마다 부품을 준다. 점수 기준은 세기(level)와 그날 바다에 맞춰 늘어난다.
+// 이긴 판 점수는 그날 중앙값의 0.9~1.06배에 몰려 있어서 등대와 흑조 깃털 사이가 좁다
 export const DAILY_TIERS = [
   { id: 'bronze', mul: 0.6, gold: 20 },
-  { id: 'silver', mul: 0.95, gold: 40 },
-  { id: 'gold', mul: 1.12, gold: 70 },
+  { id: 'silver', mul: 0.97, gold: 40 },
+  { id: 'gold', mul: 1.01, gold: 70 },
 ] as const;
 // 점수 기준: 보통 사람 봇의 첫판 점수 중앙값 (깬 스테이지 1, 5, 10, 15, 20, 25, 30, 사이는 곧게 잇는다. scripts/sim/daily.ts).
-// 첫판 기준으로 갈매기는 열에 아홉, 등대는 열에 여섯, 흑조 깃털은 셋에 하나쯤 넘는다
+// 첫판 기준으로 갈매기는 열에 아홉, 등대는 열에 여섯, 흑조 깃털은 셋에 하나쯤 넘는다. 그날 바다(modId)의 score, hiCount 로 날마다 맞춘다
 const DAILY_MED = [12000, 28000, 43000, 47500, 64500, 71500, 83500];
-export const dailyTierScores = (level: number) => {
+export const dailyTierScores = (level: number, modId?: string) => {
   const L = dailyLevel(level);
+  const mod = DAILY_MODS.find((m) => m.id === modId);
+  const k = mod ? mod.score * hiMul(mod, L) : 1;
   const x = L <= 5 ? (L - 1) / 4 : 1 + (L - 5) / 5;
   const i = Math.min(DAILY_MED.length - 2, Math.floor(x));
   const base = DAILY_MED[i] + (DAILY_MED[i + 1] - DAILY_MED[i]) * (x - i);
-  return DAILY_TIERS.map((tr) => Math.round((base * tr.mul) / 500) * 500);
+  return DAILY_TIERS.map((tr) => Math.round((base * k * tr.mul) / 500) * 500);
 };

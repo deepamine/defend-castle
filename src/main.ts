@@ -235,7 +235,7 @@ const shareBtn = (info: () => ShareInfo) =>
 
 function renderDailyEnd(win: boolean) {
   save.addGold(game.gold);
-  const rec = meta.dailyRecord(game.score, game.stage!.level ?? save.topCleared());
+  const rec = meta.dailyRecord(game.score, game.stage!.level ?? save.topCleared(), game.stage!.mod);
   const { best, isBest } = rec;
   const msg = bumpStats(win, 0);
   overlay.className = 'dim result-screen';
@@ -578,7 +578,7 @@ function openDaily() {
     <p class="sheet-title">${t('daily.title')}</p>
     <p class="meta">${t('daily.desc', { mod: t(`daily.mods.${mod.id}.name`), modDesc: t(`daily.mods.${mod.id}.desc`) })}</p>
     <p class="meta">${t('daily.level', { n: level })}</p>
-    ${dailyLadder(dailyTierScores(level), D.tier ?? 0)}
+    ${dailyLadder(dailyTierScores(level, mod.id), D.tier ?? 0)}
     <p class="meta"><b>${t('daily.record', { best: D.best, plays: D.plays })}</b></p>`);
   el.append(button(t('daily.go'), startDaily, 'go'));
   el.append(button(t('common.close'), closeModal, 'small'));

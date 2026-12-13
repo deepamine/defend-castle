@@ -5,7 +5,7 @@
 import { campaign, playStage, NORMAL } from './bot';
 import * as ST from '../../src/stages';
 const { makeDaily, dailyMod } = ST;
-const dailyTierScores = (lv: number): number[] => (ST as any).dailyTierScores?.(lv) ?? [];
+const dailyTierScores = (lv: number, mod?: string): number[] => (ST as any).dailyTierScores?.(lv, mod) ?? [];
 import { seeded } from '../../src/meta';
 import * as save from '../../src/save';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -25,7 +25,7 @@ const runDaily = (seed: number, n: number, snap: string) => {
     const rnd = seeded(day * 7 + seed + rep * 1_000_003);
     const st = makeDaily(day, seeded(day), save.topCleared());
     const r = playStage(0, rnd, NORMAL, st) as any;
-    rows.push({ seed, level: n, day, mod: dailyMod(day).id, win: r.win, wave: r.wave, score: r.score ?? 0, hp: r.hpPct, err: r.error, tier: dailyTierScores(n).filter((v) => (r.score ?? 0) >= v).length });
+    rows.push({ seed, level: n, day, mod: dailyMod(day).id, win: r.win, wave: r.wave, score: r.score ?? 0, hp: r.hpPct, err: r.error, tier: dailyTierScores(n, dailyMod(day).id).filter((v) => (r.score ?? 0) >= v).length });
   }
   Object.assign(save.data(), JSON.parse(snap));
 };

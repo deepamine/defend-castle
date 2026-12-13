@@ -236,14 +236,14 @@ export const claimableCount = () =>
 
 // ---- 일일 도전 기록 ----
 // tier: 오늘 넘은 점수 사다리 칸 수. 칸을 처음 넘을 때마다 부품을 준다 (같은 날 다시 넘어도 또 주지 않는다)
-export function dailyRecord(score: number, level: number) {
+export function dailyRecord(score: number, level: number, modId?: string) {
   const D = data().daily, d = dayKey();
   if (D.day !== d) Object.assign(D, { day: d, best: 0, plays: 0, tier: 0 });
   D.plays++;
   D.total++;
   const isBest = score > D.best;
   if (isBest) D.best = score;
-  const lines = dailyTierScores(level);
+  const lines = dailyTierScores(level, modId);
   const reached = lines.filter((v) => score >= v).length;
   let gold = 0;
   const from = D.tier ?? 0;
