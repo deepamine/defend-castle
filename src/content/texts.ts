@@ -1,8 +1,9 @@
 // 화면에 나오는 모든 글. 글은 texts.ko.json 에서만 고친다 (edit.html 편집기로도 고칠 수 있다).
-// {n} 같은 자리는 게임이 숫자나 이름으로 채운다.
+// {n} 같은 자리는 게임이 숫자나 이름으로 채운다. [[parts]] 같은 자리는 작은 그림 아이콘이 된다.
 // 주소에 ?texts=preview 가 있으면 편집기가 localStorage 에 둔 고친 글을 먼저 쓴다 (미리보기).
 
 import base from './texts.ko.json';
+import { withIcons } from '../icons';
 
 export const OVERRIDE_KEY = 'textOverrides';
 
@@ -28,7 +29,8 @@ try {
 
 export function t(key: string, vars?: Record<string, string | number>): string {
   const s = over[key] ?? BASE[key] ?? key;
-  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+  // [[이름]]은 작은 그림 아이콘 (src/icons.ts)
+  return withIcons(vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s);
 }
 
 // index.html 의 data-t, data-t-aria 칸을 채운다

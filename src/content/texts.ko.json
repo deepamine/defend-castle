@@ -1,34 +1,34 @@
 {
   "game": {
-    "name": "The Lazy King"
+    "name": "남산지키기"
   },
   "title": {
-    "logo": "The Lazy King",
-    "tag": "성지키기",
-    "howTo": "다가오는 적을 손가락으로 집어<br>높이 던지고 떨어뜨려 성을 지키세요.<br>던진 적으로 다른 적을 쓰러뜨리면 콤보!<br>성 안에 떨어뜨리면 아군이 됩니다.",
+    "logo": "남산지키기",
+    "tag": "Mile Zero",
+    "howTo": "골목으로 몰려오는 기체를 장갑으로 들어<br>높이 던지세요. 던진 기체로<br>다른 기체를 맞히면 콤보!<br>파란집 마당에 떨어뜨리면 옥상 일꾼이 됩니다.",
     "continue": "이어하기",
     "start": "시작하기",
-    "soundSettings": "⚙️ 소리 설정",
-    "artThe": "THE",
-    "artMain": "LAZY KING",
-    "artSub": "성지키기"
+    "soundSettings": "[[wrench]] 소리 설정",
+    "artThe": "2160 서울 군도, 이태원",
+    "artMain": "남산지키기",
+    "artSub": "MILE ZERO"
   },
   "play": {
     "combo": "{n} 콤보!",
     "lastWave": "마지막 웨이브",
     "wave": "웨이브 {wave}/{total}",
-    "bossAppears": "⚠️ 보스 등장 ⚠️",
-    "towerFull": "탑이 꽉 찼어요",
-    "bossDown": "보스 처치!",
-    "gold": "+{g}G",
-    "goldHigh": "+{g}G 높이!",
-    "pop": "펑!",
-    "wizardJoined": "마법사 합류!",
-    "archerJoined": "궁수 합류!",
+    "bossAppears": "베스퍼의 기체 등장",
+    "towerFull": "옥상이 꽉 찼어",
+    "bossDown": "기체 격파!",
+    "gold": "+{g} 부품",
+    "goldHigh": "+{g} 부품, 높이!",
+    "pop": "퍽!",
+    "wizardJoined": "일꾼 합류! 옥탑으로",
+    "archerJoined": "일꾼 합류!",
     "bang": "쾅!",
-    "goalHp": "⭐ 체력 {pct}%↑",
-    "goalCombo": "⭐ 콤보 {now}/{goal}",
-    "castle": "성",
+    "goalHp": "[[star]] 파란집 {pct}%↑",
+    "goalCombo": "[[star]] 콤보 {now}/{goal}",
+    "castle": "파란집",
     "hudStage": "스테이지",
     "hudWave": "웨이브",
     "hudScore": "점수"
@@ -40,86 +40,86 @@
   },
   "cards": {
     "explode": {
-      "name": "폭발 착지",
-      "desc": "세게 떨어진 적이 폭발해 주변 적을 날려 보냅니다."
+      "name": "배터리 폭발",
+      "desc": "세게 떨어진 기체의 배터리가 터져 주변 기체를 날려 보내."
     },
     "lightning": {
-      "name": "연쇄 번개",
-      "desc": "세게 던진 적이 부딪히면 번개가 주변 적 3명에게 튑니다."
+      "name": "누전",
+      "desc": "세게 던진 기체가 부딪히면 전기가 주변 기체 3대에 튀어."
     },
     "greed": {
-      "name": "탐욕",
-      "desc": "적을 처치할 때 받는 금화가 50% 늘어납니다."
+      "name": "고물상",
+      "desc": "기체를 부술 때 받는 부품이 50% 늘어."
     },
     "spikes": {
-      "name": "가시 울타리",
-      "desc": "성 앞에 가시를 깝니다. 다가오거나 떨어진 적이 다칩니다."
+      "name": "철조망",
+      "desc": "대문 앞에 철조망을 쳐. 다가오거나 떨어진 기체가 긁혀."
     },
     "multi": {
-      "name": "두 손가락",
-      "desc": "두 손가락으로 적 두 명을 한꺼번에 집을 수 있습니다."
+      "name": "양손 장갑",
+      "desc": "두 손가락으로 기체 두 대를 한꺼번에 집을 수 있어."
     },
     "repair": {
-      "name": "성 수리",
-      "desc": "성 체력을 40 회복합니다."
+      "name": "집 수리",
+      "desc": "파란집 체력을 40 고쳐."
     },
     "heavy": {
-      "name": "묵직한 낙하",
-      "desc": "떨어질 때 받는 피해가 50% 늘어납니다."
+      "name": "돌계단 낙하",
+      "desc": "떨어질 때 받는 피해가 50% 늘어."
     },
     "slowmo": {
-      "name": "집중",
-      "desc": "적을 들고 있는 동안 시간이 느려집니다."
+      "name": "한 호흡",
+      "desc": "기체를 들고 있는 동안 시간이 느려져."
     }
   },
   "goals": {
-    "survive": "성 지키기",
-    "hp": "성 체력 {pct}% 이상",
+    "survive": "파란집 지키기",
+    "hp": "파란집 체력 {pct}% 이상",
     "combo": "최대 콤보 {n} 이상"
   },
   "enemies": {
-    "basic": "🧍 졸개",
-    "balloon": "🎈 풍선병",
-    "heavy": "🛡️ 중갑병",
-    "giant": "👹 거인"
+    "basic": "작업 기체",
+    "balloon": "정찰 드론",
+    "heavy": "경비 기체",
+    "giant": "크레인 기체"
   },
   "result": {
-    "missionsDone": "📋 미션 {n}개 완료! 지도에서 보상을 받으세요",
-    "nearHp": "성 체력 {n}만 더 지켰으면 별 하나 더!",
+    "missionsDone": "[[clipboard]] 미션 {n}개 완료! 지도에서 보상을 받아",
+    "nearHp": "파란집 체력 {n}만 더 지켰으면 별 하나 더!",
     "nearCombo": "콤보 {n}만 더 이었으면 별 하나 더!"
   },
   "clear": {
-    "unlocked": "🔓 {chapter} 열림!",
-    "chapterTitle": "{n}장 정복!",
-    "stageTitle": "스테이지 {n} 클리어!",
+    "unlocked": "[[unlock]] {chapter} 열림!",
+    "chapterTitle": "{n}장 골목을 지켰다!",
+    "stageTitle": "골목을 지켰다! 스테이지 {n}",
     "result": "점수 {score}{bestMark}, 최대 콤보 {combo}",
     "bestMark": " (최고 기록!)",
-    "gold": "💰 +{gold}",
-    "adGold": "📺 광고 보고 금화 +{gold}",
-    "goldDoubled": "💰 +{gold} (2배!)",
-    "shareChapter": "{n}장 정복!",
+    "gold": "[[parts]] +{gold}",
+    "adGold": "[[ad]] 광고 보고 부품 +{gold}",
+    "goldDoubled": "[[parts]] +{gold} (2배!)",
+    "shareChapter": "{n}장 골목을 지켰다",
     "shareStage": "스테이지 {n} 클리어",
     "shareSub": "{chapter}, {stage}",
-    "allDone": "모든 스테이지를 깼습니다! 별을 더 모아 보세요.",
+    "allDone": "모든 스테이지를 깼어! 별을 더 모아 봐.",
     "next": "다음 스테이지 {n} ▶",
     "nextLocked": "다음 장을 열려면 {reason}",
     "replayForStars": "다시 해서 별 모으기"
   },
   "revive": {
-    "title": "성이 무너지기 직전!",
-    "sub": "광고를 보면 체력 절반으로 다시 일어납니다.<br>성에 붙은 적은 튕겨 나갑니다.",
-    "near": "😣 마지막 웨이브, 적 {n}명 남았습니다!",
-    "ad": "📺 광고 보고 부활",
+    "title": "대문이 뚫리기 직전!",
+    "sub": "광고를 보면 체력 절반으로 다시 버텨.<br>대문에 붙은 기체는 튕겨 나가.",
+    "near": "마지막 웨이브, 기체 {n}대 남았어!",
+    "ad": "[[ad]] 광고 보고 다시 버티기",
     "giveUp": "포기하기"
   },
   "over": {
-    "near": "😣 아깝다! 적 {n}명만 더 막으면 클리어였어요",
-    "title": "성이 함락됐습니다",
-    "result": "스테이지 {stage}, 웨이브 {wave}/{total}에서 패배<br>점수 {score}, 최대 콤보 {combo}<br>💰 +{gold} (번 금화는 그대로 받습니다)",
-    "freeHeart": "1~5스테이지는 하트가 줄지 않습니다.",
-    "lostHeart": "❤️ 하트 1개를 잃었습니다 (남은 하트 {hearts}/{max})",
+    "near": "아깝다! 기체 {n}대만 더 막으면 클리어였어",
+    "title": "파란집이 뚫렸다",
+    "result": "스테이지 {stage}, 웨이브 {wave}/{total}에서 짐<br>점수 {score}, 최대 콤보 {combo}<br>[[parts]] +{gold} (모은 부품은 그대로 받아)",
+    "freeHeart": "1~5스테이지는 도시락이 줄지 않아.",
+    "lostHeart": "[[box]] 도시락 1개를 썼어 (남은 도시락 {hearts}/{max})",
     "retry": "다시 도전",
-    "toShop": "🛒 정비하러 지도로",
+    "toShop": "[[shop]] 수리점으로",
     "shareTitle": "{n} 콤보!",
     "shareSub": "스테이지 {n}"
   },
@@ -127,14 +127,14 @@
     "stageName": "오늘의 도전",
     "win": "오늘의 도전 성공!",
     "end": "오늘의 도전 끝",
-    "result": "점수 {score}{bestMark}<br>오늘 최고 {best}<br>최대 콤보 {combo}<br>💰 +{gold}",
+    "result": "점수 {score}{bestMark}<br>오늘 최고 {best}<br>최대 콤보 {combo}<br>[[parts]] +{gold}",
     "bestMark": " (오늘 최고!)",
     "again": "한 번 더",
     "shareTitle": "{month}월 {day}일 도전",
     "shareWin": "성공!",
     "shareWave": "웨이브 {wave}/4",
-    "title": "📅 오늘의 도전",
-    "desc": "오늘 날짜로 정해진 한 판입니다. 같은 날이면 누구나 같은 적이 같은 순서로 나옵니다. 마지막 웨이브에는 거인이 나옵니다.<br>하트 없이 몇 번이든 할 수 있고, 가장 높은 점수가 남습니다.",
+    "title": "[[calendar]] 오늘의 도전",
+    "desc": "오늘 날짜로 정해진 한 판이야. 같은 날이면 누구나 같은 기체가 같은 순서로 와. 마지막 웨이브에는 크레인 기체가 와.<br>도시락 없이 몇 번이든 할 수 있고, 가장 높은 점수가 남아.",
     "record": "오늘 최고 {best}점, {plays}번 도전",
     "go": "▶ 도전"
   },
@@ -143,136 +143,136 @@
       "score": "점수",
       "maxCombo": "최대 콤보"
     },
-    "button": "📤 공유",
-    "buttonReward": "📤 공유 +{g}G",
+    "button": "[[share]] 공유",
+    "buttonReward": "[[share]] 공유 +{g} 부품",
     "title": "결과 공유",
     "imageAlt": "결과 이미지",
-    "rewardReady": "오늘 처음 공유하면 💰 {g}",
-    "rewardTaken": "오늘 공유 보상은 받았습니다",
-    "message": "The Lazy King {title}{stars} 점수 {score}, 최대 콤보 {combo}",
-    "now": "📤 공유하기",
-    "copied": "링크를 복사했습니다",
-    "shared": "공유했습니다",
-    "rewardGot": ", 💰 +{g}",
-    "failed": "공유할 수 없는 브라우저입니다"
+    "rewardReady": "오늘 처음 공유하면 [[parts]] {g}",
+    "rewardTaken": "오늘 공유 보상은 받았어",
+    "message": "남산지키기 {title}{stars} 점수 {score}, 최대 콤보 {combo}",
+    "now": "[[share]] 공유하기",
+    "copied": "링크를 복사했어",
+    "shared": "공유했어",
+    "rewardGot": ", [[parts]] +{g}",
+    "failed": "공유할 수 없는 브라우저야"
   },
   "map": {
     "stageLabel": "스테이지 {n}",
     "chapter": "{n}장 {name}",
-    "chapterLocked": "🔒 별 {need}개 필요",
-    "chapterStars": "⭐ {have}/{max}",
+    "chapterLocked": "[[lock]] 별 {need}개 필요",
+    "chapterStars": "[[star]] {have}/{max}",
     "login": "출석",
     "missions": "미션",
     "achievements": "업적",
     "daily": "일일 도전",
-    "shop": "상점",
+    "shop": "수리점",
     "play": "▶ 스테이지 {n}",
     "tree": "기술",
     "heartsFull": "가득"
   },
   "lock": {
-    "needPrev": "앞 스테이지를 먼저 깨세요",
-    "needStars": "별 {need}개가 필요합니다 (지금 {have}개)"
+    "needPrev": "앞 스테이지를 먼저 깨",
+    "needStars": "별 {need}개가 필요해 (지금 {have}개)"
   },
   "chapters": {
     "c1": {
-      "name": "초록 들판",
-      "boss": "거인 돌주먹"
+      "name": "이태원 돌계단",
+      "boss": "셔터 뜯개"
     },
     "c2": {
-      "name": "붉은 협곡",
-      "boss": "거인 불도끼"
+      "name": "0마일 나루",
+      "boss": "케른 호위선"
     },
     "c3": {
-      "name": "밤의 성채",
-      "boss": "거인 밤그림자"
+      "name": "남산 뱃길",
+      "boss": "베스퍼의 대리 기체"
     }
   },
   "stages": {
     "themes": {
-      "plain": "평원",
-      "balloons": "풍선 축제",
-      "mixed": "혼합 부대",
-      "armored": "중갑 행진",
-      "rush": "속공",
-      "sky": "하늘 습격",
-      "horde": "대군",
-      "ironwall": "철벽",
-      "assault": "총공세"
+      "plain": "저녁 골목",
+      "balloons": "드론 떼",
+      "mixed": "뒤섞인 행렬",
+      "armored": "경비 행진",
+      "rush": "막차 시간",
+      "sky": "하늘 정찰",
+      "horde": "몰려오는 기체",
+      "ironwall": "철판 장벽",
+      "assault": "총습격"
     }
   },
   "stageSheet": {
     "title": "스테이지 {n}",
-    "bossTitle": "👹 보스 스테이지 {n}",
+    "bossTitle": "[[boss]] 보스 스테이지 {n}",
     "waves": "웨이브 {n}개",
     "best": ", 최고 점수 {best}",
     "boosters": "시작 부스터",
     "owned": "보유 {n}",
-    "adBooster": "📺 광고 보고 무료 부스터 (오늘 {n}번)",
-    "boosterGot": "{icon} {name} 1개를 받았습니다",
-    "noHearts": "❤️ 하트가 없습니다. 다음 하트까지 {time}",
+    "adBooster": "[[ad]] 광고 보고 무료 부스터 (오늘 {n}번)",
+    "boosterGot": "{icon} {name} 1개를 받았어",
+    "noHearts": "[[box]] 도시락이 없어. 다음 도시락까지 {time}",
     "start": "▶ 시작",
-    "startHearts": "▶ 시작 (❤️ {n})"
+    "startHearts": "▶ 시작 ([[box]] {n})"
   },
   "boosters": {
     "hp": {
-      "name": "튼튼한 성",
+      "name": "덧댄 대문",
       "desc": "최대 체력 +30으로 시작"
     },
     "ally": {
-      "name": "선발 궁수",
-      "desc": "이번 판만 양쪽 탑 정원 +1, 궁수 1명씩 더 두고 시작"
+      "name": "먼저 온 이웃",
+      "desc": "이번 판만 양쪽 옥상 자리 +1, 못총 이웃 1명씩 더 두고 시작"
     },
     "gold2": {
-      "name": "금화 2배",
-      "desc": "이번 스테이지에서 버는 금화 2배"
+      "name": "부품 2배",
+      "desc": "이번 스테이지에서 모으는 부품 2배"
     }
   },
   "powers": {
     "meteor": {
-      "name": "운석",
-      "desc": "적이 가장 많은 곳에 운석"
+      "name": "남산 보급 낙하",
+      "desc": "기체가 가장 많은 곳에 지원 상자가 떨어져 터져"
     },
     "freeze": {
-      "name": "얼음",
-      "desc": "걷는 적이 5초 동안 얼어붙음"
+      "name": "핀의 숨",
+      "desc": "핀이 숨을 참는 5초 동안 걷던 기체가 멈춰"
     },
     "slow": {
-      "name": "느린 시간",
-      "desc": "6초 동안 시간이 느려짐"
+      "name": "밀물",
+      "desc": "물이 들어 6초 동안 시간이 느려져"
     }
   },
   "hearts": {
-    "title": "하트",
-    "desc": "지면 하트 1개가 줄고, {min}분마다 1개씩 찹니다.<br>1~{free}스테이지와 일일 도전은 하트 없이 할 수 있습니다.",
-    "next": "다음 하트까지 {time}",
-    "full": "하트가 가득 찼습니다",
-    "ad": "📺 광고 보고 하트 가득 (오늘 {n}번)",
-    "filled": "❤️ 하트가 가득 찼습니다"
+    "title": "도시락",
+    "desc": "지면 도시락 1개를 쓰고, {min}분마다 1개씩 다시 싸 둬.<br>1~{free}스테이지와 일일 도전은 도시락 없이 할 수 있어.",
+    "next": "다음 도시락까지 {time}",
+    "full": "도시락이 가득 찼어",
+    "ad": "[[ad]] 광고 보고 도시락 가득 (오늘 {n}번)",
+    "filled": "[[box]] 도시락이 가득 찼어"
   },
   "login": {
     "rewards": {
-      "day1": "금화 50",
-      "day2": "튼튼한 성 1",
-      "day3": "금화 100",
-      "day4": "운석 2",
-      "day5": "금화 2배 1",
-      "day6": "얼음 2",
-      "day7": "금화 300, 하트 가득"
+      "day1": "부품 50",
+      "day2": "덧댄 대문 1",
+      "day3": "부품 100",
+      "day4": "보급 낙하 2",
+      "day5": "부품 2배 1",
+      "day6": "핀의 숨 2",
+      "day7": "부품 300, 도시락 가득"
     },
     "day": "{n}일",
     "title": "7일 출석 보상",
-    "desc": "하루에 한 번 받습니다. 하루를 건너뛰어도 이어집니다.",
+    "desc": "하루에 한 번 받아. 하루를 건너뛰어도 이어져.",
     "claim": "받기",
-    "claimed": "{icon} {label} 받았습니다!"
+    "claimed": "{icon} {label} 받았어!"
   },
   "missions": {
     "list": {
       "throw30": {
-        "text": "적 30번 던지기"
+        "text": "기체 30번 던지기"
       },
       "throw80": {
-        "text": "적 80번 던지기"
+        "text": "기체 80번 던지기"
       },
       "combo10": {
         "text": "10 콤보 달성"
@@ -284,25 +284,25 @@
         "text": "별 3개로 스테이지 깨기"
       },
       "kill100": {
-        "text": "적 100명 처치"
+        "text": "기체 100대 부수기"
       },
       "win2": {
         "text": "스테이지 2번 깨기"
       },
       "power2": {
-        "text": "파워업 2번 쓰기"
+        "text": "지원 장비 2번 쓰기"
       },
       "ally5": {
-        "text": "아군 5명 합류시키기"
+        "text": "일꾼 5명 합류시키기"
       },
       "daily1": {
         "text": "일일 도전 한 판"
       }
     },
     "title": "오늘의 미션",
-    "desc": "자정에 새 미션 3개로 바뀝니다.",
+    "desc": "자정에 새 미션 3개로 바뀌어.",
     "claimed": "받음",
-    "claim": "받기 {g}G"
+    "claim": "받기 {g} 부품"
   },
   "achievements": {
     "list": {
@@ -322,22 +322,22 @@
         "name": "별 90개 모두"
       },
       "boss1": {
-        "name": "첫 거인 처치"
+        "name": "첫 보스 기체 격파"
       },
       "boss3": {
-        "name": "거인 셋 모두 처치"
+        "name": "보스 기체 셋 모두 격파"
       },
       "combo15": {
         "name": "15 콤보"
       },
       "kill500": {
-        "name": "적 500명 처치"
+        "name": "기체 500대 격파"
       },
       "kill3000": {
-        "name": "적 3000명 처치"
+        "name": "기체 3000대 격파"
       },
       "ally50": {
-        "name": "아군 50명 합류"
+        "name": "일꾼 50명 합류"
       },
       "throw1000": {
         "name": "1000번 던지기"
@@ -354,120 +354,120 @@
   "shop": {
     "items": {
       "wall": {
-        "name": "성벽 보강",
+        "name": "대문 보강",
         "desc": "최대 체력 +20"
       },
       "cap": {
-        "name": "탑 증축",
-        "desc": "양쪽 탑 정원 +1 (탑마다)"
+        "name": "옥상 넓히기",
+        "desc": "양쪽 옥상 자리 +1 (옥상마다)"
       },
       "capM": {
-        "name": "망루 증축",
-        "desc": "가운데 망루 정원 +1"
+        "name": "옥탑 넓히기",
+        "desc": "가운데 옥탑 자리 +1"
       },
       "arrow": {
-        "name": "강한 화살",
-        "desc": "화살 피해 +25%"
+        "name": "강한 못",
+        "desc": "못과 작살 피해 +25%"
       },
       "spell": {
-        "name": "마력 강화",
-        "desc": "마법사, 화염술사, 서리술사 피해 +20%"
+        "name": "배터리 강화",
+        "desc": "용접공, 토치 선원, 냉각 소방수 피해 +20%"
       },
       "greedy": {
-        "name": "금고",
-        "desc": "처치 금화 +10%"
+        "name": "부품 상자",
+        "desc": "격파 부품 +10%"
       }
     },
-    "title": "정비",
-    "hint": "산 것은 모든 스테이지에 이어집니다. 금화는 스테이지에서 모읍니다. 1스테이지부터 병사를 고용할 수 있습니다.",
-    "tabShop": "🛒 상점",
-    "tabTree": "🌳 기술",
-    "capLevel": "지금 탑마다 {n}명, {lv}/{max}단계",
+    "title": "수리점",
+    "hint": "산 것은 모든 스테이지에 이어져. 부품은 스테이지에서 모아. 1스테이지부터 옥상 일꾼을 부를 수 있어.",
+    "tabShop": "[[shop]] 수리점",
+    "tabTree": "[[tree]] 기술",
+    "capLevel": "지금 옥상마다 {n}명, {lv}/{max}단계",
     "level": "{lv}/{max}단계",
     "maxed": "완료",
-    "tabArmy": "⚔️ 병사",
-    "capMLevel": "지금 망루 {n}명, {lv}/{max}단계",
-    "hired": "고용 {lv}/{max}명",
-    "armySlots": "고용한 병사는 모든 스테이지를 탑 위에서 시작합니다. 탑 자리 {slots}칸, 고용 {n}명.",
-    "armyOver": "탑 자리 {slots}칸보다 고용한 병사({n}명)가 많아 몇 명은 못 나옵니다. 탑을 증축하세요."
+    "tabArmy": "[[army]] 일꾼",
+    "capMLevel": "지금 옥탑 {n}명, {lv}/{max}단계",
+    "hired": "부른 일꾼 {lv}/{max}명",
+    "armySlots": "부른 일꾼은 모든 스테이지를 옥상 위에서 시작해. 옥상 자리 {slots}칸, 부른 일꾼 {n}명.",
+    "armyOver": "옥상 자리 {slots}칸보다 부른 일꾼({n}명)이 많아 몇 명은 못 올라와. 옥상을 넓혀."
   },
   "allies": {
     "archer": {
-      "name": "궁수",
-      "desc": "양쪽 탑. 가까운 적에게 화살을 쏩니다. 싸고 빠르지만 중갑병에게는 약합니다."
+      "name": "못총 이웃",
+      "desc": "양쪽 옥상. 가까운 기체에 못을 쏴. 싸고 빠르지만 경비 기체에는 약해."
     },
     "crossbow": {
-      "name": "석궁병",
-      "desc": "양쪽 탑. 중갑병과 거인부터 노려 갑옷을 뚫는 살을 쏩니다 (무거운 적에게 75)."
+      "name": "작살 선원",
+      "desc": "양쪽 옥상. 경비 기체와 크레인 기체부터 노려 철판을 뚫는 작살을 쏴 (무거운 기체에 75)."
     },
     "wizard": {
-      "name": "마법사",
-      "desc": "가운데 망루. 번개로 맞은 자리 둘레를 함께 칩니다."
+      "name": "용접공",
+      "desc": "가운데 옥탑. 전기 아크로 맞은 자리 둘레를 함께 지져."
     },
     "pyro": {
-      "name": "화염술사",
-      "desc": "가운데 망루. 적이 몰린 곳에 불덩이를 던져 넓게 태웁니다. 3초 동안 불이 붙습니다."
+      "name": "토치 선원",
+      "desc": "가운데 옥탑. 기체가 몰린 곳에 토치 불을 뿜어 넓게 태워. 3초 동안 불이 붙어."
     },
     "frost": {
-      "name": "서리술사",
-      "desc": "가운데 망루. 얼음 조각으로 적을 4초 동안 느리게 하고 성을 치는 힘도 절반으로 줄입니다."
+      "name": "냉각 소방수",
+      "desc": "가운데 옥탑. 냉각 분사로 기체를 4초 동안 느리게 하고 대문을 치는 힘도 절반으로 줄여."
     }
   },
   "tree": {
     "nodes": {
       "t1": {
-        "name": "강한 팔",
+        "name": "하역 장갑",
         "desc": "던지는 힘 +15%, 낙하 피해 +20%"
       },
       "t2": {
-        "name": "볼링공",
-        "desc": "던진 적끼리 부딪힐 때 피해 1.5배"
+        "name": "굴리기",
+        "desc": "던진 기체끼리 부딪힐 때 피해 1.5배"
       },
       "t3": {
-        "name": "괴력",
-        "desc": "중갑병도 높이 들어 던질 수 있음"
+        "name": "유압 증폭",
+        "desc": "경비 기체도 높이 들어 던질 수 있음"
       },
       "t4": {
-        "name": "지진 착지",
-        "desc": "세게 떨어지면 주변 적에게 충격파"
+        "name": "계단 충격",
+        "desc": "세게 떨어지면 주변 기체에 충격파"
       },
       "d1": {
-        "name": "돌벽",
-        "desc": "성이 받는 피해 -15%"
+        "name": "벽돌 담",
+        "desc": "파란집이 받는 피해 -15%"
       },
       "d2": {
-        "name": "자동 수리",
-        "desc": "전투 중 초당 체력 0.3 회복"
+        "name": "에이드리언의 공구",
+        "desc": "싸우는 동안 초당 체력 0.3 수리"
       },
       "d3": {
-        "name": "끓는 기름",
-        "desc": "성벽에 붙은 적에게 초당 피해 8"
+        "name": "끓는 밥솥",
+        "desc": "대문에 붙은 기체에 초당 피해 8"
       },
       "d4": {
-        "name": "철옹성",
+        "name": "파란 철대문",
         "desc": "최대 체력 +40, 받는 피해 -15%"
       },
       "a1": {
         "name": "명사수",
-        "desc": "궁수 연사 속도 +30%"
+        "desc": "못총 연사 속도 +30%"
       },
       "a2": {
-        "name": "높은 망루",
-        "desc": "가운데 망루 정원 +1"
+        "name": "옥탑방",
+        "desc": "가운데 옥탑 자리 +1"
       },
       "a3": {
-        "name": "불화살",
-        "desc": "화살이 맞은 자리에 작은 폭발"
+        "name": "불붙은 못",
+        "desc": "못이 맞은 자리에 작은 폭발"
       },
       "a4": {
-        "name": "대마법사",
-        "desc": "망루 정원 +1, 마법사 피해 1.5배"
+        "name": "조합장 아이다",
+        "desc": "옥탑 자리 +1, 용접공 피해 1.5배"
       }
     },
     "branches": {
-      "throw": "투척",
-      "defense": "성 방어",
-      "allies": "아군과 마법"
+      "throw": "장갑",
+      "defense": "파란집",
+      "allies": "옥상 일꾼"
     },
     "learned": "배움"
   },
@@ -487,17 +487,17 @@
       }
     },
     "title": "소리 스타일",
-    "soundOff": "🔇 소리와 진동 꺼짐",
-    "soundOn": "🔊 소리와 진동 켜짐",
+    "soundOff": "[[mute]] 소리와 진동 꺼짐",
+    "soundOn": "[[sound]] 소리와 진동 켜짐",
     "tapToToggle": "눌러서 바꾸기",
     "turnOn": "소리와 진동 켜기",
     "turnOff": "소리와 진동 끄기"
   },
   "ads": {
     "places": {
-      "revive": "부활",
-      "gold2": "금화 2배",
-      "hearts": "하트 가득",
+      "revive": "다시 버티기",
+      "gold2": "부품 2배",
+      "hearts": "도시락 가득",
       "booster": "무료 부스터"
     },
     "tag": "광고",
@@ -514,6 +514,6 @@
     "toMap": "지도로",
     "retry": "다시 하기",
     "settings": "설정",
-    "price": "{g}G"
+    "price": "{g} 부품"
   }
 }

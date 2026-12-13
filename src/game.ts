@@ -15,6 +15,8 @@ export const CASTLE_SCALE = 0.72;
 export const cx = (x: number) => CASTLE_X + (x - CASTLE_X) * CASTLE_SCALE;
 export const cy = (y: number) => GROUND - (GROUND - y) * CASTLE_SCALE;
 export const CASTLE_L = cx(150), CASTLE_R = cx(300);
+// 옥상 위 일꾼이 서는 자리: 옥상 가운데에서 떨어진 거리(성 좌표). 그림과 쏘는 자리가 같이 쓴다
+export const allyOffset = (i: number, n: number) => (n <= 1 ? 0 : (i - (n - 1) / 2) * Math.min(22, 46 / (n - 1)));
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
 const MAX_ACTIVE = 32;
@@ -99,7 +101,7 @@ export type PowerId = (typeof POWER_IDS)[number];
 // 아군이 쏘는 것: 화살(궁수), 쇠뇌 살(석궁병), 불덩이(화염술사), 얼음 조각(서리술사)
 export type ShotKind = 'arrow' | 'bolt' | 'fire' | 'ice';
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean; kind: ShotKind; g: number }
-export interface Ally { type: AllyType; t: number } // t: 다음 공격까지 남은 시간
+export interface Ally { type: AllyType; t: number; freed?: boolean } // t: 다음 공격까지 남은 시간, freed: 마당에 떨어져 풀려난 작업 기체
 
 // 아군 공격 간격(초)과 사거리(성 가운데에서 떨어진 거리). 피해는 shoot/hitShot 에 있다
 export const ALLY_STATS: Record<AllyType, { cd: number; range: number }> = {
@@ -776,13 +778,13 @@ export class Game {
   }
 
   private convert(e: Enemy, t: Tower) {
-    this.allies[t].push({ type: t === 'M' ? 'wizard' : 'archer', t: 1 });
+    this.allies[t].push({ type: t === 'M' ? 'wizard' : 'archer', t: 1, freed: true });
     this.converts++;
     e.state = 'dead';
     e.deadT = 99;
     this.score += 20;
     const tx = TOWER_X[t];
-    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
+    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#9cc8ff' : '#ffd08a', 18, 1.1);
     this.effects.push({ kind: 'pillar', x: tx, y: cy(t === 'M' ? 470 : 500), t: 0 });
     this.sfx?.('convert');
   }
@@ -920,8 +922,8 @@ export class Game {
       list.forEach((u, i) => {
         u.t -= dt;
         if (u.t > 0) return;
-        const off = (i - (list.length - 1) / 2) * 10 * CASTLE_SCALE;
-        const fx = (tw === 'M' ? CASTLE_X : TOWER_X[tw]) + off, fy = tw === 'M' ? cy(410) : cy(492);
+        const off = allyOffset(i, list.length) * CASTLE_SCALE;
+        const fx = (tw === 'M' ? CASTLE_X : TOWER_X[tw]) + off, fy = tw === 'M' ? cy(445) : cy(470);
         if (!this.shoot(u.type, fx, fy)) {
           u.t = 0.3; // 사거리 안에 적이 없으면 곧 다시 본다
           return;

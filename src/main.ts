@@ -17,8 +17,11 @@ import * as save from './save';
 import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
 import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
+import { icon } from './icons';
 
 fillStatic();
+document.querySelectorAll<HTMLElement>('[data-ic]').forEach((el) => (el.innerHTML = icon(el.dataset.ic!)));
+document.getElementById('gear')!.innerHTML = icon('wrench');
 const game = new Game();
 const root = document.getElementById('game')!;
 const cv = document.getElementById('cv') as HTMLCanvasElement;
@@ -80,7 +83,7 @@ document.addEventListener('contextmenu', (ev) => ev.preventDefault());
 function button(label: string, onClick: () => void, cls = '') {
   const b = document.createElement('button');
   b.className = `btn ${cls}`.trim();
-  b.textContent = label;
+  b.innerHTML = label;
   b.addEventListener('click', onClick);
   return b;
 }
@@ -94,7 +97,7 @@ const kindsOf = (st: StageDef) => {
 
 let toastT = 0;
 function toast(msg: string) {
-  toastEl.textContent = msg;
+  toastEl.innerHTML = msg;
   toastEl.className = 'show';
   clearTimeout(toastT);
   toastT = window.setTimeout(() => (toastEl.className = ''), 1800);
@@ -159,7 +162,7 @@ function showOverlay(p: Phase) {
       const b = document.createElement('button');
       b.className = 'card';
       const lv = game.lvl(c.id);
-      b.innerHTML = `<div class="ic">${c.icon}</div><div><b>${c.name}${lv ? ` <span class="lv">${t('cardPick.level', { n: lv + 1 })}</span>` : ''}</b><span>${c.desc}</span></div>`;
+      b.innerHTML = `<div class="ic">${icon(c.icon)}</div><div><b>${c.name}${lv ? ` <span class="lv">${t('cardPick.level', { n: lv + 1 })}</span>` : ''}</b><span>${c.desc}</span></div>`;
       b.addEventListener('click', () => game.chooseCard(c.id));
       list.append(b);
     }
@@ -218,7 +221,7 @@ function nearMiss(st: StageDef, goals: boolean[]) {
   const max = game.maxHp(), need = Math.ceil(st.hpGoal * max - game.castleHp);
   if (!goals[1] && need <= max * 0.15) out.push(t('result.nearHp', { n: need }));
   if (!goals[2] && st.comboGoal - game.maxCombo <= 2) out.push(t('result.nearCombo', { n: st.comboGoal - game.maxCombo }));
-  return out.length ? `<p class="near">😣 ${out.join('<br>😣 ')}</p>` : '';
+  return out.length ? `<p class="near">${out.join('<br>')}</p>` : '';
 }
 
 // 장 정복 축하: 색종이
@@ -251,12 +254,12 @@ function renderWin() {
   overlay.innerHTML = `
     <p class="title ${chapterDone ? 'big-win' : ''}" style="font-size:40px">${chapterDone ? t('clear.chapterTitle', { n: st.chapter + 1 }) : t('clear.stageTitle', { n: st.n })}</p>${opened}
     ${starRow(stars, 'big fly')}
-    <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? '✅' : '❌'} ${t}</li>`).join('')}</ul>
+    <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? icon('star') : '<span class="miss">✖</span>'} ${t}</li>`).join('')}</ul>
     ${nearMiss(st, goals)}
     <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
   const heading = overlay.querySelector<HTMLElement>('.title')!;
   const label = heading.textContent!;
-  const stone = carve(label, { font: `800 44px ${KR}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
+  const stone = carve(label, { font: `800 44px ${KR}`, size: 44, S: 2, fill: GOLD, hi: '#fff4d6', dk: '#120c06', bevel: 2, chip: 3 });
   stone.c.setAttribute('aria-label', label);
   stone.c.style.cssText = 'display:block;width:100%;max-width:400px;height:auto';
   heading.replaceChildren(stone.c);
@@ -341,7 +344,7 @@ function openShare(info: ShareInfo) {
     <p class="sheet-title">${t('share.title')}</p>
     <img class="share-img" alt="${t('share.imageAlt')}" src="${c.toDataURL('image/png')}">
     <p class="meta">${share.shareRewardReady() ? t('share.rewardReady', { g: share.SHARE_GOLD }) : t('share.rewardTaken')}</p>`);
-  const msg = t('share.message', { title: info.title, stars: info.stars !== null ? ` ${'⭐'.repeat(info.stars)}` : '', score: info.score, combo: info.combo });
+  const msg = t('share.message', { title: info.title, stars: info.stars !== null ? ` ${'★'.repeat(info.stars)}` : '', score: info.score, combo: info.combo });
   el.append(button(t('share.now'), async () => {
     const r = await share.shareResult(c, msg);
     if (r === 'shared' || r === 'copied') {
@@ -377,7 +380,7 @@ function renderMap() {
       const open = save.unlocked(n);
       const cls = ['node-st', st.boss ? 'boss' : '', open ? 'open' : 'locked', n === cur ? 'cur' : '', save.cleared(n) ? 'done' : ''].join(' ');
       nodes += `<button class="${cls}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="${t('map.stageLabel', { n })}">
-        <span class="num">${open ? (st.boss ? '👹' : n) : '🔒'}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
+        <span class="num">${open ? (st.boss ? icon('boss') : n) : icon('lock')}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
     }
     html += `<section class="chapter ch${c}">
       <div class="ch-head"><b>${t('map.chapter', { n: c + 1, name: ch.name })}</b><span>${locked ? t('map.chapterLocked', { need: ch.need }) : t('map.chapterStars', { have: chStars, max: PER_CHAPTER * 3 })}</span></div>
@@ -390,23 +393,23 @@ function renderMap() {
   overlay.innerHTML = `
     <div class="map-top">
       <div class="map-row">
-        <span class="chip">⭐ ${save.totalStars()}/${STAGE_COUNT * 3}</span>
-        <span class="chip gold">💰 ${d.gold}</span>
-        <button class="chip heart" data-act="hearts">❤️ ${meta.hearts()}<small id="heartT"></small></button>
-        <button class="icon-btn" data-act="gear" aria-label="${t('common.settings')}">⚙️</button>
+        <span class="chip">${icon('star')} ${save.totalStars()}/${STAGE_COUNT * 3}</span>
+        <span class="chip gold">${icon('parts')} ${d.gold}</span>
+        <button class="chip heart" data-act="hearts">${icon('box')} ${meta.hearts()}<small id="heartT"></small></button>
+        <button class="icon-btn" data-act="gear" aria-label="${t('common.settings')}">${icon('wrench')}</button>
       </div>
       <div class="map-row quick">
-        <button data-act="login"><span>🎁</span>${t('map.login')}${meta.loginCanClaim() ? '<i class="dot"></i>' : ''}</button>
-        <button data-act="missions"><span>📋</span>${t('map.missions')}${meta.missions().some((m) => m.done && !m.claimed) ? '<i class="dot"></i>' : ''}</button>
-        <button data-act="ach"><span>🏆</span>${t('map.achievements')}${meta.achievements().some((a) => a.done && !a.claimed) ? '<i class="dot"></i>' : ''}</button>
-        <button data-act="daily"><span>📅</span>${t('map.daily')}${meta.dailyToday().plays ? '' : '<i class="dot"></i>'}</button>
+        <button data-act="login"><span>${icon('gift')}</span>${t('map.login')}${meta.loginCanClaim() ? '<i class="dot"></i>' : ''}</button>
+        <button data-act="missions"><span>${icon('clipboard')}</span>${t('map.missions')}${meta.missions().some((m) => m.done && !m.claimed) ? '<i class="dot"></i>' : ''}</button>
+        <button data-act="ach"><span>${icon('trophy')}</span>${t('map.achievements')}${meta.achievements().some((a) => a.done && !a.claimed) ? '<i class="dot"></i>' : ''}</button>
+        <button data-act="daily"><span>${icon('calendar')}</span>${t('map.daily')}${meta.dailyToday().plays ? '' : '<i class="dot"></i>'}</button>
       </div>
     </div>
     <div class="map-scroll">${html}</div>
     <div class="map-bottom">
-      <button class="mb" data-act="shop"><span>🛒</span>${t('map.shop')}</button>
+      <button class="mb" data-act="shop"><span>${icon('shop')}</span>${t('map.shop')}</button>
       <button class="btn go" data-act="play">${t('map.play', { n: cur })}</button>
-      <button class="mb" data-act="tree"><span>🌳</span>${t('map.tree')}</button>
+      <button class="mb" data-act="tree"><span>${icon('tree')}</span>${t('map.tree')}</button>
     </div>`;
   overlay.querySelectorAll<HTMLElement>('.chapter').forEach((el, i) => (el.style.backgroundImage = `url(${chapterArt(i)})`));
   overlay.querySelectorAll<HTMLButtonElement>('.node-st').forEach((b) => b.addEventListener('click', () => openStage(Number(b.dataset.n))));
@@ -450,7 +453,7 @@ function openHearts() {
   const n = meta.hearts(), ms = meta.nextHeartMs();
   const el = sheet(`
     <p class="sheet-title">${t('hearts.title')}</p>
-    <p class="hearts-row">${'❤️'.repeat(n)}${'🤍'.repeat(meta.HEART_MAX - n)}</p>
+    <p class="hearts-row">${icon('box').repeat(n)}${icon('box', 'off').repeat(meta.HEART_MAX - n)}</p>
     <p class="meta">${t('hearts.desc', { min: meta.HEART_MIN, free: meta.FREE_UNTIL })}</p>
     <p class="meta"><b>${ms ? t('hearts.next', { time: meta.mmss(ms) }) : t('hearts.full')}</b></p>`);
   const left = ads.rewardedLeft('hearts');
@@ -471,7 +474,7 @@ function openLogin() {
   const can = meta.loginCanClaim(), idx = meta.loginIndex();
   const cells = meta.LOGIN.map((r, i) => {
     const st = i < idx ? 'got' : i === idx && can ? 'today' : '';
-    return `<div class="day ${st}"><small>${t('login.day', { n: i + 1 })}</small><span>${r.icon}</span><b>${r.label}</b></div>`;
+    return `<div class="day ${st}"><small>${t('login.day', { n: i + 1 })}</small><span>${icon(r.icon)}</span><b>${r.label}</b></div>`;
   }).join('');
   const el = sheet(`
     <p class="sheet-title">${t('login.title')}</p>
@@ -480,7 +483,7 @@ function openLogin() {
   if (can) {
     el.append(button(t('login.claim'), () => {
       const r = meta.claimLogin();
-      if (r) toast(t('login.claimed', { icon: r.icon, label: r.label }));
+      if (r) toast(t('login.claimed', { icon: icon(r.icon), label: r.label }));
       play('clear');
       closeModal();
       renderMap();
@@ -489,7 +492,7 @@ function openLogin() {
 }
 
 function openList(kind: 'missions' | 'ach') {
-  const rows = kind === 'missions' ? meta.missions().map((m) => ({ id: m.id, icon: '📋', name: m.text, prog: m.prog, goal: m.goal, reward: m.reward, done: m.done, claimed: m.claimed }))
+  const rows = kind === 'missions' ? meta.missions().map((m) => ({ id: m.id, icon: 'clipboard', name: m.text, prog: m.prog, goal: m.goal, reward: m.reward, done: m.done, claimed: m.claimed }))
     : meta.achievements();
   const el = sheet(`
     <p class="sheet-title">${kind === 'missions' ? t('missions.title') : t('achievements.title')}</p>
@@ -500,11 +503,11 @@ function openList(kind: 'missions' | 'ach') {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${r.icon}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price">${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price">${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
-        toast(`💰 +${r.reward}`);
+        toast(`${icon('parts')} +${r.reward}`);
         renderMap();
         openList(kind);
       }
@@ -534,9 +537,9 @@ function openStage(n: number) {
       <p class="sheet-title">${t(st.boss ? 'stageSheet.bossTitle' : 'stageSheet.title', { n })}</p>
       <p class="stage-name">${CHAPTERS[st.chapter].name}, ${st.name}</p>
       ${starRow(stars, 'mid')}
-      <ul class="goals dark">${goalTexts(st).map((t, i) => `<li class="${i < stars ? 'ok' : ''}">⭐ ${t}</li>`).join('')}</ul>
+      <ul class="goals dark">${goalTexts(st).map((t, i) => `<li class="${i < stars ? 'ok' : ''}">${icon('star')} ${t}</li>`).join('')}</ul>
       <p class="meta">${t('stageSheet.waves', { n: st.waves.length })}${best ? t('stageSheet.best', { best }) : ''}<br>${kindsOf(st)}</p>
-      ${why ? `<p class="meta lock">🔒 ${why}</p>` : ''}
+      ${why ? `<p class="meta lock">${icon('lock')} ${why}</p>` : ''}
     </div>`;
   modal.className = 'open';
   const sheet = modal.querySelector('.sheet')!;
@@ -555,7 +558,7 @@ function openStage(n: number) {
         const on = picked.has(it.id);
         b.className = `boost ${on ? 'on' : ''}`;
         b.disabled = !on && !own && save.data().gold - spend < it.price;
-        b.innerHTML = `<span class="ic">${it.icon}</span><b>${it.name}</b><small>${it.desc}</small><span class="price">${own ? t('stageSheet.owned', { n: own }) : t('common.price', { g: it.price })}</span>`;
+        b.innerHTML = `<span class="ic">${icon(it.icon)}</span><b>${it.name}</b><small>${it.desc}</small><span class="price">${own ? t('stageSheet.owned', { n: own }) : t('common.price', { g: it.price })}</span>`;
         b.addEventListener('click', () => {
           if (on) picked.delete(it.id);
           else picked.add(it.id);
@@ -571,11 +574,11 @@ function openStage(n: number) {
         if (!(await ads.showRewarded('booster'))) return;
         const it = meta.BOOSTERS[Math.floor(Math.random() * meta.BOOSTERS.length)];
         meta.give('boosters', it.id);
-        toast(t('stageSheet.boosterGot', { icon: it.icon, name: it.name }));
+        toast(t('stageSheet.boosterGot', { icon: icon(it.icon), name: it.name }));
         picked.add(it.id);
         drawBoosters();
         if (ads.rewardedLeft('booster') <= 0) ab.remove();
-        else ab.textContent = t('stageSheet.adBooster', { n: ads.rewardedLeft('booster') });
+        else ab.innerHTML = t('stageSheet.adBooster', { n: ads.rewardedLeft('booster') });
       }, 'small ad');
       sheet.append(ab);
     }
@@ -599,7 +602,7 @@ function renderPowers() {
     b.className = 'pw';
     b.disabled = left <= 0;
     b.setAttribute('aria-label', it.name);
-    b.innerHTML = `${it.icon}<i>${left}</i>`;
+    b.innerHTML = `${icon(it.icon)}<i>${left}</i>`;
     b.addEventListener('click', () => usePower(id));
     powersEl.append(b);
   }
@@ -622,7 +625,7 @@ function renderShop() {
   const gold = save.data().gold;
   overlay.innerHTML = `
     <div class="shop">
-      <div class="shop-head"><b>${t('shop.title')}</b><span class="gold">💰 ${gold}</span></div>
+      <div class="shop-head"><b>${t('shop.title')}</b><span class="gold">${icon('parts')} ${gold}</span></div>
       <p class="hint">${t('shop.hint')}</p>
       <div class="tabs">
         <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">${t('shop.tabShop')}</button>
@@ -638,11 +641,11 @@ function renderShop() {
     }),
   );
   const pane = overlay.querySelector('.pane')!;
-  const item = (icon: string, name: string, desc: string, state: string, cost: number | null, buy: () => boolean) => {
+  const item = (ic: string, name: string, desc: string, state: string, cost: number | null, buy: () => boolean) => {
     const b = document.createElement('button');
     b.className = 'item';
     b.disabled = cost === null || cost > gold;
-    b.innerHTML = `<span class="ic">${icon}</span><span class="tx"><b>${name}</b><small>${desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(ic)}</span><span class="tx"><b>${name}</b><small>${desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
     b.addEventListener('click', () => {
       if (buy()) {
         play('card');
@@ -685,7 +688,7 @@ function renderShop() {
         const b = document.createElement('button');
         b.className = `node ${st}`;
         b.disabled = st !== 'next' || n.cost > gold;
-        b.innerHTML = `<span class="ic">${n.icon}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? t('tree.learned') : t('common.price', { g: n.cost })}</span>`;
+        b.innerHTML = `<span class="ic">${icon(n.icon)}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? t('tree.learned') : t('common.price', { g: n.cost })}</span>`;
         b.addEventListener('click', () => {
           if (save.learn(n.id)) {
             play('convert');
@@ -746,7 +749,7 @@ for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener
 
 const muteBtn = $('mute');
 const syncMute = () => {
-  muteBtn.textContent = isMuted() ? '🔇' : '🔊';
+  muteBtn.innerHTML = icon(isMuted() ? 'mute' : 'sound');
   muteBtn.setAttribute('aria-label', isMuted() ? t('settings.turnOn') : t('settings.turnOff'));
 };
 muteBtn.addEventListener('click', () => {

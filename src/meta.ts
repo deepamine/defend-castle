@@ -68,15 +68,15 @@ export const mmss = (ms: number) => {
 // ---- 시작 전 부스터 (보유분을 쓰거나 금화로 산다) ----
 export interface Item { id: string; icon: string; name: string; desc: string; price: number }
 export const BOOSTERS: Item[] = [
-  { id: 'hp', icon: '🧱', name: t('boosters.hp.name'), desc: t('boosters.hp.desc'), price: 60 },
-  { id: 'ally', icon: '🏹', name: t('boosters.ally.name'), desc: t('boosters.ally.desc'), price: 90 },
-  { id: 'gold2', icon: '💰', name: t('boosters.gold2.name'), desc: t('boosters.gold2.desc'), price: 120 },
+  { id: 'hp', icon: 'gate', name: t('boosters.hp.name'), desc: t('boosters.hp.desc'), price: 60 },
+  { id: 'ally', icon: 'nailgun', name: t('boosters.ally.name'), desc: t('boosters.ally.desc'), price: 90 },
+  { id: 'gold2', icon: 'parts2', name: t('boosters.gold2.name'), desc: t('boosters.gold2.desc'), price: 120 },
 ];
 // ---- 판 안 파워업: 스테이지마다 하나씩 공짜, 보유분은 더 쓸 수 있다 ----
 export const POWERS: Item[] = [
-  { id: 'meteor', icon: '☄️', name: t('powers.meteor.name'), desc: t('powers.meteor.desc'), price: 0 },
-  { id: 'freeze', icon: '❄️', name: t('powers.freeze.name'), desc: t('powers.freeze.desc'), price: 0 },
-  { id: 'slow', icon: '🐢', name: t('powers.slow.name'), desc: t('powers.slow.desc'), price: 0 },
+  { id: 'meteor', icon: 'crate', name: t('powers.meteor.name'), desc: t('powers.meteor.desc'), price: 0 },
+  { id: 'freeze', icon: 'breath', name: t('powers.freeze.name'), desc: t('powers.freeze.desc'), price: 0 },
+  { id: 'slow', icon: 'tide', name: t('powers.slow.name'), desc: t('powers.slow.desc'), price: 0 },
 ];
 export const owned = (kind: 'boosters' | 'powers', id: string) => data()[kind][id] ?? 0;
 export function give(kind: 'boosters' | 'powers', id: string, k = 1) {
@@ -109,13 +109,13 @@ const gold = (g: number) => () => {
   save();
 };
 export const LOGIN: Reward[] = [
-  { icon: '💰', label: t('login.rewards.day1'), give: gold(50) },
-  { icon: '🧱', label: t('login.rewards.day2'), give: () => give('boosters', 'hp') },
-  { icon: '💰', label: t('login.rewards.day3'), give: gold(100) },
-  { icon: '☄️', label: t('login.rewards.day4'), give: () => give('powers', 'meteor', 2) },
-  { icon: '💰', label: t('login.rewards.day5'), give: () => give('boosters', 'gold2') },
-  { icon: '❄️', label: t('login.rewards.day6'), give: () => give('powers', 'freeze', 2) },
-  { icon: '👑', label: t('login.rewards.day7'), give: () => (gold(300)(), addHearts(HEART_MAX)) },
+  { icon: 'parts2', label: t('login.rewards.day1'), give: gold(50) },
+  { icon: 'gate', label: t('login.rewards.day2'), give: () => give('boosters', 'hp') },
+  { icon: 'parts2', label: t('login.rewards.day3'), give: gold(100) },
+  { icon: 'crate', label: t('login.rewards.day4'), give: () => give('powers', 'meteor', 2) },
+  { icon: 'parts2', label: t('login.rewards.day5'), give: () => give('boosters', 'gold2') },
+  { icon: 'breath', label: t('login.rewards.day6'), give: () => give('powers', 'freeze', 2) },
+  { icon: 'box', label: t('login.rewards.day7'), give: () => (gold(300)(), addHearts(HEART_MAX)) },
 ];
 export const loginCanClaim = () => data().login.last !== dayKey();
 export const loginIndex = () => data().login.day % LOGIN.length; // 오늘 받을(또는 받은 다음) 칸
@@ -179,20 +179,20 @@ export function claimMission(id: string) {
 // ---- 업적 ----
 export interface Ach { id: string; icon: string; name: string; stat: string; goal: number; reward: number }
 export const ACHIEVEMENTS: Ach[] = [
-  { id: 'win1', icon: '🏁', name: t('achievements.list.win1.name'), stat: 'wins', goal: 1, reward: 30 },
-  { id: 'win25', icon: '🎖️', name: t('achievements.list.win25.name'), stat: 'wins', goal: 25, reward: 150 },
-  { id: 'stars30', icon: '⭐', name: t('achievements.list.stars30.name'), stat: 'stars', goal: 30, reward: 150 },
-  { id: 'stars60', icon: '🌟', name: t('achievements.list.stars60.name'), stat: 'stars', goal: 60, reward: 300 },
-  { id: 'stars90', icon: '💫', name: t('achievements.list.stars90.name'), stat: 'stars', goal: 90, reward: 600 },
-  { id: 'boss1', icon: '👹', name: t('achievements.list.boss1.name'), stat: 'bosses', goal: 1, reward: 100 },
-  { id: 'boss3', icon: '👑', name: t('achievements.list.boss3.name'), stat: 'bosses', goal: 3, reward: 300 },
-  { id: 'combo15', icon: '🔥', name: t('achievements.list.combo15.name'), stat: 'combo', goal: 15, reward: 150 },
-  { id: 'kill500', icon: '⚔️', name: t('achievements.list.kill500.name'), stat: 'kills', goal: 500, reward: 100 },
-  { id: 'kill3000', icon: '🗡️', name: t('achievements.list.kill3000.name'), stat: 'kills', goal: 3000, reward: 300 },
-  { id: 'ally50', icon: '🏹', name: t('achievements.list.ally50.name'), stat: 'allies', goal: 50, reward: 120 },
-  { id: 'throw1000', icon: '💪', name: t('achievements.list.throw1000.name'), stat: 'throws', goal: 1000, reward: 150 },
-  { id: 'daily7', icon: '📅', name: t('achievements.list.daily7.name'), stat: 'daily', goal: 7, reward: 150 },
-  { id: 'login7', icon: '🎁', name: t('achievements.list.login7.name'), stat: 'login', goal: 7, reward: 100 },
+  { id: 'win1', icon: 'flag', name: t('achievements.list.win1.name'), stat: 'wins', goal: 1, reward: 30 },
+  { id: 'win25', icon: 'medal', name: t('achievements.list.win25.name'), stat: 'wins', goal: 25, reward: 150 },
+  { id: 'stars30', icon: 'star', name: t('achievements.list.stars30.name'), stat: 'stars', goal: 30, reward: 150 },
+  { id: 'stars60', icon: 'star', name: t('achievements.list.stars60.name'), stat: 'stars', goal: 60, reward: 300 },
+  { id: 'stars90', icon: 'star', name: t('achievements.list.stars90.name'), stat: 'stars', goal: 90, reward: 600 },
+  { id: 'boss1', icon: 'boss', name: t('achievements.list.boss1.name'), stat: 'bosses', goal: 1, reward: 100 },
+  { id: 'boss3', icon: 'box', name: t('achievements.list.boss3.name'), stat: 'bosses', goal: 3, reward: 300 },
+  { id: 'combo15', icon: 'boom', name: t('achievements.list.combo15.name'), stat: 'combo', goal: 15, reward: 150 },
+  { id: 'kill500', icon: 'robot', name: t('achievements.list.kill500.name'), stat: 'kills', goal: 500, reward: 100 },
+  { id: 'kill3000', icon: 'robot', name: t('achievements.list.kill3000.name'), stat: 'kills', goal: 3000, reward: 300 },
+  { id: 'ally50', icon: 'nailgun', name: t('achievements.list.ally50.name'), stat: 'allies', goal: 50, reward: 120 },
+  { id: 'throw1000', icon: 'fist', name: t('achievements.list.throw1000.name'), stat: 'throws', goal: 1000, reward: 150 },
+  { id: 'daily7', icon: 'calendar', name: t('achievements.list.daily7.name'), stat: 'daily', goal: 7, reward: 150 },
+  { id: 'login7', icon: 'gift', name: t('achievements.list.login7.name'), stat: 'login', goal: 7, reward: 100 },
 ];
 const statOf = (stat: string) => (stat === 'stars' ? totalStars() : data().stats[stat] ?? 0);
 export function achievements() {
