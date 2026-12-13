@@ -660,3 +660,42 @@ html, body { background: var(--wood); background-color: #34210f; }
 .row-item .rw .ico.pic { width: 26px; height: 26px; vertical-align: middle; margin-right: 2px; }
 .row-item .ic .ico.pic { width: 46px; height: 46px; }
 .day span .ico.pic { width: 46px; height: 46px; }
+
+/* ===== 첫 스테이지 안내: 종이 판 대화창 (얼굴, 이름, 한 줄, 할 일). 판을 가리지 않게 위쪽에, 손가락 입력은 통과 ===== */
+#tut {
+  position: absolute; left: 10px; right: 10px; top: 112px; z-index: 6; display: flex; align-items: center; gap: 10px;
+  color: var(--paper-ink); pointer-events: none;
+  border-style: solid; border-color: transparent; border-image: var(--panel) 56 fill / 12px stretch; border-width: 12px;
+  padding: 2px 4px; filter: drop-shadow(0 5px 6px rgba(0,0,0,.45));
+  animation: tutIn .35s cubic-bezier(.2,1.4,.4,1) both; transition: opacity .2s;
+}
+#tut.away { opacity: 0; }
+@keyframes tutIn { from { transform: translateY(-14px) scale(.96); opacity: 0; } }
+.tut-face { width: 58px; height: 58px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid #b08a3e; box-shadow: 0 0 0 2px #3b2414; background: #e8d6b0; }
+.tut-body { flex: 1; min-width: 0; }
+.tut-who { display: block; font-size: 13px; color: var(--rust); letter-spacing: .02em; }
+.tut-line { margin: 1px 0 0; font-size: 16px; line-height: 1.32; font-weight: 700; word-break: keep-all; }
+.tut-hint { display: block; margin-top: 3px; font-size: 12px; color: var(--paper-ink2); }
+.tut-hint::before { content: '▶ '; color: var(--rust); }
+.tut-step { position: absolute; right: 2px; top: -4px; font-size: 11px; color: var(--paper-ink2); }
+.tut-skip { pointer-events: auto; position: absolute; right: -4px; bottom: -22px; font: inherit; font-size: 12px; color: var(--cream); background: rgba(40,24,12,.78); border: 1px solid #b08a3e; border-radius: 10px; padding: 3px 10px; }
+.pw.tut-glow { animation: tutGlow 1s ease-in-out infinite; }
+@keyframes tutGlow { 50% { transform: scale(1.14); filter: drop-shadow(0 0 14px #ffe08a) drop-shadow(0 4px 3px rgba(0,0,0,.55)); } }
+
+/* ===== 막 사이 이야기 장면: 화면 가득 그림이 천천히 옆으로 흐르고, 아래 종이 판에 대사 ===== */
+#story { position: absolute; inset: 0; z-index: 30; overflow: hidden; background: #1a1208; cursor: pointer; animation: fadeIn .5s both; }
+#story.out { opacity: 0; transition: opacity .4s; }
+.story-art { position: absolute; inset: 0; background-size: auto 100%; background-repeat: no-repeat; background-position: 0% 50%; animation: storyPan 18s ease-in-out infinite alternate; }
+@keyframes storyPan { to { background-position: 100% 50%; } }
+#story::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(20,12,4,.45), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 58%, rgba(20,12,4,.55)); }
+.story-title { position: absolute; z-index: 1; left: 0; right: 0; top: 34px; margin: 0; text-align: center; font-size: 22px; font-weight: 800; color: var(--cream); text-shadow: 0 2px 0 #1a0d06, 0 0 12px rgba(0,0,0,.8); }
+.story-say {
+  position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 70px; display: flex; align-items: center; gap: 12px; min-height: 64px;
+  color: var(--paper-ink); border-style: solid; border-color: transparent; border-image: var(--panel) 56 fill / 14px stretch; border-width: 14px; padding: 4px 6px;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,.55)); animation: tutIn .35s cubic-bezier(.2,1.4,.4,1) both;
+}
+.story-face { width: 64px; height: 64px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid #b08a3e; box-shadow: 0 0 0 2px #3b2414; }
+.story-who { display: block; font-size: 14px; color: var(--rust); }
+.story-line { margin: 2px 0 0; font-size: 18px; line-height: 1.38; font-weight: 700; word-break: keep-all; }
+.story-tap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 38px; text-align: center; font-size: 13px; color: var(--cream); text-shadow: 0 1px 2px #000; animation: pulse 1.6s ease-in-out infinite; }
+.story-skip { position: absolute; z-index: 2; right: 12px; top: 10px; font: inherit; font-size: 13px; color: var(--cream); background: rgba(40,24,12,.7); border: 1px solid #b08a3e; border-radius: 12px; padding: 4px 12px; }

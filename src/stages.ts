@@ -27,7 +27,7 @@ export interface Chapter { name: string; need: number; boss: string }
 export const CHAPTERS: Chapter[] = [
   { name: t('chapters.c1.name'), need: 0, boss: t('chapters.c1.boss') },
   { name: t('chapters.c2.name'), need: 18, boss: t('chapters.c2.boss') },
-  { name: t('chapters.c3.name'), need: 42, boss: t('chapters.c3.boss') },
+  { name: t('chapters.c3.name'), need: 38, boss: t('chapters.c3.boss') },
 ];
 export const PER_CHAPTER = 10;
 export const STAGE_COUNT = CHAPTERS.length * PER_CHAPTER;

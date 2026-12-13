@@ -15,7 +15,9 @@ import * as share from './share';
 import type { ShareInfo } from './share';
 import * as save from './save';
 import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
-import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack } from './audio';
+import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack, isVibeOn, setVibe, buzz } from './audio';
+import { initTutorial, startTutorial, tutorialEvent, tutorialPhase, resetTutorial } from './tutorial';
+import { showStory } from './story';
 import { t, fillStatic } from './content/texts';
 import { icon } from './icons';
 import { spriteUrl, SpriteName } from './sprites';
@@ -123,6 +125,8 @@ function startStage(n: number, boosters: string[] = []) {
   }
   setTheme(st.chapter);
   game.startStage(st, o);
+  // 처음 하는 사람: 1스테이지에서 로미, 아이다, 핀이 하나씩 알려 준다
+  if (n === 1 && startTutorial()) game.ease = 0.5;
 }
 function startDaily() {
   closeModal();
@@ -248,9 +252,11 @@ function confetti() {
   overlay.append(box);
 }
 
-function renderWin() {
+function renderWin(afterStory = false) {
   const st = game.stage!;
   if (st.daily) return renderDailyEnd(true);
+  // 막의 마지막 스테이지를 처음 깼으면 이야기 장면 먼저
+  if (!afterStory && st.boss && !save.cleared(st.n)) return showStory(root, st.chapter, () => renderWin(true));
   const goals = game.starGoals();
   const stars = goals.filter(Boolean).length;
   const { prev, isBest } = save.recordStage(st.n, stars, game.score, game.gold);
@@ -744,6 +750,8 @@ function openSettings() {
       <p class="sheet-title">${t('settings.title')}</p>
       <div class="packs">${packs}</div>
       <button class="pack" data-mute><b>${isMuted() ? t('settings.soundOff') : t('settings.soundOn')}</b><small>${t('settings.tapToToggle')}</small></button>
+      <button class="pack" data-vibe><b>${isVibeOn() ? t('settings.vibeOn') : t('settings.vibeOff')}</b><small>${t('settings.tapToToggle')}</small></button>
+      <button class="pack" data-tut><b>${t('settings.tutorial')}</b><small>${t('settings.tutorialSub')}</small></button>
     </div>`;
   modal.className = 'open';
   modal.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach((b) =>
@@ -756,6 +764,18 @@ function openSettings() {
     setMuted(!isMuted());
     syncMute();
     openSettings();
+  });
+  modal.querySelector('[data-vibe]')!.addEventListener('click', () => {
+    setVibe(!isVibeOn());
+    if (isVibeOn()) buzz(15);
+    openSettings();
+  });
+  modal.querySelector('[data-tut]')!.addEventListener('click', () => {
+    resetTutorial();
+    closeModal();
+    // 지도나 제목 화면이면 바로 1스테이지로, 판 중이면 다음 1스테이지에서
+    if (game.phase === 'map' || game.phase === 'title') startStage(1);
+    else toast(t('settings.tutorialLater'));
   });
   modal.querySelector('.sheet')!.append(button(t('common.close'), closeModal));
 }
@@ -771,8 +791,15 @@ game.onPhase = (p) => {
   if (p === 'pick') play('clear');
   else if (p === 'over' || p === 'win') play(p);
   showOverlay(p);
+  tutorialPhase(p);
 };
 game.sfx = (n, v) => play(n, v);
+// 세게 떨어지면 짧게 떨린다 (설정에서 끌 수 있다). 안내 단계도 같은 이벤트로 넘어간다
+game.onEvent = (ev) => {
+  if (ev === 'land') buzz(15);
+  tutorialEvent(ev);
+};
+initTutorial({ root, powers: powersEl, canPower: () => game.powerFree.freeze + meta.owned('powers', 'freeze') > 0 });
 
 // 첫 터치에서 소리를 켠다 (모바일 자동 재생 규칙)
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
