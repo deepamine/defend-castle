@@ -10,7 +10,7 @@ export interface Card {
 
 export const CARDS: Card[] = [
   { id: 'explode', icon: 'battery', name: t('cards.explode.name'), desc: t('cards.explode.desc'), stack: false },
-  { id: 'lightning', icon: 'arc', name: t('cards.lightning.name'), desc: t('cards.lightning.desc'), stack: false },
+  { id: 'lightning', icon: 'zap', name: t('cards.lightning.name'), desc: t('cards.lightning.desc'), stack: false },
   { id: 'greed', icon: 'magnet', name: t('cards.greed.name'), desc: t('cards.greed.desc'), stack: false },
   { id: 'spikes', icon: 'wire', name: t('cards.spikes.name'), desc: t('cards.spikes.desc'), stack: true },
   { id: 'multi', icon: 'gloves', name: t('cards.multi.name'), desc: t('cards.multi.desc'), stack: false },

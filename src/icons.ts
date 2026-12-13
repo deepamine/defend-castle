@@ -1,3 +1,4 @@
+import { spriteUrl, SpriteName } from './sprites';
 // 화면 버튼과 HUD에 쓰는 작은 그림 아이콘 (이모지 대신). 24x24 SVG를 글자처럼 줄에 끼워 쓴다.
 // 글(texts.ko.json)에서는 [[이름]]으로 넣는다. 예: "[[parts]] +{gold}"
 
@@ -73,13 +74,22 @@ export const ICONS: Record<string, string> = {
   zero: `<circle cx="12" cy="12" r="9.5" fill="${BRASS}" ${sw}/><ellipse cx="12" cy="12" rx="3.6" ry="5.6" fill="none" stroke="${BRASS_D}" stroke-width="2.6"/>`,
 };
 
+// 그림 아이콘 (art/bluebird-paint/ui/icons.png 를 자른 것). 있으면 SVG 대신 쓴다
+const PIC: Record<string, string> = {
+  gift: 'ui-ic-gift', clipboard: 'ui-ic-clipboard', trophy: 'ui-ic-trophy', calendar: 'ui-ic-calendar', shop: 'ui-ic-shop',
+  tree: 'ui-ic-tree', parts: 'ui-ic-parts', star: 'ui-ic-star', box: 'ui-ic-box', sound: 'ui-ic-sound', mute: 'ui-ic-sound',
+  wrench: 'ui-ic-wrench', zap: 'ui-ic-zap',
+};
+
 export function icon(name: string, cls = '') {
+  const pic = PIC[name] && spriteUrl(PIC[name] as SpriteName);
+  if (pic) return `<img class="ico pic ${name === 'mute' ? 'off' : ''} ${cls}" src="${pic}" alt="" aria-hidden="true">`;
   const body = ICONS[name];
   if (!body) return '';
   return `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 }
 
 // 글 안의 [[이름]]을 아이콘으로 바꾼다
-export const withIcons = (s: string) => s.replace(/\[\[(\w+)\]\]/g, (m, k) => (ICONS[k] ? icon(k) : m));
+export const withIcons = (s: string) => s.replace(/\[\[(\w+)\]\]/g, (m, k) => (ICONS[k] || PIC[k] ? icon(k) : m));
 // 캔버스나 공유 문구처럼 그림을 못 넣는 곳에서는 지운다
 export const stripIcons = (s: string) => s.replace(/\[\[\w+\]\]\s?/g, '');

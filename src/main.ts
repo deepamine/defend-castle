@@ -18,7 +18,7 @@ import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
 import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
 import { icon } from './icons';
-import { spriteUrl } from './sprites';
+import { spriteUrl, SpriteName } from './sprites';
 
 fillStatic();
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach((el) => (el.innerHTML = icon(el.dataset.ic!)));
@@ -170,7 +170,8 @@ function showOverlay(p: Phase) {
       const b = document.createElement('button');
       b.className = 'card';
       const lv = game.lvl(c.id);
-      b.innerHTML = `<div class="ic">${icon(c.icon)}</div><div><b>${c.name}${lv ? ` <span class="lv">${t('cardPick.level', { n: lv + 1 })}</span>` : ''}</b><span>${c.desc}</span></div>`;
+      const art = spriteUrl(`card-${c.id}`);
+      b.innerHTML = `${art ? `<img class="card-art" src="${art}" alt="">` : `<div class="ic">${icon(c.icon)}</div>`}<b>${c.name}${lv ? ` <span class="lv">${t('cardPick.level', { n: lv + 1 })}</span>` : ''}</b><span>${c.desc}</span>`;
       b.addEventListener('click', () => game.chooseCard(c.id));
       list.append(b);
     }
@@ -366,6 +367,13 @@ function openShare(info: ShareInfo) {
 
 // ---- 지도: 아래에서 위로 올라가는 길. 장마다 열 칸, 마지막 칸은 보스 ----
 const ROW = 86;
+// 막마다 지도 그림(map-c1~c3, 450x804로 보임)의 길을 따라 놓은 스테이지 자리. 아래 나루에서 위로, 열 번째가 보스
+const MAP_PTS: [number, number][][] = [
+  [[238, 650], [172, 592], [168, 532], [234, 470], [186, 416], [150, 372], [228, 322], [156, 262], [212, 205], [160, 118]],
+  [[235, 700], [232, 628], [196, 560], [296, 512], [184, 455], [196, 386], [278, 344], [190, 290], [262, 200], [232, 140]],
+  [[190, 690], [180, 610], [255, 548], [158, 480], [240, 425], [262, 362], [176, 318], [290, 262], [336, 192], [352, 112]],
+];
+const MAP_H = 804;
 function renderMap() {
   overlay.className = 'mapview';
   const d = save.data();
@@ -382,18 +390,16 @@ function renderMap() {
     for (let i = PER_CHAPTER - 1; i >= 0; i--) {
       const n = first + i;
       const st = STAGES[n - 1];
-      const y = (PER_CHAPTER - 1 - i) * ROW + 110;
-      const x = 225 + 105 * Math.sin(i * 1.15);
+      const [x, y] = MAP_PTS[c][i];
       pts.push(`${x},${y}`);
       const open = save.unlocked(n);
       const cls = ['node-st', st.boss ? 'boss' : '', open ? 'open' : 'locked', n === cur ? 'cur' : '', save.cleared(n) ? 'done' : ''].join(' ');
       nodes += `<button class="${cls}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="${t('map.stageLabel', { n })}">
-        <span class="num">${open ? (st.boss ? icon('boss') : n) : icon('lock')}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
+        <span class="num">${open && !st.boss ? n : ''}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
     }
     html += `<section class="chapter ch${c}">
       <div class="ch-head"><b>${t('map.chapter', { n: c + 1, name: ch.name })}</b><span>${locked ? t('map.chapterLocked', { need: ch.need }) : t('map.chapterStars', { have: chStars, max: PER_CHAPTER * 3 })}</span></div>
-      <div class="path" style="height:${PER_CHAPTER * ROW + 80}px">
-        <svg width="450" height="${PER_CHAPTER * ROW + 80}"><polyline points="${pts.join(' ')}" /></svg>
+      <div class="path" style="height:${MAP_H}px">
         ${nodes}
       </div>
     </section>`;
@@ -419,7 +425,11 @@ function renderMap() {
       <button class="btn go" data-act="play">${t('map.play', { n: cur })}</button>
       <button class="mb" data-act="tree"><span>${icon('tree')}</span>${t('map.tree')}</button>
     </div>`;
-  overlay.querySelectorAll<HTMLElement>('.chapter').forEach((el, i) => (el.style.backgroundImage = `url(${chapterArt(i)})`));
+  // 막마다 지도 그림 (위에서부터 3막, 2막, 1막 순서로 놓인다)
+  overlay.querySelectorAll<HTMLElement>('.chapter .path').forEach((el, k) => {
+    const c = CHAPTERS.length - 1 - k;
+    el.style.backgroundImage = `url(${spriteUrl(`map-c${c + 1}` as SpriteName) || chapterArt(c)})`;
+  });
   overlay.querySelectorAll<HTMLButtonElement>('.node-st').forEach((b) => b.addEventListener('click', () => openStage(Number(b.dataset.n))));
   overlay.querySelector('[data-act=gear]')!.addEventListener('click', openSettings);
   const on = (act: string, f: () => void) => overlay.querySelector(`[data-act=${act}]`)!.addEventListener('click', f);

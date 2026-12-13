@@ -10,7 +10,8 @@ export type SpriteName =
   | 'enemy-basic' | 'enemy-drone' | 'enemy-heavy' | 'enemy-giant' | 'enemy-boss'
   | 'enemy-crab' | 'enemy-shield' | 'enemy-bomber' | 'enemy-hook' | 'enemy-smoke'
   | 'ally-archer' | 'ally-crossbow' | 'ally-wizard' | 'ally-pyro' | 'ally-frost'
-  | 'hero-romi' | 'hero-finn' | 'hero-aida';
+  | 'hero-romi' | 'hero-finn' | 'hero-aida'
+  | 'map-c1' | 'map-c2' | 'map-c3' | `ui-${string}` | `card-${string}`;
 
 const urls: Record<string, string> = {};
 for (const [path, url] of Object.entries(FILES)) urls[path.split('/').pop()!.replace('.webp', '')] = url;

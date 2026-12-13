@@ -16,6 +16,7 @@ OUT = os.path.join(ROOT, 'sprites')
 PIXEL = os.path.basename(ROOT.rstrip('/')) == 'bluebird'
 ALPHA_CUT = 96
 SHEETS = {
+    # 색과 실루엣으로 나눈 적 그림이 있으면 그것을 쓴다 (enemies-color.png, enemies2-color.png)
     'enemies': ['enemy-basic', 'enemy-drone', 'enemy-heavy', 'enemy-giant', 'enemy-boss'],
     'enemies2': ['enemy-crab', 'enemy-shield', 'enemy-bomber', 'enemy-hook', 'enemy-smoke'],
     'allies': ['ally-archer', 'ally-crossbow', 'ally-wizard', 'ally-pyro', 'ally-frost'],
@@ -25,10 +26,10 @@ SHEETS = {
 MAX_H = {'enemies': 300, 'enemies2': 220, 'allies': 150, 'heroes': 420, 'house': 720}
 
 
-def clean(a):
+def clean(a, cut=ALPHA_CUT):
     a = a.copy()
     al = a[..., 3]
-    al[al < ALPHA_CUT] = 0
+    al[al < cut] = 0
     # 가장자리 흰 테두리: 투명과 닿은 밝고 색이 없는 픽셀을 두 번 깎는다
     for _ in range(2):
         solid = (al > 0).astype(np.uint8)
@@ -58,11 +59,47 @@ def save(a, name, max_h):
     return {'name': name, 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(p) / 1024), 'crop': [int(x0), int(y0), int(x1), int(y1)]}
 
 
+def sheet_path(sheet):
+    for n in (sheet + '-color.png', sheet + '.png'):
+        if os.path.exists(os.path.join(ROOT, n)):
+            return os.path.join(ROOT, n)
+    return None
+
+
+def split_thin(m):
+    """발밑 그림자 줄처럼 가는 다리로 붙은 그림: 깎아서 덩어리를 나눈 뒤, 깎인 픽셀은 가장 가까운 덩어리로 되돌린다."""
+    er = cv2.erode(m.astype(np.uint8), np.ones((5, 5), np.uint8), iterations=3)
+    k, lab, st, cen = cv2.connectedComponentsWithStats(er, 8)
+    lab = lab.astype(np.uint16)
+    for _ in range(60):
+        miss = m & (lab == 0)
+        if not miss.any():
+            break
+        grown = cv2.dilate(lab, np.ones((3, 3), np.uint8))
+        lab[miss] = grown[miss]
+    lab[~m] = 0
+    lab = lab.astype(np.int32)
+    st = st.copy()
+    for i in range(1, k):  # 넓이와 상자를 되돌린 픽셀까지 다시 잰다
+        ys, xs = np.nonzero(lab == i)
+        if len(xs):
+            st[i] = [xs.min(), ys.min(), xs.max() - xs.min() + 1, ys.max() - ys.min() + 1, len(xs)]
+            cen[i] = [xs.mean(), ys.mean()]
+    return k, lab, st, cen
+
+
 def slice_sheet(sheet, names):
-    a = clean(np.array(Image.open(os.path.join(ROOT, sheet + '.png')).convert('RGBA')))
-    m = a[..., 3] > 0
-    # 1) 이어진 덩어리로 나눈다. 상자가 겹쳐도 덩어리가 다르면 다른 그림이다
-    k, lab, st, cen = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+    raw = np.array(Image.open(sheet_path(sheet)).convert('RGBA'))
+    # 1) 이어진 덩어리로 나눈다. 상자가 겹쳐도 덩어리가 다르면 다른 그림이다.
+    #    발밑 회색 그림자(알파 45~160)로 붙어 있으면 알파 문턱을 200으로 올려 그림자를 지운다. 그래도 붙으면 깎아서 나눈다
+    for cut in (ALPHA_CUT, 200):
+        a = clean(raw, cut)
+        m = a[..., 3] > 0
+        k, lab, st, cen = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+        if sum(1 for i in range(1, k) if st[i][4] > 2500) >= len(names):
+            break
+    else:
+        k, lab, st, cen = split_thin(m)
     big = [i for i in range(1, k) if st[i][4] > 2500]
     groups = sorted([[{i}, int(st[i][0]), int(st[i][0] + st[i][2]), False] for i in big], key=lambda g: g[1])
     # 상자가 거의 다 겹치는 덩어리(그림에서 떨어져 나온 큰 조각)는 합친다
@@ -88,12 +125,26 @@ def slice_sheet(sheet, names):
     if len(groups) != len(names):
         print(sheet, 'found', len(groups), 'pieces', [(g[1], g[2]) for g in groups], file=sys.stderr)
     # 3) 작은 조각은 가장 가까운 그림에 붙인다
+    #    알파 문턱을 올려 끊긴 조각(크레인 갈고리 줄 같은)은, 낮은 문턱에서 발밑 그림자 줄을 뺀 채로 이어진 그림을 따라간다
+    loose = (raw[..., 3] >= ALPHA_CUT).astype(np.uint8)
+    loose[ys[-1] - int((ys[-1] - ys[0]) * 0.12):] = 0
+    _, lab2 = cv2.connectedComponents(loose, connectivity=8)
     for i in range(1, k):
         if i in big:
             continue
-        x = cen[i][0]
-        g = min(groups, key=lambda g: 0 if g[1] <= x < g[2] else min(abs(x - g[1]), abs(x - g[2])))
-        g[0].add(i)
+        piece = lab == i
+        cand = None
+        ids = np.unique(lab2[piece])
+        ids = ids[ids > 0]
+        if len(ids):
+            reach = np.isin(lab2, ids)
+            best = max(groups, key=lambda g: (np.isin(lab[reach], list(g[0] & set(big)))).sum())
+            if np.isin(lab[reach], list(best[0] & set(big))).any():
+                cand = best
+        if cand is None:
+            x = cen[i][0]
+            cand = min(groups, key=lambda g: 0 if g[1] <= x < g[2] else min(abs(x - g[1]), abs(x - g[2])))
+        cand[0].add(i)
     out = []
     for (labs, s, e, split), n in zip(groups, names):
         keep = np.isin(lab, list(labs))
@@ -108,10 +159,90 @@ def slice_sheet(sheet, names):
     return out
 
 
+# UI 그림 (ui/ 폴더): 이름과 최대 폭, 최대 높이
+UI = {
+    'buttons': (['ui-btn-primary', 'ui-btn-secondary', 'ui-btn-square', 'ui-btn-pressed'], 640, 160),
+    'nodes': (['ui-node-open', 'ui-node-locked', 'ui-node-done', 'ui-node-boss'], 240, 240),
+    'icons': (['ui-ic-gift', 'ui-ic-clipboard', 'ui-ic-trophy', 'ui-ic-calendar', 'ui-ic-shop', 'ui-ic-tree',
+               'ui-ic-parts', 'ui-ic-star', 'ui-ic-box', 'ui-ic-sound', 'ui-ic-wrench', 'ui-ic-zap'], 128, 128),
+    'banner': (['ui-banner'], 900, 400),
+    'panel': (['ui-panel'], 600, 800),
+}
+
+
+def save_box(a, name, max_w, max_h):
+    x0, y0, x1, y1 = bbox(a[..., 3])
+    im = Image.fromarray(a[y0:y1, x0:x1])
+    k = min(1, max_w / im.width, max_h / im.height)
+    if k < 1:
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    p = os.path.join(OUT, name + '.webp')
+    im.save(p, 'WEBP', quality=88, method=6)
+    return {'name': name, 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(p) / 1024)}
+
+
+def slice_ui(sheet, names, max_w, max_h):
+    a = clean(np.array(Image.open(os.path.join(ROOT, 'ui', sheet + '.png')).convert('RGBA')))
+    if len(names) == 1:
+        return [save_box(a, names[0], max_w, max_h)]
+    m = a[..., 3] > 0
+    k, lab, st, cen = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+    # 상자 가운데가 다른 큰 덩어리 상자 안에 들면 한 그림 (현창 유리와 테두리처럼 떨어진 조각)
+    for i in sorted(range(1, k), key=lambda i: -st[i][4]):
+        for j in range(1, k):
+            if j == i or st[j][4] <= st[i][4] or st[j][4] == 0:
+                continue
+            x, y, w, h = st[j][:4]
+            if x <= cen[i][0] <= x + w and y <= cen[i][1] <= y + h:
+                lab[lab == i] = j
+                st[j][4] += st[i][4]
+                st[i][4] = 0
+                break
+    order = sorted([i for i in range(1, k) if st[i][4] > 0], key=lambda i: -st[i][4])
+    big = order[:len(names)]
+    # 줄(세로 가운데가 60px 안)로 묶고 왼쪽부터
+    big.sort(key=lambda i: cen[i][1])
+    rows, cur = [], []
+    for i in big:
+        if cur and abs(cen[i][1] - cen[cur[0]][1]) > 60:
+            rows.append(cur)
+            cur = []
+        cur.append(i)
+    rows.append(cur)
+    big = [i for r in rows for i in sorted(r, key=lambda i: cen[i][0])]
+    groups = {i: {i} for i in big}
+    for i in range(1, k):  # 작은 조각(번개 빛, 스피커 소리 줄, 깃털)은 가까운 그림에
+        if i in groups or st[i][4] == 0:
+            continue
+        j = min(big, key=lambda b: (cen[b][0] - cen[i][0]) ** 2 + (cen[b][1] - cen[i][1]) ** 2)
+        groups[j].add(i)
+    out = []
+    for i, n in zip(big, names):
+        piece = a.copy()
+        piece[~np.isin(lab, list(groups[i]))] = 0
+        out.append(save_box(piece, n, max_w, max_h))
+    return out
+
+
 os.makedirs(OUT, exist_ok=True)
 result = []
+for sheet, (names, mw, mh) in UI.items():
+    if os.path.exists(os.path.join(ROOT, 'ui', sheet + '.png')):
+        result += slice_ui(sheet, names, mw, mh)
+for c in ('map-c1', 'map-c2', 'map-c3'):  # 막마다 지도 그림
+    if os.path.exists(os.path.join(ROOT, 'ui', c + '.png')):
+        p = os.path.join(OUT, c + '.webp')
+        Image.open(os.path.join(ROOT, 'ui', c + '.png')).convert('RGB').save(p, 'WEBP', quality=80, method=6)
+        result.append({'name': c, 'w': 752, 'h': 1344, 'kb': round(os.path.getsize(p) / 1024)})
+# 카드 그림 (cards/<카드 id>.png, 3:4) 은 330x440 으로
+cdir = os.path.join(ROOT, 'cards')
+for f in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else []:
+    if f.endswith('.png'):
+        p = os.path.join(OUT, 'card-' + f[:-4] + '.webp')
+        Image.open(os.path.join(cdir, f)).convert('RGB').resize((330, 440), Image.LANCZOS).save(p, 'WEBP', quality=82, method=6)
+        result.append({'name': 'card-' + f[:-4], 'w': 330, 'h': 440, 'kb': round(os.path.getsize(p) / 1024)})
 for sheet, names in SHEETS.items():
-    if os.path.exists(os.path.join(ROOT, sheet + '.png')):
+    if sheet_path(sheet):
         result += slice_sheet(sheet, names)
 h = clean(np.array(Image.open(os.path.join(ROOT, 'house.png')).convert('RGBA')))
 result.append(save(h, 'house', MAX_H['house']))

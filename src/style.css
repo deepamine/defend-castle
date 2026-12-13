@@ -498,3 +498,136 @@ html, body { background: radial-gradient(circle at 50% 35%, #3a2f5c, #0c1020 75%
 .heroes { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 132px; margin: -18px 0 2px; pointer-events: none; }
 .heroes img { height: 100%; width: auto; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
 .heroes img:nth-child(2) { height: 88%; }
+
+/* ===== 아트 v4: 일러스트 UI. 낡은 종이 판(청록 나무 테두리, 놋쇠 모서리), 에나멜과 나무 버튼, 현창 지도. 위 규칙을 덮어쓴다 =====
+   그림: art/bluebird-paint/ui/ 를 scripts/slice-sprites.py 로 자른 sprites/ui-*.webp */
+:root {
+  --paper-ink: #3b2414; --paper-ink2: #6b4a2b; --rust: #b4521f; --cream: #fff1d6;
+  --wood: repeating-linear-gradient(92deg, #3a2618 0 7px, #452e1d 7px 15px, #34210f 15px 19px, #4a321f 19px 30px);
+  --panel: url('../art/bluebird-paint/sprites/ui-panel.webp');
+  --btn1: url('../art/bluebird-paint/sprites/ui-btn-primary.webp');
+  --btn2: url('../art/bluebird-paint/sprites/ui-btn-secondary.webp');
+  --btn3: url('../art/bluebird-paint/sprites/ui-btn-square.webp');
+  --btn4: url('../art/bluebird-paint/sprites/ui-btn-pressed.webp');
+}
+/* 화면 바깥 여백은 어두운 나무 */
+html, body { background: var(--wood); background-color: #34210f; }
+.ico.pic { object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+.ico.pic.off { opacity: .45; filter: grayscale(1); }
+
+/* 종이 판: 창, 카드, 목록 */
+.sheet, .card, .item, .pack, .row-item, .boost, .day, .node {
+  color: var(--paper-ink); background: none; box-shadow: none; text-shadow: none;
+  border-style: solid; border-color: transparent; border-image: var(--panel) 56 fill / 12px stretch;
+}
+.sheet { border-width: 26px; border-image-width: 26px; padding: 4px 6px; border-radius: 0; filter: drop-shadow(0 8px 10px rgba(0,0,0,.55)); }
+.card { border-width: 16px; border-image-width: 16px; border-radius: 0; filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
+.item, .pack, .row-item, .boost, .day, .node { border-width: 11px; border-image-width: 11px; border-radius: 0; }
+.card b, .item b, .row-item b, .boost b, .node b, .pack b, .sheet-title, .goals.dark { color: var(--paper-ink); text-shadow: none; }
+.sheet-title { font-size: 24px; }
+.card span, .item small, .boost small, .node small, .pack small, .row-item small, .meta, .hint { color: var(--paper-ink2); }
+.card .lv, .price, .item .st, .stage-name, .shop-head .gold { color: var(--rust); text-shadow: none; }
+.meta.lock { color: #a8321c; }
+.pack.on, .row-item.ready, .day.today, .boost.on { color: var(--paper-ink); background: none; outline: 3px solid var(--rust); outline-offset: -4px; }
+.pack.on b, .pack.on small, .row-item.ready b, .row-item.ready small, .boost.on b, .boost.on small { color: var(--paper-ink); }
+.day.got { background: none; opacity: .5; }
+.node.owned { background: none; outline: 3px solid var(--c); outline-offset: -5px; }
+.node.next { background: none; box-shadow: none; outline: 3px dashed var(--rust); outline-offset: -5px; }
+.node.locked { background: none; color: var(--paper-ink2); opacity: .6; }
+.node:not(:last-child)::after { background: #6b4a2b; }
+.bname { text-shadow: 0 1px 0 #1a0d06, 0 0 6px rgba(0,0,0,.6); }
+.bname.dark { color: var(--paper-ink); text-shadow: none; }
+.row-item .bar { background: #d9c7a2; border-color: #6b4a2b; }
+.row-item .bar i { background: var(--rust); }
+.stars.xs i, .sheet .stars i { -webkit-text-stroke: 1.5px #3b2414; }
+.sheet .stars i.on, .stars i.on { color: #f2c04a; }
+
+/* 버튼: 주황 에나멜 간판(주요), 청록 나무(보조), 작은 나무 정사각(아이콘) */
+.btn {
+  color: var(--cream); background: none; box-shadow: none; text-shadow: 0 2px 0 #4a1a08, 0 0 4px rgba(0,0,0,.4);
+  border-style: solid; border-color: transparent; border-width: 0 40px; border-radius: 0; padding: 12px 4px;
+  border-image: var(--btn1) 0 110 fill / 0 40px stretch;
+  filter: drop-shadow(0 4px 3px rgba(0,0,0,.5));
+}
+.btn:active { border-image-source: var(--btn4); transform: translateY(3px); box-shadow: none; }
+.btn.small, .btn.ad, .tabs button {
+  color: var(--cream); background: none; box-shadow: none; text-shadow: 0 2px 0 #10302c, 0 0 4px rgba(0,0,0,.5);
+  border-style: solid; border-color: transparent; border-width: 0 34px; border-radius: 0; padding: 8px 2px;
+  border-image: var(--btn2) 0 110 fill / 0 34px stretch;
+}
+.btn.small:active, .btn.ad:active { border-image-source: var(--btn2); }
+.tabs button.on { border-image-source: var(--btn1); text-shadow: 0 2px 0 #4a1a08; color: var(--cream); background: none; }
+.icon-btn, .mb, .quick button, .mute {
+  color: var(--cream); background: none; box-shadow: none; text-shadow: 0 1px 0 #1a0d06, 0 0 4px rgba(0,0,0,.7);
+  border-style: solid; border-color: transparent; border-radius: 0; border-width: 12px; padding: 0;
+  border-image: var(--btn3) 44 fill / 12px stretch;
+}
+.mb { width: 82px; height: 82px; font-size: 14px; }
+.mb span .ico, .quick button span .ico { width: 34px; height: 34px; }
+.quick button { font-size: 13px; min-height: 66px; }
+.quick button span .ico { width: 28px; height: 28px; }
+.icon-btn .ico { width: 30px; height: 30px; }
+.mute { width: 40px; height: 36px; border-width: 8px; }
+.mute .ico { width: 22px; height: 22px; }
+
+/* HUD: 나무 판 */
+#hud { color: var(--cream); text-shadow: 0 1px 0 #1a0d06, 0 0 5px rgba(0,0,0,.7); }
+.hp, .stats > span, .goals-hud span, .chip {
+  background: none; box-shadow: none;
+  border-style: solid; border-color: transparent; border-image: var(--btn3) 44 fill / 10px stretch;
+}
+.hp { border-width: 10px; border-radius: 0; padding: 0 2px; }
+.hp .lbl { color: #ffd08a; }
+.stats > span { border-width: 8px; border-radius: 0; padding: 0 2px; }
+.stats b { color: var(--cream); }
+.stats > span:last-child b { color: #f2c04a; }
+.goals-hud span { border-width: 6px; border-radius: 0; padding: 0 2px; }
+.goals-hud .ok { color: #9be27a; }
+.bar { background: #2a1408; border: 2px solid #1a0d06; }
+.fill { background: linear-gradient(90deg, #2f6fd0, #6cc6ff); }
+.chip { border-width: 9px; border-radius: 0; padding: 2px 4px; color: var(--cream); }
+.chip.gold { color: #f2c04a; }
+
+/* 지도: 막 이름 띠, 현창 스테이지, 나무 위아래 */
+#overlay.mapview { background: var(--wood); }
+.map-top { background: var(--wood); border-bottom: 4px solid #1a0d06; box-shadow: 0 3px 0 #b08a3e inset, 0 4px 10px rgba(0,0,0,.5); }
+.map-bottom { background: linear-gradient(rgba(52,33,15,0), rgba(52,33,15,.95) 45%); }
+.chapter { background: none; }
+.path { background-size: cover; background-position: center; }
+.ch-head {
+  color: var(--cream); background: none; box-shadow: none; border-radius: 0; min-height: 62px; padding: 6px 4px 14px;
+  border-style: solid; border-color: transparent; border-width: 0 46px; border-image: url('../art/bluebird-paint/sprites/ui-banner.webp') 0 190 fill / 0 46px stretch;
+  text-shadow: 0 2px 0 #3a0f06, 0 0 5px rgba(0,0,0,.5); filter: drop-shadow(0 4px 4px rgba(0,0,0,.5));
+}
+.node-st {
+  width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 0; border-radius: 50%; box-shadow: none;
+  background: url('../art/bluebird-paint/sprites/ui-node-locked.webp') center / contain no-repeat;
+  color: var(--cream); font-size: 26px; text-shadow: 0 2px 0 #1a0d06, 0 0 6px rgba(0,0,0,.8);
+  filter: drop-shadow(0 4px 3px rgba(0,0,0,.55));
+}
+.node-st.open { background: url('../art/bluebird-paint/sprites/ui-node-open.webp') center / contain no-repeat; color: #fff6e0; text-shadow: 0 2px 0 #5a2008, 0 0 6px rgba(90,32,8,.8); }
+.node-st.done { background: url('../art/bluebird-paint/sprites/ui-node-done.webp') center / contain no-repeat; color: #fff6e0; text-shadow: 0 2px 0 #0c2448, 0 0 6px rgba(12,36,72,.8); }
+.node-st.boss, .node-st.boss.open, .node-st.boss.done { width: 104px; height: 104px; margin: -52px 0 0 -52px; background: url('../art/bluebird-paint/sprites/ui-node-boss.webp') center / contain no-repeat; }
+.node-st.boss:not(.open) { filter: grayscale(.8) brightness(.75) drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+.node-st.boss.open { box-shadow: none; }
+.node-st.cur { box-shadow: 0 0 0 5px rgba(255,214,140,.85), 0 0 26px 6px rgba(255,180,80,.75); }
+.node-st .stars.xs { bottom: -14px; }
+
+/* 판 안: 지원 장비 현창 버튼, 알림, 어둡게 */
+.pw { background: url('../art/bluebird-paint/sprites/ui-node-done.webp') center / contain no-repeat; border: 0; box-shadow: none; border-radius: 50%; width: 74px; height: 74px; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
+.pw .ico { filter: drop-shadow(0 1px 1px #000); }
+.pw i { background: #f2c04a; color: #3b2414; border-color: #3b2414; }
+#toast { background: var(--wood); color: var(--cream); border: 3px solid #b08a3e; }
+#overlay.dim, #modal.open { background: rgba(36,20,8,.62); box-shadow: 0 0 0 100vmax rgba(36,20,8,.62); }
+#overlay.top .sub { background: rgba(36,20,8,.6); }
+.near { background: rgba(140,58,30,.92); }
+.dot { background: #e0482a; border-color: #3b2414; }
+
+/* 카드 고르기: 종이 카드 세 장을 나란히. 그림 위, 이름과 설명 아래 */
+.cards { flex-direction: row; gap: 6px; max-width: 440px; align-items: stretch; }
+.card { flex: 1; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; text-align: center; min-width: 0; }
+.card .card-art { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; border: 2px solid #6b4a2b; box-shadow: 0 2px 4px rgba(0,0,0,.35); }
+.card b { font-size: 17px; margin: 2px 0 0; line-height: 1.2; }
+.card span { font-size: 12.5px; line-height: 1.35; }
+.card .lv { display: block; font-size: 12px; }
+.map-bottom .btn.go { white-space: nowrap; font-size: 24px; border-width: 0 34px; border-image-width: 0 34px; }
