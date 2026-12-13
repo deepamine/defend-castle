@@ -1,4 +1,5 @@
 import type { Sfx } from './game';
+import { t } from './content/texts';
 
 // 효과음은 모두 Web Audio로 그때그때 만든다 (음원 파일 없음)
 let ac: AudioContext | null = null;
@@ -120,9 +121,9 @@ function vibe(p: number | number[]) {
 // ---- 소리 스타일 3종 ----
 export type Pack = 'chip' | 'toon' | 'epic';
 export const PACKS: { id: Pack; name: string; desc: string }[] = [
-  { id: 'chip', name: '8비트', desc: '옛날 게임기 삑삑 소리' },
-  { id: 'toon', name: '말랑 만화', desc: '뿅, 띠용, 퐁' },
-  { id: 'epic', name: '웅장한', desc: '묵직한 쿵, 금관 소리' },
+  { id: 'chip', name: t('settings.packs.chip.name'), desc: t('settings.packs.chip.desc') },
+  { id: 'toon', name: t('settings.packs.toon.name'), desc: t('settings.packs.toon.desc') },
+  { id: 'epic', name: t('settings.packs.epic.name'), desc: t('settings.packs.epic.desc') },
 ];
 let pack: Pack = 'chip';
 try {

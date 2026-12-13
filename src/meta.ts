@@ -2,6 +2,7 @@
 // 저장은 save.ts의 같은 키. 시각은 기기 시계 기준(서버 없음).
 
 import { data, save, totalStars } from './save';
+import { t } from './content/texts';
 
 const MIN = 60_000;
 export const dayKey = (t = Date.now()) => {
@@ -67,15 +68,15 @@ export const mmss = (ms: number) => {
 // ---- 시작 전 부스터 (보유분을 쓰거나 금화로 산다) ----
 export interface Item { id: string; icon: string; name: string; desc: string; price: number }
 export const BOOSTERS: Item[] = [
-  { id: 'hp', icon: '🧱', name: '튼튼한 성', desc: '최대 체력 +30으로 시작', price: 60 },
-  { id: 'ally', icon: '🏹', name: '선발 궁수', desc: '양쪽 탑에 궁수 1명씩 두고 시작', price: 90 },
-  { id: 'gold2', icon: '💰', name: '금화 2배', desc: '이번 스테이지에서 버는 금화 2배', price: 120 },
+  { id: 'hp', icon: '🧱', name: t('boosters.hp.name'), desc: t('boosters.hp.desc'), price: 60 },
+  { id: 'ally', icon: '🏹', name: t('boosters.ally.name'), desc: t('boosters.ally.desc'), price: 90 },
+  { id: 'gold2', icon: '💰', name: t('boosters.gold2.name'), desc: t('boosters.gold2.desc'), price: 120 },
 ];
 // ---- 판 안 파워업: 스테이지마다 하나씩 공짜, 보유분은 더 쓸 수 있다 ----
 export const POWERS: Item[] = [
-  { id: 'meteor', icon: '☄️', name: '운석', desc: '적이 가장 많은 곳에 운석', price: 0 },
-  { id: 'freeze', icon: '❄️', name: '얼음', desc: '걷는 적이 5초 동안 얼어붙음', price: 0 },
-  { id: 'slow', icon: '🐢', name: '느린 시간', desc: '6초 동안 시간이 느려짐', price: 0 },
+  { id: 'meteor', icon: '☄️', name: t('powers.meteor.name'), desc: t('powers.meteor.desc'), price: 0 },
+  { id: 'freeze', icon: '❄️', name: t('powers.freeze.name'), desc: t('powers.freeze.desc'), price: 0 },
+  { id: 'slow', icon: '🐢', name: t('powers.slow.name'), desc: t('powers.slow.desc'), price: 0 },
 ];
 export const owned = (kind: 'boosters' | 'powers', id: string) => data()[kind][id] ?? 0;
 export function give(kind: 'boosters' | 'powers', id: string, k = 1) {
@@ -108,13 +109,13 @@ const gold = (g: number) => () => {
   save();
 };
 export const LOGIN: Reward[] = [
-  { icon: '💰', label: '금화 50', give: gold(50) },
-  { icon: '🧱', label: '튼튼한 성 1', give: () => give('boosters', 'hp') },
-  { icon: '💰', label: '금화 100', give: gold(100) },
-  { icon: '☄️', label: '운석 2', give: () => give('powers', 'meteor', 2) },
-  { icon: '💰', label: '금화 2배 1', give: () => give('boosters', 'gold2') },
-  { icon: '❄️', label: '얼음 2', give: () => give('powers', 'freeze', 2) },
-  { icon: '👑', label: '금화 300, 하트 가득', give: () => (gold(300)(), addHearts(HEART_MAX)) },
+  { icon: '💰', label: t('login.rewards.day1'), give: gold(50) },
+  { icon: '🧱', label: t('login.rewards.day2'), give: () => give('boosters', 'hp') },
+  { icon: '💰', label: t('login.rewards.day3'), give: gold(100) },
+  { icon: '☄️', label: t('login.rewards.day4'), give: () => give('powers', 'meteor', 2) },
+  { icon: '💰', label: t('login.rewards.day5'), give: () => give('boosters', 'gold2') },
+  { icon: '❄️', label: t('login.rewards.day6'), give: () => give('powers', 'freeze', 2) },
+  { icon: '👑', label: t('login.rewards.day7'), give: () => (gold(300)(), addHearts(HEART_MAX)) },
 ];
 export const loginCanClaim = () => data().login.last !== dayKey();
 export const loginIndex = () => data().login.day % LOGIN.length; // 오늘 받을(또는 받은 다음) 칸
@@ -132,16 +133,16 @@ export function claimLogin() {
 // ---- 일일 미션: 날마다 셋, 날짜로 골라 모두 같은 미션 ----
 export interface Mission { id: string; text: string; stat: string; goal: number; reward: number; max?: boolean }
 const MISSION_POOL: Mission[] = [
-  { id: 'throw30', text: '적 30번 던지기', stat: 'throws', goal: 30, reward: 40 },
-  { id: 'throw80', text: '적 80번 던지기', stat: 'throws', goal: 80, reward: 70 },
-  { id: 'combo10', text: '10 콤보 달성', stat: 'combo', goal: 10, reward: 60, max: true },
-  { id: 'combo6', text: '6 콤보 달성', stat: 'combo', goal: 6, reward: 40, max: true },
-  { id: 'star3', text: '별 3개로 스테이지 깨기', stat: 'star3', goal: 1, reward: 60 },
-  { id: 'kill100', text: '적 100명 처치', stat: 'kills', goal: 100, reward: 50 },
-  { id: 'win2', text: '스테이지 2번 깨기', stat: 'wins', goal: 2, reward: 50 },
-  { id: 'power2', text: '파워업 2번 쓰기', stat: 'powers', goal: 2, reward: 40 },
-  { id: 'ally5', text: '아군 5명 합류시키기', stat: 'allies', goal: 5, reward: 50 },
-  { id: 'daily1', text: '일일 도전 한 판', stat: 'daily', goal: 1, reward: 40 },
+  { id: 'throw30', text: t('missions.list.throw30.text'), stat: 'throws', goal: 30, reward: 40 },
+  { id: 'throw80', text: t('missions.list.throw80.text'), stat: 'throws', goal: 80, reward: 70 },
+  { id: 'combo10', text: t('missions.list.combo10.text'), stat: 'combo', goal: 10, reward: 60, max: true },
+  { id: 'combo6', text: t('missions.list.combo6.text'), stat: 'combo', goal: 6, reward: 40, max: true },
+  { id: 'star3', text: t('missions.list.star3.text'), stat: 'star3', goal: 1, reward: 60 },
+  { id: 'kill100', text: t('missions.list.kill100.text'), stat: 'kills', goal: 100, reward: 50 },
+  { id: 'win2', text: t('missions.list.win2.text'), stat: 'wins', goal: 2, reward: 50 },
+  { id: 'power2', text: t('missions.list.power2.text'), stat: 'powers', goal: 2, reward: 40 },
+  { id: 'ally5', text: t('missions.list.ally5.text'), stat: 'allies', goal: 5, reward: 50 },
+  { id: 'daily1', text: t('missions.list.daily1.text'), stat: 'daily', goal: 1, reward: 40 },
 ];
 function missionsToday() {
   const M = data().missions, d = dayKey();
@@ -178,20 +179,20 @@ export function claimMission(id: string) {
 // ---- 업적 ----
 export interface Ach { id: string; icon: string; name: string; stat: string; goal: number; reward: number }
 export const ACHIEVEMENTS: Ach[] = [
-  { id: 'win1', icon: '🏁', name: '첫 승리', stat: 'wins', goal: 1, reward: 30 },
-  { id: 'win25', icon: '🎖️', name: '스테이지 25번 승리', stat: 'wins', goal: 25, reward: 150 },
-  { id: 'stars30', icon: '⭐', name: '별 30개', stat: 'stars', goal: 30, reward: 150 },
-  { id: 'stars60', icon: '🌟', name: '별 60개', stat: 'stars', goal: 60, reward: 300 },
-  { id: 'stars90', icon: '💫', name: '별 90개 모두', stat: 'stars', goal: 90, reward: 600 },
-  { id: 'boss1', icon: '👹', name: '첫 거인 처치', stat: 'bosses', goal: 1, reward: 100 },
-  { id: 'boss3', icon: '👑', name: '거인 셋 모두 처치', stat: 'bosses', goal: 3, reward: 300 },
-  { id: 'combo15', icon: '🔥', name: '15 콤보', stat: 'combo', goal: 15, reward: 150 },
-  { id: 'kill500', icon: '⚔️', name: '적 500명 처치', stat: 'kills', goal: 500, reward: 100 },
-  { id: 'kill3000', icon: '🗡️', name: '적 3000명 처치', stat: 'kills', goal: 3000, reward: 300 },
-  { id: 'ally50', icon: '🏹', name: '아군 50명 합류', stat: 'allies', goal: 50, reward: 120 },
-  { id: 'throw1000', icon: '💪', name: '1000번 던지기', stat: 'throws', goal: 1000, reward: 150 },
-  { id: 'daily7', icon: '📅', name: '일일 도전 7번', stat: 'daily', goal: 7, reward: 150 },
-  { id: 'login7', icon: '🎁', name: '출석 7일', stat: 'login', goal: 7, reward: 100 },
+  { id: 'win1', icon: '🏁', name: t('achievements.list.win1.name'), stat: 'wins', goal: 1, reward: 30 },
+  { id: 'win25', icon: '🎖️', name: t('achievements.list.win25.name'), stat: 'wins', goal: 25, reward: 150 },
+  { id: 'stars30', icon: '⭐', name: t('achievements.list.stars30.name'), stat: 'stars', goal: 30, reward: 150 },
+  { id: 'stars60', icon: '🌟', name: t('achievements.list.stars60.name'), stat: 'stars', goal: 60, reward: 300 },
+  { id: 'stars90', icon: '💫', name: t('achievements.list.stars90.name'), stat: 'stars', goal: 90, reward: 600 },
+  { id: 'boss1', icon: '👹', name: t('achievements.list.boss1.name'), stat: 'bosses', goal: 1, reward: 100 },
+  { id: 'boss3', icon: '👑', name: t('achievements.list.boss3.name'), stat: 'bosses', goal: 3, reward: 300 },
+  { id: 'combo15', icon: '🔥', name: t('achievements.list.combo15.name'), stat: 'combo', goal: 15, reward: 150 },
+  { id: 'kill500', icon: '⚔️', name: t('achievements.list.kill500.name'), stat: 'kills', goal: 500, reward: 100 },
+  { id: 'kill3000', icon: '🗡️', name: t('achievements.list.kill3000.name'), stat: 'kills', goal: 3000, reward: 300 },
+  { id: 'ally50', icon: '🏹', name: t('achievements.list.ally50.name'), stat: 'allies', goal: 50, reward: 120 },
+  { id: 'throw1000', icon: '💪', name: t('achievements.list.throw1000.name'), stat: 'throws', goal: 1000, reward: 150 },
+  { id: 'daily7', icon: '📅', name: t('achievements.list.daily7.name'), stat: 'daily', goal: 7, reward: 150 },
+  { id: 'login7', icon: '🎁', name: t('achievements.list.login7.name'), stat: 'login', goal: 7, reward: 100 },
 ];
 const statOf = (stat: string) => (stat === 'stars' ? totalStars() : data().stats[stat] ?? 0);
 export function achievements() {
