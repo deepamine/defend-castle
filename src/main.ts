@@ -1,7 +1,9 @@
 import './style.css';
-import { Game, Phase, W, H, WAVE_COUNT } from './game';
+import { Game, Phase, W, H } from './game';
 import { SHOP, TREE } from './shop';
-import { draw, resizeRender } from './render';
+import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef } from './stages';
+import * as save from './save';
+import { draw, resizeRender, setTheme } from './render';
 import { play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
 
 const game = new Game();
@@ -11,7 +13,7 @@ const ctx = cv.getContext('2d')!;
 const overlay = document.getElementById('overlay')!;
 const hud = document.getElementById('hud')!;
 const $ = (id: string) => document.getElementById(id)!;
-const hpFill = $('hpfill'), hpNum = $('hpnum'), waveEl = $('wave'), scoreEl = $('score'), killsEl = $('kills'), goldEl = $('gold');
+const hpFill = $('hpfill'), hpNum = $('hpnum'), stageEl = $('stage'), waveEl = $('wave'), scoreEl = $('score'), goldEl = $('gold'), goalEl = $('goals');
 const modal = $('modal');
 
 let viewScale = 1;
@@ -62,30 +64,45 @@ document.addEventListener('visibilitychange', () => game.releaseAll());
 document.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 // ---- 화면 ----
-function button(label: string, onClick: () => void) {
+function button(label: string, onClick: () => void, cls = '') {
   const b = document.createElement('button');
-  b.className = 'btn';
+  b.className = `btn ${cls}`.trim();
   b.textContent = label;
   b.addEventListener('click', onClick);
   return b;
+}
+const starRow = (n: number, cls = '') => `<div class="stars ${cls}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</div>`;
+const goalTexts = (st: StageDef) => ['성 지키기', `성 체력 ${Math.round(st.hpGoal * 100)}% 이상`, `최대 콤보 ${st.comboGoal} 이상`];
+const kindsOf = (st: StageDef) => {
+  const k = new Set<string>();
+  for (const w of st.waves) for (const [id, f] of Object.entries(w.mix)) if (f) k.add(id);
+  const icon: Record<string, string> = { basic: '🧍 졸개', balloon: '🎈 풍선병', heavy: '🛡️ 중갑병' };
+  return [...k].map((id) => icon[id]).concat(st.boss ? ['👹 거인'] : []).join(', ');
+};
+
+function startStage(n: number) {
+  closeModal();
+  const st = STAGES[n - 1];
+  setTheme(st.chapter);
+  game.startStage(st);
 }
 
 function showOverlay(p: Phase) {
   overlay.innerHTML = '';
   overlay.className = '';
-  hud.classList.toggle('hidden', p === 'title');
+  hud.classList.toggle('hidden', p === 'title' || p === 'map');
   if (p === 'title') {
     overlay.className = 'top';
     overlay.innerHTML = `
       <h1 class="title">집어던져!<br>성주<small>(가제)</small></h1>
       <p class="sub">다가오는 적을 손가락으로 집어<br>높이 던지고 떨어뜨려 성을 지키세요.<br>던진 적으로 다른 적을 쓰러뜨리면 콤보!<br>성 안에 떨어뜨리면 아군이 됩니다.</p>`;
-    overlay.append(button('시작하기', () => game.start()));
-    const s = button('⚙️ 소리 설정', openSettings);
-    s.classList.add('small');
-    overlay.append(s);
+    overlay.append(button(save.totalStars() ? '이어하기' : '시작하기', () => game.toMap()));
+    overlay.append(button('⚙️ 소리 설정', openSettings, 'small'));
+  } else if (p === 'map') {
+    renderMap();
   } else if (p === 'pick') {
     overlay.className = 'dim';
-    overlay.innerHTML = `<p class="title" style="font-size:36px">웨이브 ${game.wave} 클리어!</p><p class="sub">카드 한 장을 고르세요</p>`;
+    overlay.innerHTML = `<p class="title" style="font-size:36px">웨이브 ${game.wave}/${game.waveCount} 클리어!</p><p class="sub">카드 한 장을 고르면 바로 다음 웨이브</p>`;
     const list = document.createElement('div');
     list.className = 'cards';
     for (const c of game.choices) {
@@ -97,25 +114,152 @@ function showOverlay(p: Phase) {
       list.append(b);
     }
     overlay.append(list);
-  } else if (p === 'shop') {
-    overlay.className = 'dim scroll';
-    renderShop();
-  } else if (p === 'over' || p === 'win') {
-    overlay.className = 'dim';
-    const head = p === 'win' ? '성을 지켜냈습니다!' : '성이 함락됐습니다';
-    overlay.innerHTML = `
-      <p class="title" style="font-size:40px">${head}</p>
-      <p class="result">점수 ${game.score}<br>처치 ${game.kills}명<br>최대 콤보 ${game.maxCombo}<br>${p === 'win' ? `${WAVE_COUNT}웨이브 모두 방어` : `웨이브 ${game.wave}에서 패배`}</p>`;
-    overlay.append(button('다시 하기', () => game.start()));
+  } else if (p === 'win') {
+    renderWin();
+  } else if (p === 'over') {
+    renderOver();
   }
 }
-// ---- 상점과 기술 트리 ----
+
+function renderWin() {
+  const st = game.stage!;
+  const goals = game.starGoals();
+  const stars = goals.filter(Boolean).length;
+  const { prev, isBest } = save.recordStage(st.n, stars, game.score, game.gold);
+  overlay.className = 'dim result-screen';
+  const chapterDone = st.boss && prev === 0;
+  overlay.innerHTML = `
+    <p class="title" style="font-size:40px">${chapterDone ? `${st.chapter + 1}장 정복!` : `스테이지 ${st.n} 클리어!`}</p>
+    ${starRow(stars, 'big')}
+    <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? '✅' : '❌'} ${t}</li>`).join('')}</ul>
+    <p class="result">점수 ${game.score}${isBest ? ' (최고 기록!)' : ''}<br>최대 콤보 ${game.maxCombo}<br>💰 +${game.gold} (클리어 보너스 ${st.clearGold} 포함)</p>`;
+  const next = st.n + 1;
+  const row = document.createElement('div');
+  row.className = 'row';
+  if (next > STAGE_COUNT) {
+    overlay.insertAdjacentHTML('beforeend', '<p class="sub">모든 스테이지를 깼습니다! 별을 더 모아 보세요.</p>');
+    overlay.append(button('지도로', () => game.toMap(), 'go'));
+    row.append(button('다시 하기', () => startStage(st.n), 'small'));
+  } else if (save.unlocked(next)) {
+    overlay.append(button(`다음 스테이지 ${next} ▶`, () => startStage(next), 'go'));
+    row.append(button('다시 하기', () => startStage(st.n), 'small'), button('지도', () => game.toMap(), 'small'));
+  } else {
+    overlay.insertAdjacentHTML('beforeend', `<p class="sub">다음 장을 열려면 ${save.lockReason(next)}</p>`);
+    overlay.append(button('다시 해서 별 모으기', () => startStage(st.n), 'go'));
+    row.append(button('지도', () => game.toMap(), 'small'));
+  }
+  overlay.append(row);
+}
+
+function renderOver() {
+  const st = game.stage!;
+  save.addGold(game.gold);
+  overlay.className = 'dim result-screen';
+  overlay.innerHTML = `
+    <p class="title" style="font-size:40px">성이 함락됐습니다</p>
+    <p class="result">스테이지 ${st.n}, 웨이브 ${game.wave}/${game.waveCount}에서 패배<br>점수 ${game.score}<br>최대 콤보 ${game.maxCombo}<br>💰 +${game.gold} (번 금화는 그대로 받습니다)</p>
+    <p class="sub">지도에서 상점과 기술로 성을 강하게 만들어 보세요.</p>`;
+  overlay.append(button('다시 도전', () => startStage(st.n), 'go'));
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.append(button('🛒 정비하러 지도로', () => game.toMap(), 'small'));
+  overlay.append(row);
+}
+
+// ---- 지도: 아래에서 위로 올라가는 길. 장마다 열 칸, 마지막 칸은 보스 ----
+const ROW = 86;
+function renderMap() {
+  overlay.className = 'mapview';
+  const d = save.data();
+  const cur = save.currentStage();
+  let html = '';
+  for (let c = CHAPTERS.length - 1; c >= 0; c--) {
+    const ch = CHAPTERS[c];
+    const first = c * PER_CHAPTER + 1;
+    let chStars = 0;
+    for (let n = first; n < first + PER_CHAPTER; n++) chStars += d.stars[n] ?? 0;
+    const locked = !save.unlocked(first) && !save.cleared(first);
+    const pts: string[] = [];
+    let nodes = '';
+    for (let i = PER_CHAPTER - 1; i >= 0; i--) {
+      const n = first + i;
+      const st = STAGES[n - 1];
+      const y = (PER_CHAPTER - 1 - i) * ROW + 110;
+      const x = 225 + 105 * Math.sin(i * 1.15);
+      pts.push(`${x},${y}`);
+      const open = save.unlocked(n);
+      const cls = ['node-st', st.boss ? 'boss' : '', open ? 'open' : 'locked', n === cur ? 'cur' : '', save.cleared(n) ? 'done' : ''].join(' ');
+      nodes += `<button class="${cls}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="스테이지 ${n}">
+        <span class="num">${open ? (st.boss ? '👹' : n) : '🔒'}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
+    }
+    html += `<section class="chapter ch${c}">
+      <div class="ch-head"><b>${c + 1}장 ${ch.name}</b><span>${locked ? `🔒 별 ${ch.need}개 필요` : `⭐ ${chStars}/${PER_CHAPTER * 3}`}</span></div>
+      <div class="path" style="height:${PER_CHAPTER * ROW + 80}px">
+        <svg width="450" height="${PER_CHAPTER * ROW + 80}"><polyline points="${pts.join(' ')}" /></svg>
+        ${nodes}
+      </div>
+    </section>`;
+  }
+  overlay.innerHTML = `
+    <div class="map-top">
+      <span class="chip">⭐ ${save.totalStars()}/${STAGE_COUNT * 3}</span>
+      <span class="chip gold">💰 ${d.gold}</span>
+      <button class="icon-btn" data-act="gear" aria-label="설정">⚙️</button>
+    </div>
+    <div class="map-scroll">${html}</div>
+    <div class="map-bottom">
+      <button class="mb" data-act="shop"><span>🛒</span>상점</button>
+      <button class="btn go" data-act="play">▶ 스테이지 ${cur}</button>
+      <button class="mb" data-act="tree"><span>🌳</span>기술</button>
+    </div>`;
+  overlay.querySelectorAll<HTMLButtonElement>('.node-st').forEach((b) => b.addEventListener('click', () => openStage(Number(b.dataset.n))));
+  overlay.querySelector('[data-act=gear]')!.addEventListener('click', openSettings);
+  overlay.querySelector('[data-act=play]')!.addEventListener('click', () => openStage(cur));
+  overlay.querySelector('[data-act=shop]')!.addEventListener('click', () => openShop('shop'));
+  overlay.querySelector('[data-act=tree]')!.addEventListener('click', () => openShop('tree'));
+  // 지금 스테이지가 화면 가운데 오게 스크롤
+  const sc = overlay.querySelector<HTMLElement>('.map-scroll')!;
+  const node = overlay.querySelector<HTMLElement>('.node-st.cur');
+  if (node) {
+    let y = 0;
+    for (let el: HTMLElement | null = node; el && el !== sc; el = el.offsetParent as HTMLElement | null) y += el.offsetTop;
+    sc.scrollTop = y - sc.clientHeight / 2;
+  }
+}
+
+function openStage(n: number) {
+  const st = STAGES[n - 1];
+  const why = save.lockReason(n);
+  const stars = save.data().stars[n] ?? 0;
+  const best = save.data().best[n];
+  modal.innerHTML = `
+    <div class="sheet">
+      <p class="sheet-title">${st.boss ? '👹 보스 ' : ''}스테이지 ${n}</p>
+      <p class="stage-name">${CHAPTERS[st.chapter].name}, ${st.name}</p>
+      ${starRow(stars, 'mid')}
+      <ul class="goals dark">${goalTexts(st).map((t, i) => `<li class="${i < stars ? 'ok' : ''}">⭐ ${t}</li>`).join('')}</ul>
+      <p class="meta">웨이브 ${st.waves.length}개${best ? `, 최고 점수 ${best}` : ''}<br>${kindsOf(st)}</p>
+      ${why ? `<p class="meta lock">🔒 ${why}</p>` : ''}
+    </div>`;
+  modal.className = 'open';
+  const sheet = modal.querySelector('.sheet')!;
+  if (!why) sheet.append(button('▶ 시작', () => startStage(n), 'go'));
+  sheet.append(button('닫기', closeModal, 'small'));
+}
+
+// ---- 상점과 기술 트리 (지도에서만) ----
 let shopTab: 'shop' | 'tree' = 'shop';
+function openShop(tab: 'shop' | 'tree') {
+  shopTab = tab;
+  overlay.className = 'dim scroll';
+  renderShop();
+}
 function renderShop() {
+  const gold = save.data().gold;
   overlay.innerHTML = `
     <div class="shop">
-      <div class="shop-head"><b>정비 시간</b><span class="gold">💰 ${game.gold}</span></div>
-      <p class="hint">웨이브 보너스 +${game.waveBonus}G 포함. 남은 금화는 다음 웨이브로 이월됩니다.</p>
+      <div class="shop-head"><b>정비</b><span class="gold">💰 ${gold}</span></div>
+      <p class="hint">산 것은 모든 스테이지에 이어집니다. 금화는 스테이지에서 모읍니다.</p>
       <div class="tabs">
         <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">🛒 상점</button>
         <button data-tab="tree" class="${shopTab === 'tree' ? 'on' : ''}">🌳 기술</button>
@@ -131,18 +275,19 @@ function renderShop() {
   const pane = overlay.querySelector('.pane')!;
   if (shopTab === 'shop') {
     pane.className = 'pane items';
-    const hp = `${Math.ceil(game.castleHp)}/${game.maxHp()}`;
-    const tw = `${game.cap('L')}명씩`;
     for (const it of SHOP) {
-      const cost = game.shopCost(it.id);
-      const lv = game.upg(it.id);
-      const state = it.id === 'repair' ? `체력 ${hp}` : it.id === 'cap' ? `지금 ${tw}` : `${lv}/${it.max}단계`;
+      const cost = save.shopCost(it.id);
+      const lv = save.upg(it.id);
+      const state = it.id === 'cap' ? `지금 탑마다 ${1 + lv}명, ${lv}/${it.max}단계` : `${lv}/${it.max}단계`;
       const b = document.createElement('button');
       b.className = 'item';
-      b.disabled = cost === null || cost > game.gold;
+      b.disabled = cost === null || cost > gold;
       b.innerHTML = `<span class="ic">${it.icon}</span><span class="tx"><b>${it.name}</b><small>${it.desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? '완료' : `${cost}G`}</span>`;
       b.addEventListener('click', () => {
-        if (game.buy(it.id)) renderShop();
+        if (save.buy(it.id)) {
+          play('card');
+          renderShop();
+        }
       });
       pane.append(b);
     }
@@ -154,28 +299,28 @@ function renderShop() {
       col.style.setProperty('--c', br.color);
       col.innerHTML = `<p class="bname">${br.name}</p>`;
       for (const n of br.nodes) {
-        const st = game.skillState(n.id);
+        const st = save.skillState(n.id);
         const b = document.createElement('button');
         b.className = `node ${st}`;
-        b.disabled = st !== 'next' || n.cost > game.gold;
+        b.disabled = st !== 'next' || n.cost > gold;
         b.innerHTML = `<span class="ic">${n.icon}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? '배움' : `${n.cost}G`}</span>`;
         b.addEventListener('click', () => {
-          if (game.learn(n.id)) renderShop();
+          if (save.learn(n.id)) {
+            play('convert');
+            renderShop();
+          }
         });
         col.append(b);
       }
       pane.append(col);
     }
   }
-  const go = button(`웨이브 ${game.wave + 1} 시작`, () => game.nextWave());
-  go.classList.add('go');
-  overlay.querySelector('.shop')!.append(go);
+  overlay.querySelector('.shop')!.append(button('지도로', () => showOverlay('map'), 'go'));
 }
 
-// ---- 설정 (소리 스타일, 음소거). 열려 있는 동안 게임을 멈춘다 ----
-let settingsOpen = false;
+// ---- 설정 (소리 스타일, 음소거). 창이 열려 있는 동안 게임을 멈춘다 ----
+let modalOpen = false;
 function openSettings() {
-  settingsOpen = true;
   const packs = PACKS.map(
     (p) => `<button class="pack ${getPack() === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><small>${p.desc}</small></button>`,
   ).join('');
@@ -197,14 +342,13 @@ function openSettings() {
     syncMute();
     openSettings();
   });
-  const close = button('닫기', closeSettings);
-  modal.querySelector('.sheet')!.append(close);
+  modal.querySelector('.sheet')!.append(button('닫기', closeModal));
 }
-function closeSettings() {
-  settingsOpen = false;
+function closeModal() {
   modal.className = '';
   modal.innerHTML = '';
 }
+new MutationObserver(() => (modalOpen = modal.className === 'open')).observe(modal, { attributes: true });
 $('gear').addEventListener('click', openSettings);
 
 game.onPhase = (p) => {
@@ -230,7 +374,7 @@ syncMute();
 showOverlay('title');
 
 // HUD는 값이 바뀔 때만 고친다
-const last = { hp: -1, wave: -1, score: -1, kills: -1, gold: -1 };
+const last = { hp: -1, stage: -1, wave: -1, score: -1, gold: -1, goals: '' };
 function updateHud() {
   const hp = Math.ceil(game.castleHp);
   if (hp * 1000 + game.maxHp() !== last.hp) {
@@ -239,20 +383,31 @@ function updateHud() {
     hpFill.classList.toggle('low', hp <= 30);
     hpNum.textContent = String(hp);
   }
-  if (game.wave !== last.wave) waveEl.textContent = String((last.wave = game.wave));
+  const st = game.stage;
+  if (!st) return;
+  if (st.n !== last.stage) stageEl.textContent = String((last.stage = st.n));
+  const wv = game.wave * 100 + game.waveCount;
+  if (wv !== last.wave) {
+    last.wave = wv;
+    waveEl.textContent = `${game.wave}/${game.waveCount}`;
+  }
   if (game.score !== last.score) scoreEl.textContent = String((last.score = game.score));
-  if (game.kills !== last.kills) killsEl.textContent = String((last.kills = game.kills));
   if (game.gold !== last.gold) goldEl.textContent = String((last.gold = game.gold));
+  // 별 목표: 체력과 콤보를 지금 값으로 보여 준다
+  const g = game.starGoals();
+  const txt = `<span class="${g[1] ? 'ok' : 'no'}">⭐ 체력 ${Math.round(st.hpGoal * 100)}%↑</span><span class="${g[2] ? 'ok' : ''}">⭐ 콤보 ${Math.min(game.maxCombo, st.comboGoal)}/${st.comboGoal}</span>`;
+  if (txt !== last.goals) goalEl.innerHTML = last.goals = txt;
 }
 
 let prev = performance.now();
 function frame(now: number) {
-  if (!settingsOpen) game.update((now - prev) / 1000);
+  if (!modalOpen) game.update((now - prev) / 1000);
   prev = now;
-  draw(ctx, game, now);
+  // 지도는 화면을 다 덮으니 판을 그리지 않는다
+  if (game.phase !== 'map') draw(ctx, game, now);
   updateHud();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV) (window as unknown as { __game: Game }).__game = game;
+if (import.meta.env.DEV) Object.assign(window as object, { __game: game, __save: save, __start: startStage });

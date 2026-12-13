@@ -1,0 +1,109 @@
+// 진행 저장: localStorage 키 하나. 저장이 막혀도 메모리로 계속 돈다.
+// 소리 설정(muted, pack)은 audio.ts가 따로 저장한다.
+
+import { STAGES, CHAPTERS, PER_CHAPTER } from './stages';
+import { SHOP, TREE } from './shop';
+
+const KEY = 'dc.save.v1';
+
+export interface SaveData {
+  v: 1;
+  stars: Record<number, number>; // 스테이지 번호 -> 별
+  best: Record<number, number>; // 최고 점수
+  gold: number;
+  ups: Record<string, number>; // 상점 단계
+  skills: string[]; // 기술 트리
+}
+
+function fresh(): SaveData {
+  return { v: 1, stars: {}, best: {}, gold: 0, ups: {}, skills: [] };
+}
+
+let S: SaveData;
+try {
+  const raw = localStorage.getItem(KEY);
+  S = raw ? Object.assign(fresh(), JSON.parse(raw)) : fresh();
+} catch {
+  S = fresh();
+}
+
+export function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+  } catch {
+    // 사생활 보호 모드 등. 이번 실행 동안만 유지된다
+  }
+}
+
+export const data = () => S;
+
+export function totalStars() {
+  return Object.values(S.stars).reduce((a, b) => a + b, 0);
+}
+export const cleared = (n: number) => (S.stars[n] ?? 0) > 0;
+
+// 앞 스테이지를 깼고, 장의 첫 스테이지라면 그 장에 필요한 별을 모았을 때 열린다
+export function lockReason(n: number): string | null {
+  if (n === 1) return null;
+  if (!cleared(n - 1)) return '앞 스테이지를 먼저 깨세요';
+  const ch = CHAPTERS[STAGES[n - 1].chapter];
+  if ((n - 1) % PER_CHAPTER === 0 && totalStars() < ch.need) return `별 ${ch.need}개가 필요합니다 (지금 ${totalStars()}개)`;
+  return null;
+}
+export const unlocked = (n: number) => lockReason(n) === null;
+
+// 지도에서 바로 시작할 스테이지: 열린 것 중 아직 안 깬 첫 스테이지, 다 깼으면 마지막
+export function currentStage() {
+  for (const s of STAGES) if (!cleared(s.n)) return unlocked(s.n) ? s.n : Math.max(1, s.n - 1);
+  return STAGES.length;
+}
+
+export function recordStage(n: number, stars: number, score: number, gold: number) {
+  const prev = S.stars[n] ?? 0;
+  if (stars > prev) S.stars[n] = stars;
+  S.best[n] = Math.max(S.best[n] ?? 0, score);
+  S.gold += gold;
+  save();
+  return { prev, isBest: score > 0 && S.best[n] === score };
+}
+export function addGold(g: number) {
+  S.gold += g;
+  save();
+}
+
+// ---- 상점과 기술 트리 (지도에서만 산다) ----
+export const upg = (id: string) => S.ups[id] ?? 0;
+export const sk = (id: string) => S.skills.includes(id);
+
+export function shopCost(id: string) {
+  const it = SHOP.find((i) => i.id === id)!;
+  const lv = upg(id);
+  if (it.max && lv >= it.max) return null;
+  return it.cost(lv);
+}
+export function buy(id: string) {
+  const c = shopCost(id);
+  if (c === null || c > S.gold) return false;
+  S.gold -= c;
+  S.ups[id] = upg(id) + 1;
+  save();
+  return true;
+}
+// 가지 안에서 아직 안 배운 첫 칸만 배울 수 있다
+export function skillState(id: string): 'owned' | 'next' | 'locked' {
+  if (sk(id)) return 'owned';
+  for (const b of TREE) {
+    const i = b.nodes.findIndex((n) => n.id === id);
+    if (i >= 0) return i === 0 || sk(b.nodes[i - 1].id) ? 'next' : 'locked';
+  }
+  return 'locked';
+}
+export function learn(id: string) {
+  if (skillState(id) !== 'next') return false;
+  const node = TREE.flatMap((b) => b.nodes).find((n) => n.id === id)!;
+  if (node.cost > S.gold) return false;
+  S.gold -= node.cost;
+  S.skills.push(id);
+  save();
+  return true;
+}

@@ -7,6 +7,14 @@ const STICK = '#111';
 let bg: HTMLCanvasElement | null = null;
 let bgScale = 0;
 let clouds: HTMLCanvasElement[] = [];
+let theme = 0;
+
+// 장마다 하늘과 언덕 색
+const THEMES = [
+  { sky: ['#2f7fd4', '#7fbdee', '#c4e4f8'], hills: ['#8fcf62', '#6dbb4a'] },
+  { sky: ['#c8553a', '#f29a5c', '#fdd9a0'], hills: ['#c7a35c', '#a8873f'] },
+  { sky: ['#141c44', '#33407c', '#6f78b0'], hills: ['#4f7a5a', '#3d6448'] },
+];
 
 function makeCanvas(w: number, h: number, scale: number) {
   const c = document.createElement('canvas');
@@ -147,9 +155,10 @@ function drawCastle(ctx: CanvasRenderingContext2D) {
 function buildBackground(scale: number) {
   const { c, ctx } = makeCanvas(W, H, scale);
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-  sky.addColorStop(0, '#2f7fd4');
-  sky.addColorStop(0.7, '#7fbdee');
-  sky.addColorStop(1, '#c4e4f8');
+  const th = THEMES[theme];
+  sky.addColorStop(0, th.sky[0]);
+  sky.addColorStop(0.7, th.sky[1]);
+  sky.addColorStop(1, th.sky[2]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
@@ -167,8 +176,8 @@ function buildBackground(scale: number) {
     ctx.fill();
     ctx.stroke();
   };
-  hill(585, 26, 0.012, 0.6, '#8fcf62');
-  hill(630, 20, 0.018, 2.2, '#6dbb4a');
+  hill(585, 26, 0.012, 0.6, th.hills[0]);
+  hill(630, 20, 0.018, 2.2, th.hills[1]);
 
   ctx.save();
   castleSpace(ctx);
@@ -191,6 +200,12 @@ function buildBackground(scale: number) {
   return c;
 }
 
+export function setTheme(chapter: number) {
+  if (chapter === theme) return;
+  theme = chapter;
+  if (bgScale) bg = buildBackground(bgScale);
+}
+
 export function resizeRender(scale: number) {
   if (scale === bgScale) return;
   bgScale = scale;
@@ -206,7 +221,7 @@ function line(ctx: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x
 // 걷는 적의 관절 위치를 만든다 (래그돌과 같은 순서)
 function walkPose(e: Enemy, time: number): Pt[] {
   const s = e.s, x = e.x;
-  const t = e.walkT * (e.kind === 'heavy' ? 6 : 9);
+  const t = e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : 9);
   const sw = e.state === 'walk' ? Math.sin(t) * 7 * s : 0;
   const bob = e.state === 'walk' ? -Math.abs(Math.cos(t)) * 1.5 : 0;
   const p = (px: number, py: number): Pt => ({ x: px, y: py, px, py });
@@ -262,7 +277,7 @@ function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: num
 
   ctx.lineCap = 'round';
   ctx.strokeStyle = color;
-  ctx.lineWidth = (e.kind === 'heavy' ? 4.5 : 3.2) * s;
+  ctx.lineWidth = (e.kind === 'giant' ? 4 : e.kind === 'heavy' ? 4.5 : 3.2) * s;
   ctx.beginPath();
   line(ctx, pts[NECK], pts[HIP]);
   line(ctx, pts[NECK], pts[LH]);
@@ -298,13 +313,54 @@ function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: num
     ctx.stroke();
   }
 
-  if (e.state !== 'dead' && e.hp < e.maxHp) {
+  if (e.kind === 'giant') drawGiantGear(ctx, e, pts);
+
+  if (e.state !== 'dead' && e.hp < e.maxHp && e.kind !== 'giant') {
     const w = 24 * s, y = head.y - (e.balloon ? 54 : 14) * s;
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(head.x - w / 2, y, w, 4);
     ctx.fillStyle = e.hp / e.maxHp > 0.4 ? '#7ee05c' : '#ff5a4a';
     ctx.fillRect(head.x - w / 2, y, (w * Math.max(0, e.hp)) / e.maxHp, 4);
   }
+}
+
+// 거인: 뿔 투구와 몽둥이
+function drawGiantGear(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[]) {
+  const s = e.s, head = pts[HEAD];
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = '#d9d2c0';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(head.x + side * 4 * s, head.y - 5 * s);
+    ctx.quadraticCurveTo(head.x + side * 12 * s, head.y - 9 * s, head.x + side * 11 * s, head.y - 17 * s);
+    ctx.lineTo(head.x + side * 7 * s, head.y - 7 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath();
+  ctx.arc(head.x, head.y, 7.5 * s, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // 앞쪽 손에 든 몽둥이
+  const hand = pts[e.dir > 0 ? RH : LH], n = pts[NECK];
+  const ang = Math.atan2(hand.y - n.y, hand.x - n.x);
+  ctx.save();
+  ctx.translate(hand.x, hand.y);
+  ctx.rotate(ang - Math.PI / 2);
+  ctx.fillStyle = '#7a4a22';
+  ctx.beginPath();
+  ctx.moveTo(-2 * s, 0);
+  ctx.lineTo(-5 * s, 20 * s);
+  ctx.arc(0, 20 * s, 5 * s, Math.PI, 0, true);
+  ctx.lineTo(2 * s, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 // 하늘에서 탑으로 내려오는 빛기둥. 0.1초 동안 펼쳐지고 나머지 동안 가늘어지며 사라진다
@@ -544,10 +600,39 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const pulse = 1 + Math.max(0, g.comboT - 1.3) * 1.2;
     outlinedText(ctx, `${g.combo} 콤보!`, CASTLE_X, 130, 30 * pulse, '#ffd23f');
   }
-  if (g.bannerT > 0 && g.phase === 'play') {
+  if (g.bannerT > 0 && g.phase === 'play' && g.bossBannerT <= 0) {
     ctx.globalAlpha = Math.min(1, g.bannerT * 2);
-    outlinedText(ctx, `웨이브 ${g.wave}`, CASTLE_X, 300, 44, '#ffffff');
+    outlinedText(ctx, g.wave === g.waveCount ? '마지막 웨이브' : `웨이브 ${g.wave}/${g.waveCount}`, CASTLE_X, 300, 44, '#ffffff');
     ctx.globalAlpha = 1;
+  }
+  const boss = g.boss;
+  if (boss && g.phase === 'play') {
+    // 보스 체력 막대
+    const w = 300, x = CASTLE_X - w / 2, y = 168;
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.roundRect(x - 4, y - 4, w + 8, 22, 9);
+    ctx.fill();
+    ctx.fillStyle = '#5a1f2a';
+    ctx.fillRect(x, y, w, 14);
+    ctx.fillStyle = '#ff5a4a';
+    ctx.fillRect(x, y, (w * Math.max(0, boss.hp)) / boss.maxHp, 14);
+    outlinedText(ctx, `👹 ${g.stage!.name}`, CASTLE_X, y - 14, 16, '#ffd0c8');
+  }
+  if (g.bossBannerT > 0 && g.phase === 'play') {
+    // 보스 등장: 띠가 옆에서 들어왔다가 나간다
+    const k = 2.6 - g.bossBannerT;
+    const slide = k < 0.3 ? (1 - k / 0.3) * W : g.bossBannerT < 0.3 ? -(1 - g.bossBannerT / 0.3) * W : 0;
+    ctx.save();
+    ctx.translate(slide, 0);
+    ctx.fillStyle = 'rgba(90,15,25,0.88)';
+    ctx.fillRect(0, 260, W, 110);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillRect(0, 260, W, 5);
+    ctx.fillRect(0, 365, W, 5);
+    outlinedText(ctx, '⚠️ 보스 등장 ⚠️', CASTLE_X, 290, 22, '#ffd23f');
+    outlinedText(ctx, g.stage!.name, CASTLE_X, 330, 40, '#ffffff');
+    ctx.restore();
   }
 }
 
