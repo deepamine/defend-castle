@@ -1,0 +1,18 @@
+/* 게임 글꼴: Hahmlet (hyper-type, SIL OFL 1.1, 라이선스는 OFL-Hahmlet.txt)
+   https://github.com/hyper-type/hahmlet , 원본은 google/fonts ofl/hahmlet
+   굵기 500~800만 남긴 가변 글꼴. 자주 쓰는 한글 2,350자와 게임 글자는 Hahmlet-ko,
+   나머지 한글 8,822자는 Hahmlet-ko-ext. 브라우저는 마지막에 선언한 면부터 보므로
+   보통은 ko만 받고, 글 편집기에서 드문 글자를 넣었을 때만 ext를 받는다. */
+@font-face {
+  font-family: 'Hahmlet';
+  src: url('./Hahmlet-ko-ext.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+  unicode-range: U+AC00-D7A3;
+}
+@font-face {
+  font-family: 'Hahmlet';
+  src: url('./Hahmlet-ko.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+}

@@ -3,7 +3,7 @@ import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
 import { t as tr } from './content/texts';
 import {
   C2, PAL, seed, rr, mix, rgba, surface, mk, jag, fillJag, blob, glow, line, drips, mossLip, fog, branch, skull,
-  carve, place, Carved, CarveOpt, BHS, TOXF, BONE, GOLD, fontVer, onFonts, buildChapter, paintSky, castle, groundFront, king, STRIP_H, grain, vignette, tornBanner,
+  carve, place, Carved, CarveOpt, KR, TOXF, BONE, GOLD, fontVer, onFonts, buildChapter, paintSky, castle, groundFront, king, STRIP_H, grain, vignette, tornBanner,
 } from './art';
 
 const INK = '#0d110a';
@@ -516,12 +516,12 @@ function drawBaked(ctx: C2, t: Carved, x: number, y: number, s = 1, alpha = 1, r
   ctx.drawImage(t.c, (-t.W / 2) * s, (-t.H / 2) * s, t.W * s, t.H * s);
   ctx.restore();
 }
-// 자주 바뀌는 작은 글자는 깎지 않고 굵은 글꼴과 테두리로
+// 자주 바뀌는 작은 글자는 깎지 않고 굵은 글꼴과 얇은 테두리로
 function outlinedText(ctx: C2, text: string, x: number, y: number, size: number, color: string) {
-  ctx.font = `${size}px ${BHS}`;
+  ctx.font = `800 ${size}px ${KR}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = Math.max(3, size / 5);
+  ctx.lineWidth = Math.max(2, size / 9);
   ctx.strokeStyle = INK;
   ctx.lineJoin = 'round';
   ctx.strokeText(text, x, y);
@@ -828,12 +828,12 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const since = 1.5 - g.comboT;
     const pop = since < 0.08 ? 0.7 + (since / 0.08) * 0.6 : since < 0.2 ? 1.3 - ((since - 0.08) / 0.12) * 0.3 : 1;
     const big = g.combo >= 10;
-    const t = baked('combo', tr('play.combo', { n: g.combo }), { font: `${big ? 40 : 34}px ${BHS}`, size: big ? 40 : 34, fill: big ? TOXF : BONE, hi: '#ffffff', dk: '#0a1205', bevel: 2, jit: 0.04 }, PAL.toxic, big ? 24 : 14);
+    const t = baked('combo', tr('play.combo', { n: g.combo }), { font: `800 ${big ? 40 : 34}px ${KR}`, size: big ? 40 : 34, fill: big ? TOXF : BONE, hi: '#ffffff', dk: '#0a1205', bevel: 2, jit: 0.04 }, PAL.toxic, big ? 24 : 14);
     drawBaked(ctx, t, CASTLE_X, 130, pop * (1 + Math.min(0.3, g.combo * 0.01)), 1, -0.04);
   }
   if (g.bannerT > 0 && g.phase === 'play' && g.bossBannerT <= 0) {
     const a = Math.min(1, g.bannerT * 2);
-    const t = baked('wave', g.wave === g.waveCount ? tr('play.lastWave') : tr('play.wave', { wave: g.wave, total: g.waveCount }), { font: `44px ${BHS}`, size: 44, fill: BONE, bevel: 2, drips: 0.15, dripCol: '#7a2a1a', moss: 0.3 }, PAL.orange, 14);
+    const t = baked('wave', g.wave === g.waveCount ? tr('play.lastWave') : tr('play.wave', { wave: g.wave, total: g.waveCount }), { font: `800 44px ${KR}`, size: 44, fill: BONE, bevel: 2, drips: 0.15, dripCol: '#7a2a1a', moss: 0.3 }, PAL.orange, 14);
     ctx.save();
     ctx.globalAlpha = a * 0.85;
     const bgW = Math.min(W - 20, t.W * 0.8);
@@ -876,8 +876,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.fillStyle = rgba(PAL.toxic, 0.8);
     ctx.fillRect(0, 250, W, 3);
     ctx.fillRect(0, 377, W, 3);
-    const t1 = baked('bossT', tr('play.bossAppears'), { font: `22px ${BHS}`, size: 22, track: 4, fill: TOXF, hi: '#ffffff', bevel: 1.4 }, PAL.toxic, 12);
-    const t2 = baked('bossN', g.stage!.name, { font: `46px ${BHS}`, size: 46, track: 2, jit: 0.03, fill: ['#c9d6b0', '#6f8458', '#2c3a22'], crack: 6, chip: 8, moss: 0.5, drips: 0.3 }, PAL.toxic, 22);
+    const t1 = baked('bossT', tr('play.bossAppears'), { font: `800 22px ${KR}`, size: 22, track: 4, fill: TOXF, hi: '#ffffff', bevel: 1.4 }, PAL.toxic, 12);
+    const t2 = baked('bossN', g.stage!.name, { font: `800 46px ${KR}`, size: 46, track: 2, jit: 0.03, fill: ['#c9d6b0', '#6f8458', '#2c3a22'], crack: 6, chip: 8, moss: 0.5, drips: 0.3 }, PAL.toxic, 22);
     drawBaked(ctx, t1, CASTLE_X, 285);
     drawBaked(ctx, t2, CASTLE_X, 333, Math.min(1, (W - 20) / t2.W));
     ctx.restore();

@@ -44,6 +44,7 @@ npm run preview  # 빌드 결과 확인
 - 연출: 별이 하나씩 날아와 박힘, 장 정복 때 색종이와 새 장 열림 알림, 다음 스테이지 버튼이 가운데서 커졌다 작아짐, 아깝게 놓친 별(체력, 콤보)이나 마지막 웨이브 패배 안내.
 - 누르는 버튼은 360x640 화면(0.8배로 줄어듦)에서도 실제 45px 이상이 되게 잡았다.
 - 효과음은 Web Audio로 코드에서 만든다. 소리 스타일 3종(8비트, 말랑 만화, 웅장한)을 시작 화면이나 HUD의 ⚙️에서 고른다(바꿀 때 미리 듣기, 선택은 저장). 🔊 버튼은 소리와 진동을 함께 끈다. 진동은 지원하는 브라우저(안드로이드)에서만 난다.
+- 글꼴은 Hahmlet(SIL OFL 1.1)을 `src/fonts/`에 직접 담았다. 굵기 500~800 가변 글꼴을 자주 쓰는 한글 2,350자와 게임 글자(`Hahmlet-ko.woff2`), 나머지 한글(`Hahmlet-ko-ext.woff2`, 드문 글자가 나올 때만 받음)로 나눴다. 영문 로고 THE LAZY KING만 Cinzel(Google Fonts). 후보 비교는 `art/fonts.html`.
 
 | 카드 | 효과 |
 | --- | --- |
@@ -68,6 +69,8 @@ npm run preview  # 빌드 결과 확인
 - `src/render.ts` 캔버스 그리기 (배경과 성은 한 번만 그려 캐시)
 - `src/shop.ts` 상점 품목과 기술 트리 정의
 - `src/audio.ts` 효과음 합성(스타일 3종)과 진동
+- `src/fonts/` 게임 글꼴(Hahmlet 서브셋)과 라이선스
+- `art/fonts.html` 글꼴 후보 비교 페이지 (`npm run dev` 후 `/defend-castle/art/fonts.html`)
 - `src/main.ts` 화면 맞춤, 포인터 입력, HUD, 지도, 결과 화면
 - `.github/workflows/pages.yml` PR에서는 빌드만, main 푸시 때 GitHub Pages 배포
 

@@ -1,5 +1,6 @@
 // 게임 글 편집기 (edit.html). 고친 글은 localStorage 에 두고, 게임은 ?texts=preview 로 열면 그 글을 쓴다.
 
+import '../fonts/fonts.css';
 import './editor.css';
 import base from '../content/texts.ko.json';
 import { BASE, OVERRIDE_KEY } from '../content/texts';

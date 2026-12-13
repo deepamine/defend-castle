@@ -2,6 +2,7 @@
 // 공유하면 하루 한 번 금화 30.
 
 import { drawCastleAt } from './render';
+import { KR } from './art';
 import { data, save } from './save';
 import { dayKey } from './meta';
 import { t } from './content/texts';
@@ -29,11 +30,11 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, on
 }
 
 function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color = '#fff') {
-  ctx.font = `900 ${size}px system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  ctx.font = `800 ${size}px ${KR}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(4, size / 5);
+  ctx.lineWidth = Math.max(3, size / 8);
   ctx.strokeStyle = '#1e1e24';
   ctx.strokeText(s, x, y);
   ctx.fillStyle = color;
@@ -72,16 +73,16 @@ export function resultImage(info: ShareInfo) {
   ctx.roundRect(70, 740, W - 140, 120, 24);
   ctx.fill();
   ctx.stroke();
-  ctx.font = '900 30px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+  ctx.font = `700 30px ${KR}`;
   ctx.fillStyle = '#6a5a3a';
   ctx.textAlign = 'center';
   ctx.fillText(t('share.image.score'), W / 2 - 150, 775);
   ctx.fillText(t('share.image.maxCombo'), W / 2 + 150, 775);
-  ctx.font = '900 48px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+  ctx.font = `800 48px ${KR}`;
   ctx.fillStyle = '#1e1e24';
   ctx.fillText(String(info.score), W / 2 - 150, 825);
   ctx.fillText(String(info.combo), W / 2 + 150, 825);
-  ctx.font = '700 22px system-ui, sans-serif';
+  ctx.font = `600 22px ${KR}`;
   ctx.fillStyle = '#fff';
   ctx.fillText(SHARE_URL.replace('https://', ''), W / 2, 885);
   return c;
