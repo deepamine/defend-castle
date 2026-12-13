@@ -82,7 +82,8 @@ const PIC: Record<string, string> = {
 };
 
 export function icon(name: string, cls = '') {
-  const pic = PIC[name] && spriteUrl(PIC[name] as SpriteName);
+  // PIC 에 없으면 같은 이름의 그림(tree-t1, shop-wall, booster-hp, power-meteor 등)을 찾는다
+  const pic = spriteUrl((PIC[name] ?? name) as SpriteName);
   if (pic) return `<img class="ico pic ${name === 'mute' ? 'off' : ''} ${cls}" src="${pic}" alt="" aria-hidden="true">`;
   const body = ICONS[name];
   if (!body) return '';
@@ -90,6 +91,6 @@ export function icon(name: string, cls = '') {
 }
 
 // 글 안의 [[이름]]을 아이콘으로 바꾼다
-export const withIcons = (s: string) => s.replace(/\[\[(\w+)\]\]/g, (m, k) => (ICONS[k] || PIC[k] ? icon(k) : m));
+export const withIcons = (s: string) => s.replace(/\[\[(\w+)\]\]/g, (m, k) => (ICONS[k] || PIC[k] || spriteUrl(k as SpriteName) ? icon(k) : m));
 // 캔버스나 공유 문구처럼 그림을 못 넣는 곳에서는 지운다
 export const stripIcons = (s: string) => s.replace(/\[\[\w+\]\]\s?/g, '');

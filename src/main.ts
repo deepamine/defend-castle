@@ -137,6 +137,7 @@ const retry = () => (game.stage!.daily ? startDaily() : startStage(game.stage!.n
 function showOverlay(p: Phase) {
   overlay.innerHTML = '';
   overlay.className = '';
+  overlay.style.backgroundImage = '';
   hud.classList.toggle('hidden', p === 'title' || p === 'map' || p === 'win' || p === 'over');
   powersEl.classList.toggle('hidden', p !== 'play');
   if (p === 'play') renderPowers();
@@ -150,11 +151,9 @@ function showOverlay(p: Phase) {
     logo.className = 'logo-cv';
     drawLogo(logo);
     overlay.prepend(logo);
-    // 로고 아래 세 아이: 로미, 핀, 아이다
-    const heroes = document.createElement('div');
-    heroes.className = 'heroes';
-    heroes.innerHTML = (['hero-romi', 'hero-finn', 'hero-aida'] as const).map((n) => `<img src="${spriteUrl(n)}" alt="">`).join('');
-    logo.after(heroes);
+    // 제목 그림(세 아이가 나루를 내려다보는 장면)을 배경으로, 위쪽 빈 하늘에 로고
+    overlay.classList.add('title-screen');
+    overlay.style.backgroundImage = `url(${spriteUrl('screen-title')})`;
     overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
     overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
   } else if (p === 'map') {
@@ -261,6 +260,7 @@ function renderWin() {
   const next = st.n + 1;
   const opened = chapterDone && next <= STAGE_COUNT && save.unlocked(next) ? `<p class="unlock">${t('clear.unlocked', { chapter: CHAPTERS[st.chapter + 1].name })}</p>` : '';
   overlay.innerHTML = `
+    <img class="result-art" src="${spriteUrl('screen-victory')}" alt="">
     <p class="title ${chapterDone ? 'big-win' : ''}" style="font-size:40px">${chapterDone ? t('clear.chapterTitle', { n: st.chapter + 1 }) : t('clear.stageTitle', { n: st.n })}</p>${opened}
     ${starRow(stars, 'big fly')}
     <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? icon('star') : '<span class="miss">✖</span>'} ${t}</li>`).join('')}</ul>
@@ -337,6 +337,7 @@ function finishOver() {
   const near = game.wave === game.waveCount && rem <= 8 ? `<p class="near">${t('over.near', { n: rem })}</p>` : '';
   overlay.className = 'dim result-screen';
   overlay.innerHTML = `
+    <img class="result-art" src="${spriteUrl('screen-defeat')}" alt="">
     <p class="title" style="font-size:40px">${t('over.title')}</p>${near}
     <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })}</p>
     <p class="sub">${free ? t('over.freeHeart') : t('over.lostHeart', { hearts: meta.hearts(), max: meta.HEART_MAX })}</p>${msg}`;
@@ -628,7 +629,18 @@ function renderPowers() {
 function usePower(id: PowerId) {
   const free = game.powerFree[id] > 0;
   if (!free && !meta.spendPower(id)) return;
-  if (game.usePower(id, !free)) renderPowers();
+  if (game.usePower(id, !free)) {
+    renderPowers();
+    // 쓸 때 그림을 잠깐 크게 보여 준다
+    const url = spriteUrl(`power-${id}`);
+    if (url) {
+      const f = document.createElement('div');
+      f.className = 'power-flash';
+      f.innerHTML = `<img src="${url}" alt=""><b>${meta.POWERS.find((p) => p.id === id)!.name}</b>`;
+      root.append(f);
+      window.setTimeout(() => f.remove(), 1100);
+    }
+  }
 }
 
 // ---- 상점과 기술 트리 (지도에서만) ----

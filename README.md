@@ -137,6 +137,7 @@ export interface AdProvider {
 - `python3 scripts/slice-sprites.py art/bluebird-paint`가 시트를 투명한 틈으로 잘라 `sprites/`에 WebP로 저장한다(옅은 알파와 가장자리 흰 테두리 정리, 게임 크기로 줄이기). 크기는 `sprites/sizes.json`.
 - 게임은 `src/sprites.ts`의 glob 경로 한 곳에서 그림 묶음을 고른다. 같은 파일 이름으로 시트를 갈아 넣고 스크립트를 다시 돌리면 바뀐다.
 - 파란집 그림의 벽, 옥상 바닥, 옥탑방 자리는 `src/game.ts`의 `HOUSE`와 `src/render.ts`의 `HOUSE_ART`에 맞춰 둔다(충돌과 옥상 일꾼 자리). 배경마다 걷는 바닥 높이는 `BG_GROUND`.
+- 그림 아이콘은 `icon(이름)`이 같은 이름의 그림(tree-t1, shop-wall, booster-hp, power-meteor 등)을 먼저 찾는다. 제목 화면은 screen-title, 클리어와 패배 창 위쪽은 screen-victory, screen-defeat, 필살기를 쓰면 그림이 잠깐 크게 뜬다. 2막 보스는 enemy-boss2(블랙스완 포격선).
 - 그림은 부드럽게 그린다(imageSmoothingQuality high). 영어 간판은 한글 수리 판으로 가린다.
 - 화면 배치(450x800 논리 좌표): 땅(길)은 y 600, 아래 3분의 1이 놀이 공간. 파란집은 높이 약 300(화면의 37%). 징발 기체 키 92, 크레인 기체와 보스 약 210(파란집의 70%), 옥상 일꾼 키 64. 기체 물리 크기(`KINDS`의 s)도 같은 배율.
 - 옥상 일꾼 자리는 `src/game.ts`의 `SLOTS`: 양쪽 옥상은 난간 위, 2층 처마 둘, 난간 끝, 옥탑은 옥탑방 지붕 둘, 물탱크 위, 옥탑방 문 앞, 처마 끝. 들어온 순서대로 채운다.
@@ -146,4 +147,4 @@ export interface AdProvider {
 - 차분하게: 전체 볼륨을 낮추고, 같은 소리는 간격을 두고(연타 억제), 0.25초 안에 소리 셋까지만 낸다. 808 쿵은 큰 낙하와 보스 등장, 보스 격파에만.
 - 판 안 배경은 바다(낮게 거른 잡음이 8초마다 밀려옴), 바람, 25~45초마다 멀리 뱃고동, 8초마다 바뀌는 느린 사인 저음.
 
-확인 스크린샷(390x844): `docs/screenshots/b1-title.png`, `b2-stage1-play.png`, `b3-chapter2.png`, `b4-chapter3-boss.png`. 크기 고치기 전후: `c1-before-stage1.png`, `c2-after-stage1.png`, 옥상 자리를 다 채운 모습 `c3-after-allies-full.png`
+확인 스크린샷(390x844): 제목, 스테이지 시작 창, 기술, 수리점, 클리어, 2막 보스, 필살기, 옥상 가득 `docs/screenshots/e1~e8`. 그 전: `docs/screenshots/b1-title.png`, `b2-stage1-play.png`, `b3-chapter2.png`, `b4-chapter3-boss.png`. 크기 고치기 전후: `c1-before-stage1.png`, `c2-after-stage1.png`, 옥상 자리를 다 채운 모습 `c3-after-allies-full.png`

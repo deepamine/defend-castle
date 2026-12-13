@@ -68,15 +68,15 @@ export const mmss = (ms: number) => {
 // ---- 시작 전 부스터 (보유분을 쓰거나 금화로 산다) ----
 export interface Item { id: string; icon: string; name: string; desc: string; price: number }
 export const BOOSTERS: Item[] = [
-  { id: 'hp', icon: 'gate', name: t('boosters.hp.name'), desc: t('boosters.hp.desc'), price: 60 },
-  { id: 'ally', icon: 'nailgun', name: t('boosters.ally.name'), desc: t('boosters.ally.desc'), price: 90 },
-  { id: 'gold2', icon: 'parts2', name: t('boosters.gold2.name'), desc: t('boosters.gold2.desc'), price: 120 },
+  { id: 'hp', icon: 'booster-hp', name: t('boosters.hp.name'), desc: t('boosters.hp.desc'), price: 60 },
+  { id: 'ally', icon: 'booster-ally', name: t('boosters.ally.name'), desc: t('boosters.ally.desc'), price: 90 },
+  { id: 'gold2', icon: 'booster-gold2', name: t('boosters.gold2.name'), desc: t('boosters.gold2.desc'), price: 120 },
 ];
 // ---- 판 안 파워업: 스테이지마다 하나씩 공짜, 보유분은 더 쓸 수 있다 ----
 export const POWERS: Item[] = [
-  { id: 'meteor', icon: 'crate', name: t('powers.meteor.name'), desc: t('powers.meteor.desc'), price: 0 },
-  { id: 'freeze', icon: 'breath', name: t('powers.freeze.name'), desc: t('powers.freeze.desc'), price: 0 },
-  { id: 'slow', icon: 'tide', name: t('powers.slow.name'), desc: t('powers.slow.desc'), price: 0 },
+  { id: 'meteor', icon: 'power-meteor', name: t('powers.meteor.name'), desc: t('powers.meteor.desc'), price: 0 },
+  { id: 'freeze', icon: 'power-freeze', name: t('powers.freeze.name'), desc: t('powers.freeze.desc'), price: 0 },
+  { id: 'slow', icon: 'power-slow', name: t('powers.slow.name'), desc: t('powers.slow.desc'), price: 0 },
 ];
 export const owned = (kind: 'boosters' | 'powers', id: string) => data()[kind][id] ?? 0;
 export function give(kind: 'boosters' | 'powers', id: string, k = 1) {

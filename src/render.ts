@@ -145,9 +145,9 @@ const ENEMY_ART: Record<Kind, { name: SpriteName; h: number }> = {
   hook: { name: 'enemy-hook', h: 112 },
   smoke: { name: 'enemy-smoke', h: 118 },
 };
-const ALLY_H = 64;
+const ALLY_H = 54; // 옥상 자리를 다 채워도 덜 겹치게 조금 줄임
 const FROST = '#cfe9ff';
-const FREED_H = 56;
+const FREED_H = 48;
 
 // 맞았을 때(빨강), 얼었을 때(파랑), 풀려난 기체(아이다의 파란 신호) 색을 입힌 그림
 const tints = new Map<string, HTMLCanvasElement>();
@@ -213,6 +213,8 @@ function enemyArt(e: Enemy, g: Game) {
   const a = ENEMY_ART[e.kind];
   // 1막 보스는 징발 크레인 기체에 탄 선봉대장
   if (e.kind === 'giant' && (g.stage?.chapter ?? 0) === 0) return { name: 'enemy-giant' as SpriteName, h: 215 };
+  // 2막 보스는 블랙스완 포격선 (다리 달린 배)
+  if (e.kind === 'giant' && g.stage?.chapter === 1 && sprite('enemy-boss2')) return { name: 'enemy-boss2' as SpriteName, h: 140 };
   return a;
 }
 
@@ -758,7 +760,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   const boss = g.boss;
   if (boss && g.phase === 'play') {
     // 보스 체력 막대
-    const w = 300, x = CASTLE_X - w / 2, y = 168;
+    const w = 300, x = CASTLE_X - w / 2, y = 196; // HUD 나무 판 아래
     ctx.fillStyle = '#0c1020';
     ctx.fillRect(x - 5, y - 5, w + 10, 24);
     ctx.fillStyle = '#3a1a14';

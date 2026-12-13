@@ -126,6 +126,114 @@
   "kb": 95
  },
  {
+  "name": "tree-t1",
+  "w": 158,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "tree-t2",
+  "w": 156,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "tree-t3",
+  "w": 156,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "tree-t4",
+  "w": 156,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "tree-d1",
+  "w": 157,
+  "h": 160,
+  "kb": 14
+ },
+ {
+  "name": "tree-d2",
+  "w": 158,
+  "h": 160,
+  "kb": 12
+ },
+ {
+  "name": "tree-d3",
+  "w": 155,
+  "h": 160,
+  "kb": 12
+ },
+ {
+  "name": "tree-d4",
+  "w": 155,
+  "h": 160,
+  "kb": 14
+ },
+ {
+  "name": "tree-a1",
+  "w": 154,
+  "h": 160,
+  "kb": 12
+ },
+ {
+  "name": "tree-a2",
+  "w": 155,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "tree-a3",
+  "w": 155,
+  "h": 160,
+  "kb": 12
+ },
+ {
+  "name": "tree-a4",
+  "w": 155,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "shop-wall",
+  "w": 150,
+  "h": 160,
+  "kb": 13
+ },
+ {
+  "name": "shop-cap",
+  "w": 96,
+  "h": 160,
+  "kb": 10
+ },
+ {
+  "name": "shop-capM",
+  "w": 152,
+  "h": 160,
+  "kb": 15
+ },
+ {
+  "name": "shop-arrow",
+  "w": 160,
+  "h": 156,
+  "kb": 14
+ },
+ {
+  "name": "shop-spell",
+  "w": 90,
+  "h": 160,
+  "kb": 9
+ },
+ {
+  "name": "shop-greedy",
+  "w": 129,
+  "h": 160,
+  "kb": 12
+ },
+ {
   "name": "ui-panel",
   "w": 600,
   "h": 752,
@@ -148,6 +256,72 @@
   "w": 752,
   "h": 1344,
   "kb": 208
+ },
+ {
+  "name": "booster-ally",
+  "w": 256,
+  "h": 256,
+  "kb": 20
+ },
+ {
+  "name": "booster-gold2",
+  "w": 256,
+  "h": 256,
+  "kb": 20
+ },
+ {
+  "name": "booster-hp",
+  "w": 256,
+  "h": 256,
+  "kb": 21
+ },
+ {
+  "name": "power-freeze",
+  "w": 320,
+  "h": 320,
+  "kb": 29
+ },
+ {
+  "name": "power-meteor",
+  "w": 320,
+  "h": 320,
+  "kb": 31
+ },
+ {
+  "name": "power-slow",
+  "w": 320,
+  "h": 320,
+  "kb": 34
+ },
+ {
+  "name": "screen-defeat",
+  "w": 900,
+  "h": 504,
+  "kb": 102
+ },
+ {
+  "name": "screen-title",
+  "w": 504,
+  "h": 900,
+  "kb": 68
+ },
+ {
+  "name": "screen-victory",
+  "w": 900,
+  "h": 504,
+  "kb": 121
+ },
+ {
+  "name": "enemy-boss2",
+  "w": 529,
+  "h": 300,
+  "kb": 61,
+  "crop": [
+   23,
+   5,
+   1325,
+   743
+  ]
  },
  {
   "name": "card-explode",

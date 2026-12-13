@@ -22,10 +22,11 @@ export const HOUSE = {
 export const CASTLE_L = HOUSE.l, CASTLE_R = HOUSE.r;
 // 옥상 일꾼이 서는 자리(발). 들어온 순서대로 채운다: 난간 위, 처마 둘, 난간 끝 둘.
 // 옥탑은 옥탑방 지붕 둘, 물탱크 위, 옥탑방 문 앞, 오른쪽 처마 끝. 그림과 쏘는 자리가 같이 쓴다
+// 난간 줄 x: 144 180 216 254 298 318, 처마 줄 x: 152 190 228 266 304 (약 38px 간격, 일꾼 폭 약 40px)
 const SLOTS: Record<'L' | 'R' | 'M', [number, number][]> = {
-  L: [[180, HOUSE.deck], [158, HOUSE.eave], [202, HOUSE.eave], [150, HOUSE.deck], [212, HOUSE.deck]],
-  R: [[298, HOUSE.deck], [292, HOUSE.eave], [250, HOUSE.eave], [308, HOUSE.eave], [240, HOUSE.deck]],
-  M: [[246, HOUSE.room.t], [280, HOUSE.room.t], [197, HOUSE.tank], [230, HOUSE.deck], [314, HOUSE.eave]],
+  L: [[180, HOUSE.deck], [152, HOUSE.eave], [190, HOUSE.eave], [144, HOUSE.deck], [216, HOUSE.deck]],
+  R: [[298, HOUSE.deck], [304, HOUSE.eave], [266, HOUSE.eave], [254, HOUSE.deck], [326, HOUSE.deck]],
+  M: [[240, HOUSE.room.t], [284, HOUSE.room.t], [197, HOUSE.tank], [228, HOUSE.eave], [262, HOUSE.room.t - 4]],
 };
 export const allySlot = (t: 'L' | 'R' | 'M', i: number) => SLOTS[t][Math.min(i, SLOTS[t].length - 1)];
 export const SPIKE_W = 48;
@@ -571,7 +572,8 @@ export class Game {
       }
       e.walkT += dt;
       if (e.state === 'walk') {
-        const tx = e.dir > 0 ? CASTLE_L - 8 * e.s : CASTLE_R + 8 * e.s;
+        const gap = (e.kind === 'giant' ? 20 : 8) * e.s; // 보스는 큰 그림이 집을 덮지 않게 조금 떨어져 선다
+        const tx = e.dir > 0 ? CASTLE_L - gap : CASTLE_R + gap;
         e.x += e.dir * e.speed * slowMul * dt;
         if ((e.x - tx) * e.dir >= 0) {
           e.x = tx;

@@ -11,7 +11,8 @@ export type SpriteName =
   | 'enemy-crab' | 'enemy-shield' | 'enemy-bomber' | 'enemy-hook' | 'enemy-smoke'
   | 'ally-archer' | 'ally-crossbow' | 'ally-wizard' | 'ally-pyro' | 'ally-frost'
   | 'hero-romi' | 'hero-finn' | 'hero-aida'
-  | 'map-c1' | 'map-c2' | 'map-c3' | `ui-${string}` | `card-${string}`;
+  | 'map-c1' | 'map-c2' | 'map-c3' | 'enemy-boss2' | `ui-${string}` | `card-${string}` | `tree-${string}` | `shop-${string}`
+  | `booster-${string}` | `power-${string}` | `screen-${string}`;
 
 const urls: Record<string, string> = {};
 for (const [path, url] of Object.entries(FILES)) urls[path.split('/').pop()!.replace('.webp', '')] = url;

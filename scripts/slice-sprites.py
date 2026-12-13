@@ -166,6 +166,9 @@ UI = {
     'icons': (['ui-ic-gift', 'ui-ic-clipboard', 'ui-ic-trophy', 'ui-ic-calendar', 'ui-ic-shop', 'ui-ic-tree',
                'ui-ic-parts', 'ui-ic-star', 'ui-ic-box', 'ui-ic-sound', 'ui-ic-wrench', 'ui-ic-zap'], 128, 128),
     'banner': (['ui-banner'], 900, 400),
+    # 기술 나무 12칸 (6x2): t1~t4, d1~d4, a1~a4 순서. 상점 6개: wall, cap, capM, arrow, spell, greedy
+    'tree-icons': (['tree-t1', 'tree-t2', 'tree-t3', 'tree-t4', 'tree-d1', 'tree-d2', 'tree-d3', 'tree-d4', 'tree-a1', 'tree-a2', 'tree-a3', 'tree-a4'], 160, 160),
+    'shop-icons': (['shop-wall', 'shop-cap', 'shop-capM', 'shop-arrow', 'shop-spell', 'shop-greedy'], 160, 160),
     'panel': (['ui-panel'], 600, 800),
 }
 
@@ -181,10 +184,54 @@ def save_box(a, name, max_w, max_h):
     return {'name': name, 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(p) / 1024)}
 
 
+def runs(v, gap=10, minlen=20):
+    """값이 있는 구간들. gap 보다 짧은 빈칸은 이어 붙인다"""
+    idx = np.nonzero(v)[0]
+    out = []
+    for i in idx:
+        if out and i - out[-1][1] <= gap:
+            out[-1][1] = i + 1
+        else:
+            out.append([i, i + 1])
+    return [r for r in out if r[1] - r[0] >= minlen]
+
+
+def slice_grid(a, names, max_w, max_h):
+    """줄과 칸 사이 빈 띠로 자른다 (반쪽으로 끊긴 메달도 한 칸으로)"""
+    m = a[..., 3] > 0
+    rows = runs(m.any(1))
+    per = len(names) // len(rows)
+    cells = []
+    for y0, y1 in rows:
+        col = m[y0:y1].sum(0).astype(float)
+        xs = np.nonzero(col)[0]
+        x0, x1 = xs[0], xs[-1] + 1
+        w = (x1 - x0) / per
+        cuts = [x0]
+        for k in range(1, per):  # 같은 폭으로 나눈 자리 둘레에서 가장 빈 열을 자른다
+            lo, hi = int(x0 + w * (k - 0.35)), int(x0 + w * (k + 0.35))
+            cuts.append(lo + int(np.argmin(col[lo:hi])))
+        cuts.append(x1)
+        cells += [(y0, y1, cuts[k], cuts[k + 1]) for k in range(per)]
+    if len(cells) != len(names):
+        return None
+    out = []
+    for (y0, y1, x0, x1), n in zip(cells, names):
+        piece = np.zeros_like(a)
+        piece[y0:y1, x0:x1] = a[y0:y1, x0:x1]
+        out.append(save_box(piece, n, max_w, max_h))
+    return out
+
+
 def slice_ui(sheet, names, max_w, max_h):
     a = clean(np.array(Image.open(os.path.join(ROOT, 'ui', sheet + '.png')).convert('RGBA')))
     if len(names) == 1:
         return [save_box(a, names[0], max_w, max_h)]
+    if sheet in ('tree-icons', 'shop-icons'):
+        g = slice_grid(a, names, max_w, max_h)
+        if g:
+            return g
+        print(sheet, 'grid failed', file=sys.stderr)
     m = a[..., 3] > 0
     k, lab, st, cen = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
     # 상자 가운데가 다른 큰 덩어리 상자 안에 들면 한 그림 (현창 유리와 테두리처럼 떨어진 조각)
@@ -234,6 +281,22 @@ for c in ('map-c1', 'map-c2', 'map-c3'):  # 막마다 지도 그림
         p = os.path.join(OUT, c + '.webp')
         Image.open(os.path.join(ROOT, 'ui', c + '.png')).convert('RGB').save(p, 'WEBP', quality=80, method=6)
         result.append({'name': c, 'w': 752, 'h': 1344, 'kb': round(os.path.getsize(p) / 1024)})
+# 부스터, 필살기 (정사각) 는 256, 화면 그림(제목 세로, 결과 가로) 은 긴 변 900
+for folder, pre, size in (('boosters', 'booster-', (256, 256)), ('powers', 'power-', (320, 320)), ('screens', 'screen-', None)):
+    d = os.path.join(ROOT, folder)
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not f.endswith('.png'):
+            continue
+        im = Image.open(os.path.join(d, f)).convert('RGB')
+        k = 900 / max(im.size)
+        im = im.resize(size or (round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        p = os.path.join(OUT, pre + f[:-4] + '.webp')
+        im.save(p, 'WEBP', quality=80, method=6)
+        result.append({'name': pre + f[:-4], 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(p) / 1024)})
+# 2막 보스 (투명, 왼쪽 보기)
+if os.path.exists(os.path.join(ROOT, 'boss-c2.png')):
+    b2 = clean(np.array(Image.open(os.path.join(ROOT, 'boss-c2.png')).convert('RGBA')), 200)
+    result.append(save(b2, 'enemy-boss2', 300))
 # 카드 그림 (cards/<카드 id>.png, 3:4) 은 330x440 으로
 cdir = os.path.join(ROOT, 'cards')
 for f in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else []:
