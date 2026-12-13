@@ -934,11 +934,20 @@ export class Game {
     }
   }
 
-  // 사거리 안에서 점수가 가장 낮은 적. 점수는 성 가운데에서 떨어진 거리에 종류별 가산
+  // 옥상 일꾼은 골목(땅)만 겨눈다. 걷거나 집을 때리는 적, 땅에 떨어져 거의 멈춘 적만 노리고
+  // 잡혀 있거나 던져져 날아가거나 떨어지는 적, 하늘에 뜬 드론은 노리지 않는다
+  private onGround(e: Enemy) {
+    if (e.state === 'walk' || e.state === 'attack') return true;
+    if (e.state !== 'rag' || e.held || !e.rag) return false;
+    const v = e.rag.vel(HIP);
+    return e.rag.center().y > GROUND - 45 && Math.hypot(v.x, v.y) < 150;
+  }
+
+  // 사거리 안에서 점수가 가장 낮은 땅 위 적. 점수는 성 가운데에서 떨어진 거리에 종류별 가산
   private pick(range: number, score: (e: Enemy, d: number) => number) {
     let best: Enemy | null = null, bs = Infinity;
     for (const e of this.enemies) {
-      if (e.state === 'dead' || e.held) continue;
+      if (e.state === 'dead' || !this.onGround(e)) continue;
       const d = Math.abs(this.center(e).x - CASTLE_X);
       if (d > range) continue;
       const v = score(e, d);
@@ -979,14 +988,17 @@ export class Game {
       }
       return true;
     }
-    // 날아가는 시간 T와 중력으로 포물선을 맞춘다. 걷는 적은 앞으로 갈 자리를 노린다
+    // 날아가는 시간 T와 중력으로 맞춘다. 걷는 적은 앞으로 갈 자리를 노린다.
+    // 옥상에서 골목으로 내려 쏘므로 처음부터 아래로 향하게 하고, 하늘로 솟구치지 않게 한다
     const dist = Math.abs(c.x - fx);
     const [T, gm] = type === 'crossbow' ? [0.22 + dist / 1500, 0.12] : type === 'pyro' ? [0.75 + dist / 900, 0.5] : type === 'frost' ? [0.5 + dist / 1100, 0.3] : [0.55 + dist / 900, 0.5];
     const slow = target.slowT > 0 ? 0.45 : 1;
     const tx = target.state === 'walk' ? c.x + target.dir * target.speed * slow * T : c.x;
-    const g = GRAVITY * gm;
+    const dy = Math.max(1, c.y - fy);
+    const vy = Math.max((c.y - fy) / T - 0.5 * GRAVITY * gm * T, (0.35 * dy) / T);
+    const g = (2 * (dy - vy * T)) / (T * T);
     const kind: ShotKind = type === 'crossbow' ? 'bolt' : type === 'pyro' ? 'fire' : type === 'frost' ? 'ice' : 'arrow';
-    this.arrows.push({ x: fx, y: fy, vx: (tx - fx) / T, vy: (c.y - fy) / T - 0.5 * g * T, t: 0, dead: false, kind, g });
+    this.arrows.push({ x: fx, y: fy, vx: (tx - fx) / T, vy, t: 0, dead: false, kind, g });
     return true;
   }
 
