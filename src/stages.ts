@@ -128,10 +128,11 @@ export interface DailyMod {
   speed: number; // 걷는 빠르기 배수
   interval: number; // 나오는 간격 배수 (작을수록 촘촘)
   count: number; // 기체 수 배수
+  hiCount?: number; // 깬 스테이지 20에서 25로 갈수록 기체 수에 더 곱하는 값 (25 이상은 그대로). 높은 레벨에서만 어려운 날을 고르게
 }
 export const DAILY_MODS: DailyMod[] = [
   { id: 'tide', mix: { basic: 0.35, crab: 0.35, balloon: 0.1, heavy: 0.1, shield: 0.1 }, speed: 0.92, interval: 0.9, count: 1.1 },
-  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1.2, count: 0.66 },
+  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1.2, count: 0.66, hiCount: 0.88 },
   { id: 'drone', mix: { basic: 0.25, balloon: 0.55, bomber: 0.1, smoke: 0.1 }, speed: 1.05, interval: 0.82, count: 1.2 },
   { id: 'shield', mix: { basic: 0.3, shield: 0.3, heavy: 0.25, hook: 0.15 }, speed: 0.9, interval: 1.1, count: 0.9 },
   { id: 'blast', mix: { basic: 0.4, bomber: 0.3, balloon: 0.15, crab: 0.15 }, speed: 1.08, interval: 0.95, count: 1.08 },
@@ -161,7 +162,8 @@ export function makeDaily(seed: number, rnd: () => number, level = 15): StageDef
   const d = (L - 1) / (STAGE_COUNT - 1);
   const early = L < 4;
   const p = dailyPressure(L);
-  const dense = (early ? 1 : 1.3 + 0.2 * d) * p ** EXP[0];
+  const hi = 1 + ((mod.hiCount ?? 1) - 1) * Math.max(0, Math.min(1, (L - 20) / 5));
+  const dense = (early ? 1 : 1.3 + 0.2 * d) * p ** EXP[0] * hi;
   const waves: WaveDef[] = [];
   for (let w = 0; w < 4; w++) {
     // 그날 바탕에 새 기체 두 종을 0.1씩 더 섞는다 (그날 주인공 기체와 겹쳐도 된다)
