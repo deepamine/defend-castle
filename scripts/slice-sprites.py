@@ -11,8 +11,10 @@ import cv2
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, '..', 'art', 'bluebird-paint')
-OUT = os.path.join(ROOT, 'sprites')
+# 원본은 밝은 버전(bright/, 2026-12-14 노아 피드백으로 전체를 다시 그림). 결과는 art/bluebird-paint/sprites/
+PAINT = os.path.join(HERE, '..', 'art', 'bluebird-paint')
+ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PAINT, 'bright')
+OUT = os.path.join(os.path.abspath(sys.argv[1]), 'sprites') if len(sys.argv) > 1 else os.path.join(PAINT, 'sprites')
 PIXEL = os.path.basename(ROOT.rstrip('/')) == 'bluebird'
 ALPHA_CUT = 96
 SHEETS = {
@@ -89,7 +91,7 @@ def split_thin(m):
 
 
 def slice_sheet(sheet, names):
-    raw = np.array(Image.open(sheet_path(sheet)).convert('RGBA'))
+    raw = remove_white(np.array(Image.open(sheet_path(sheet)).convert('RGBA')))
     # 1) 이어진 덩어리로 나눈다. 상자가 겹쳐도 덩어리가 다르면 다른 그림이다.
     #    발밑 회색 그림자(알파 45~160)로 붙어 있으면 알파 문턱을 200으로 올려 그림자를 지운다. 그래도 붙으면 깎아서 나눈다
     for cut in (ALPHA_CUT, 200):
@@ -196,10 +198,26 @@ def runs(v, gap=10, minlen=20):
     return [r for r in out if r[1] - r[0] >= minlen]
 
 
-def slice_grid(a, names, max_w, max_h):
+def remove_white(a, force=False):
+    """흰색이나 밝은 회색 배경이 남은 시트: 가장자리와 이어진 밝고 색 없는 픽셀을 지운다"""
+    corners = [a[2, 2, 3], a[2, -3, 3], a[-3, 2, 3], a[-3, -3, 3]]
+    if max(corners) < 40 and not force:  # 이미 투명한 배경 (force: 투명 바탕 안에 흰 상자가 남은 시트)
+        return a
+    a = a.copy()
+    rgb = a[..., :3].astype(int)
+    bgish = ((rgb.min(-1) > 214) & (rgb.max(-1) - rgb.min(-1) < 22)) | (a[..., 3] < 40)
+    k, lab = cv2.connectedComponents(bgish.astype(np.uint8), connectivity=4)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    a[np.isin(lab, list(edge)), 3] = 0
+    return a
+
+
+def slice_grid(a, names, max_w, max_h, same_scale=False, rows_n=None):
     """줄과 칸 사이 빈 띠로 자른다 (반쪽으로 끊긴 메달도 한 칸으로)"""
     m = a[..., 3] > 0
-    rows = runs(m.any(1))
+    rows = runs(m.any(1), gap=24)
+    if rows_n and len(rows) != rows_n:
+        return None
     per = len(names) // len(rows)
     cells = []
     for y0, y1 in rows:
@@ -216,15 +234,33 @@ def slice_grid(a, names, max_w, max_h):
     if len(cells) != len(names):
         return None
     out = []
+    if same_scale:
+        # 같은 기체의 장들은 같은 배율로 줄인다 (발 위치와 키가 장마다 맞게)
+        hs = [bbox(a[y0:y1, x0:x1, 3])[3] - bbox(a[y0:y1, x0:x1, 3])[1] for (y0, y1, x0, x1) in cells]
+        k = min(1, max_h / max(hs))
     for (y0, y1, x0, x1), n in zip(cells, names):
         piece = np.zeros_like(a)
         piece[y0:y1, x0:x1] = a[y0:y1, x0:x1]
-        out.append(save_box(piece, n, max_w, max_h))
+        if same_scale:
+            bx0, by0, bx1, by1 = bbox(piece[..., 3])
+            im = Image.fromarray(piece[by0:by1, bx0:bx1])
+            im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+            pth = os.path.join(OUT, n + '.webp')
+            im.save(pth, 'WEBP', quality=86, method=6)
+            out.append({'name': n, 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(pth) / 1024)})
+        else:
+            out.append(save_box(piece, n, max_w, max_h))
     return out
 
 
 def slice_ui(sheet, names, max_w, max_h):
-    a = clean(np.array(Image.open(os.path.join(ROOT, 'ui', sheet + '.png')).convert('RGBA')))
+    raw = remove_white(np.array(Image.open(os.path.join(ROOT, 'ui', sheet + '.png')).convert('RGBA')))
+    a = clean(raw)
+    if len(names) > 1 and sheet not in ('tree-icons', 'shop-icons'):
+        # 뒤쪽 빛 번짐(옅은 알파)으로 그림끼리 붙어 있으면 문턱을 올린다
+        k0, _, st0, _ = cv2.connectedComponentsWithStats((a[..., 3] > 0).astype(np.uint8), 8)
+        if sum(1 for i in range(1, k0) if st0[i][4] > 2000) < len(names):
+            a = clean(raw, 200)
     if len(names) == 1:
         return [save_box(a, names[0], max_w, max_h)]
     if sheet in ('tree-icons', 'shop-icons'):
@@ -234,6 +270,11 @@ def slice_ui(sheet, names, max_w, max_h):
         print(sheet, 'grid failed', file=sys.stderr)
     m = a[..., 3] > 0
     k, lab, st, cen = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+    if sum(1 for q in range(1, k) if st[q][4] > 2000) < len(names):
+        # 그래도 붙어 있으면 불투명한 몸통만 깎아서 나누고, 나머지 픽셀은 가까운 덩어리로
+        k, lab, st, cen = split_thin(a[..., 3] >= 250)
+        a = a.copy()
+        a[lab == 0] = 0
     # 상자 가운데가 다른 큰 덩어리 상자 안에 들면 한 그림 (현창 유리와 테두리처럼 떨어진 조각)
     for i in sorted(range(1, k), key=lambda i: -st[i][4]):
         for j in range(1, k):
@@ -271,15 +312,42 @@ def slice_ui(sheet, names, max_w, max_h):
     return out
 
 
+# 밝게 다시 그린 그림(bright/ 폴더, 같은 구도)이 있으면 그것을 쓴다. 그 밖의 그림은 끝에서 색을 맑게 보정한다
+BRIGHT = os.path.join(ROOT, 'bright')
+bright_used = set()
+
+
+def src(rel, name):
+    b = os.path.join(BRIGHT, rel)
+    if os.path.exists(b):
+        bright_used.add(name)
+        return b
+    return os.path.join(ROOT, rel)
+
+
+def clear_up(path, extra=1.0):
+    """채도 +18%, 밝기 +5%, 어두운 부분을 살짝 들어 올린다 (알파는 그대로)"""
+    from PIL import ImageEnhance
+    im = Image.open(path)
+    alpha = im.getchannel('A') if im.mode == 'RGBA' else None
+    rgb = im.convert('RGB')
+    rgb = rgb.point(lambda v: min(255, round(v + 22 * (1 - v / 255) ** 3)))
+    rgb = ImageEnhance.Color(rgb).enhance(1.18)
+    rgb = ImageEnhance.Brightness(rgb).enhance(1.05 * extra)
+    if alpha is not None:
+        rgb.putalpha(alpha)
+    rgb.save(path, 'WEBP', quality=86, method=6)
+
+
 os.makedirs(OUT, exist_ok=True)
 result = []
 for sheet, (names, mw, mh) in UI.items():
     if os.path.exists(os.path.join(ROOT, 'ui', sheet + '.png')):
         result += slice_ui(sheet, names, mw, mh)
 for c in ('map-c1', 'map-c2', 'map-c3'):  # 막마다 지도 그림
-    if os.path.exists(os.path.join(ROOT, 'ui', c + '.png')):
+    if os.path.exists(src(os.path.join('ui', c + '.png'), c)):
         p = os.path.join(OUT, c + '.webp')
-        Image.open(os.path.join(ROOT, 'ui', c + '.png')).convert('RGB').save(p, 'WEBP', quality=80, method=6)
+        Image.open(src(os.path.join('ui', c + '.png'), c)).convert('RGB').save(p, 'WEBP', quality=80, method=6)
         result.append({'name': c, 'w': 752, 'h': 1344, 'kb': round(os.path.getsize(p) / 1024)})
 # 부스터, 필살기 (정사각) 는 256, 화면 그림(제목 세로, 결과 가로) 은 긴 변 900
 for folder, pre, size in (('boosters', 'booster-', (256, 256)), ('powers', 'power-', (320, 320)), ('screens', 'screen-', None)):
@@ -287,15 +355,45 @@ for folder, pre, size in (('boosters', 'booster-', (256, 256)), ('powers', 'powe
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if not f.endswith('.png'):
             continue
-        im = Image.open(os.path.join(d, f)).convert('RGB')
+        im = Image.open(src(os.path.join(folder, f), pre + f[:-4])).convert('RGB')
         k = 900 / max(im.size)
         im = im.resize(size or (round(im.width * k), round(im.height * k)), Image.LANCZOS)
         p = os.path.join(OUT, pre + f[:-4] + '.webp')
         im.save(p, 'WEBP', quality=80, method=6)
         result.append({'name': pre + f[:-4], 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(p) / 1024)})
+# 효과 16종 (fx1, fx2: 2줄 4칸), 업적 배지 12 (2줄 6칸), 보상 8 (2줄 4칸)
+GRIDS = {
+    'fx/fx1': ['fx-explode', 'fx-spark', 'fx-dust', 'fx-smoke', 'fx-splash', 'fx-wave', 'fx-elec', 'fx-frost'],
+    'fx/fx2': ['fx-debris', 'fx-ring', 'fx-nail', 'fx-harpoon', 'fx-weld', 'fx-torch', 'fx-foam', 'fx-crate'],
+    'ui/badges': ['badge-1', 'badge-2', 'badge-3', 'badge-4', 'badge-5', 'badge-6', 'badge-7', 'badge-8', 'badge-9', 'badge-10', 'badge-11', 'badge-12'],
+    'rewards/rewards': ['reward-nuts', 'reward-sack', 'reward-box', 'reward-gift', 'reward-gate', 'reward-nailgun', 'reward-gears', 'reward-medal'],
+}
+for path, names in GRIDS.items():
+    f = os.path.join(ROOT, path + '.png')
+    if not os.path.exists(f):
+        continue
+    a = clean(remove_white(np.array(Image.open(f).convert('RGBA'))))
+    g = slice_grid(a, names, 200, 200, rows_n=2)
+    if not g:
+        print(path, 'grid failed', file=sys.stderr)
+        continue
+    result += g
+# 기체 동작 (poses/<id>.png: 한 줄, 걷기 3장 + 던져질 때 1장). 같은 배율로 잘라 pose-<id>-<n>
+POSES = {'basic': 4, 'balloon': 4, 'heavy': 4, 'amphib': 4, 'bomber': 4, 'hook': 4, 'shield': 4, 'smoke': 4, 'giant': 3, 'boss-c1': 3}
+for pid, n in POSES.items():
+    f = os.path.join(ROOT, 'poses', pid + '.png')
+    if not os.path.exists(f):
+        continue
+    raw = remove_white(np.array(Image.open(f).convert('RGBA')), force=pid == 'hook')
+    a = clean(raw, 160)
+    g = slice_grid(a, [f'pose-{pid}-{i}' for i in range(n)], 400, 300, same_scale=True, rows_n=1)
+    if not g:
+        print(pid, 'pose grid failed', file=sys.stderr)
+        continue
+    result += g
 # 2막 보스 (투명, 왼쪽 보기)
 if os.path.exists(os.path.join(ROOT, 'boss-c2.png')):
-    b2 = clean(np.array(Image.open(os.path.join(ROOT, 'boss-c2.png')).convert('RGBA')), 200)
+    b2 = clean(remove_white(np.array(Image.open(os.path.join(ROOT, 'boss-c2.png')).convert('RGBA'))), 200)
     result.append(save(b2, 'enemy-boss2', 300))
 # 카드 그림 (cards/<카드 id>.png, 3:4) 은 330x440 으로
 cdir = os.path.join(ROOT, 'cards')
@@ -307,12 +405,13 @@ for f in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else []:
 for sheet, names in SHEETS.items():
     if sheet_path(sheet):
         result += slice_sheet(sheet, names)
-h = clean(np.array(Image.open(os.path.join(ROOT, 'house.png')).convert('RGBA')))
+h = clean(remove_white(np.array(Image.open(src('house.png', 'house')).convert('RGBA'))))
 result.append(save(h, 'house', MAX_H['house']))
 for i in (1, 2, 3):
     p = os.path.join(OUT, f'bg-c{i}.webp')
-    Image.open(os.path.join(ROOT, f'bg-c{i}.png')).convert('RGB').save(p, 'WEBP', quality=80, method=6)
+    Image.open(src(f'bg-c{i}.png', f'bg-c{i}')).convert('RGB').save(p, 'WEBP', quality=80, method=6)
     result.append({'name': f'bg-c{i}', 'w': 752, 'h': 1344, 'kb': round(os.path.getsize(p) / 1024)})
+# 색 보정(clear_up)은 쓰지 않는다: 원본이 이미 밝은 버전
 for r in result:
     print(r)
 json.dump(result, open(os.path.join(OUT, 'sizes.json'), 'w'), ensure_ascii=False, indent=1)

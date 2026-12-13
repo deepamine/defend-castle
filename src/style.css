@@ -656,3 +656,7 @@ html, body { background: var(--wood); background-color: #34210f; }
 .result-screen { gap: 8px; }
 .result-art { max-width: 340px; max-height: 172px; }
 .result-screen .stars.big i { font-size: 52px; }
+
+.row-item .rw .ico.pic { width: 26px; height: 26px; vertical-align: middle; margin-right: 2px; }
+.row-item .ic .ico.pic { width: 46px; height: 46px; }
+.day span .ico.pic { width: 46px; height: 46px; }

@@ -23,7 +23,7 @@ function themeOf(chapter: number) {
 const BG_GROUND = [900, 1000, 1010];
 const BG_K = 1; // 배경 배율 (땅 위쪽이 길게 보이게 크게 잘라 하늘을 줄인다)
 // 파란집 그림(house.webp, 411x720 기준)의 자리: 벽 왼쪽과 오른쪽, 영어 간판, 옥탑 문 창
-const HOUSE_ART = { w: 411, h: 720, bodyL: 10, bodyR: 400, sign: [167, 557, 210, 612], win: [272, 58, 308, 118] };
+const HOUSE_ART = { w: 422, h: 720, bodyL: 10, bodyR: 400, sign: [170, 557, 215, 612], win: [276, 60, 314, 110] }; // 밝은 버전 house (422x720)
 const HS = (HOUSE.r - HOUSE.l) / (HOUSE_ART.bodyR - HOUSE_ART.bodyL); // 집 그림 1px 이 게임에서 몇 px 인지
 const hx = (x: number) => HOUSE.l + (x - HOUSE_ART.bodyL) * HS;
 const hy = (y: number) => GROUND - (HOUSE_ART.h - y) * HS;
@@ -218,16 +218,42 @@ function enemyArt(e: Enemy, g: Game) {
   return a;
 }
 
+// 기체 동작 그림 (poses/<id> 를 자른 pose-<id>-<n>). 걷기 3장을 돌려 쓰고, 던져지면 마지막 장
+const POSE_SET: Partial<Record<Kind, string>> = { basic: 'basic', balloon: 'balloon', heavy: 'heavy', crab: 'amphib', bomber: 'bomber', hook: 'hook', shield: 'shield', smoke: 'smoke' };
+function poseOf(e: Enemy, g: Game): { set: string; n: number } | null {
+  let set = POSE_SET[e.kind];
+  if (e.kind === 'giant') {
+    const ch = g.stage?.chapter ?? 0;
+    set = ch === 0 ? 'giant' : ch === 2 ? 'boss-c1' : undefined; // 1막 크레인, 3막 보행포대 (2막 포격선은 한 장)
+  }
+  if (!set || !sprite(`pose-${set}-0` as SpriteName)) return null;
+  const walking = e.state === 'walk' && g.freezeT <= 0 && e.emerge >= 1;
+  const cyc = (frames: number[]) => (walking ? frames[Math.floor(e.walkT * (3 + e.speed / 6)) % frames.length] : frames[0]);
+  if (e.rag) {
+    if (set === 'shield') return { set, n: e.shieldUp ? 0 : 3 };
+    if (set === 'giant' || set === 'boss-c1') return { set, n: 0 };
+    return { set, n: 3 };
+  }
+  if (set === 'shield') return { set, n: e.shieldUp ? cyc([0, 1]) : 2 };
+  if (set === 'hook') return { set, n: e.climb > 0 && e.climb < 1 ? 2 : cyc([0, 1]) };
+  if (set === 'bomber') return { set, n: Math.min(Math.abs(e.x - CASTLE_L), Math.abs(e.x - CASTLE_R)) < 70 ? 3 : cyc([0, 1, 2]) };
+  if (set === 'boss-c1') return { set, n: e.state === 'attack' && Math.sin(g.time * 3) > 0.3 ? 2 : cyc([0, 1]) };
+  return { set, n: cyc([0, 1, 2]) };
+}
+
 function drawEnemy(ctx: C2, e: Enemy, g: Game) {
   const art = enemyArt(e, g);
-  const im = sprite(art.name);
+  const pose = poseOf(e, g);
+  const name = (pose ? `pose-${pose.set}-${pose.n}` : art.name) as SpriteName;
+  const im = sprite(name) ?? sprite(art.name);
   if (!im) return;
+  const ref = pose ? sprite(`pose-${pose.set}-0` as SpriteName) ?? im : im;
   const frozen = g.freezeT > 0 || e.slowT > 0;
   const tk = e.hurtT > 0 ? 'hurt' : frozen && !e.rag ? 'frozen' : '';
-  const h0 = art.h;
-  const src: CanvasImageSource = fit(art.name + tk, tk ? tinted(art.name, tk) : im, im.naturalWidth, im.naturalHeight, h0);
+  // 장마다 키가 다르다 (같은 배율로 잘라 둠): 첫 장 키를 art.h 에 맞춘다
+  const h = art.h * (im.naturalHeight / ref.naturalHeight);
+  const src: CanvasImageSource = fit(name + tk, tk ? tinted(name, tk) : im, im.naturalWidth, im.naturalHeight, Math.round(h));
   const flip = e.dir > 0; // 그림은 왼쪽을 본다. 왼쪽에서 오는 기체는 뒤집는다
-  const h = art.h;
   const w = (im.naturalWidth / im.naturalHeight) * h;
 
   if (e.charged) glow(ctx, g.center(e).x, g.center(e).y, 30 * e.s, PAL.toxic, 0.6);
@@ -246,8 +272,8 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
     const fy = g.footY(e);
     const t = e.walkT * (e.kind === 'giant' ? 3 : e.kind === 'heavy' ? 5 : 8);
     const moving = e.state === 'walk' && g.freezeT <= 0 && e.emerge >= 1;
-    const bob = moving ? -Math.abs(Math.sin(t)) * 1.6 : 0;
-    const rot = moving ? Math.sin(t) * 0.035 : e.state === 'attack' ? Math.sin(g.time * 9 + e.id) * 0.07 * (flip ? 1 : -1) : 0;
+    const bob = moving ? -Math.abs(Math.sin(t)) * (pose ? 0.6 : 1.6) : 0;
+    const rot = moving ? Math.sin(t) * (pose ? 0.01 : 0.035) : e.state === 'attack' ? Math.sin(g.time * 9 + e.id) * 0.07 * (flip ? 1 : -1) : 0;
     if (e.climb <= 0) {
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.beginPath();
@@ -273,6 +299,21 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
       const x = e.climb >= 1 ? e.x + e.dir * 12 : e.x;
       drawFoot(ctx, src, im.naturalWidth, im.naturalHeight, x, fy + bob, h, flip, rot);
     }
+    if (e.kind === 'shield' && !e.shieldUp && e.state !== 'dead') {
+      // 방패를 놓친 방패 기체: 어깨에 노랑검정 줄무늬 띠 (징발 기체와 구분)
+      const bx = e.x + (flip ? 1 : -1) * w * 0.06, by = fy - h * 0.7;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(flip ? 0.25 : -0.25);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 ? '#1a1410' : '#f2c21f';
+        ctx.fillRect(-15 + i * 5, -4, 5, 8);
+      }
+      ctx.strokeStyle = '#1a1410';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-15, -4, 30, 8);
+      ctx.restore();
+    }
     if (e.shieldUp && e.state !== 'dead') {
       // 방패 앞에 옅은 쇳빛
       ctx.strokeStyle = 'rgba(220,230,245,0.35)';
@@ -294,8 +335,51 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
   }
 }
 
+// ---------------- 효과 그림 (fx/fx1, fx2 를 자른 fx-*) ----------------
+// 짧게 커졌다 사라진다: k 는 0..1 진행, size 는 다 커졌을 때 긴 변(px)
+function fx(ctx: C2, name: string, x: number, y: number, size: number, k: number, rot = 0, a0 = 1) {
+  const im = sprite(name as SpriteName);
+  if (!im) return false;
+  const grow = 0.55 + 0.55 * (1 - Math.pow(1 - Math.min(1, k * 1.4), 3));
+  const a = (k < 0.12 ? k / 0.12 : 1 - Math.pow((k - 0.12) / 0.88, 1.6)) * a0;
+  if (a <= 0) return true;
+  const sc = (size * grow) / Math.max(im.naturalWidth, im.naturalHeight);
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.translate(x, y);
+  if (rot || k) ctx.rotate(rot + k * 0.25);
+  ctx.drawImage(fit(name, im, im.naturalWidth, im.naturalHeight, Math.round(im.naturalHeight * size / Math.max(im.naturalWidth, im.naturalHeight))), (-im.naturalWidth * sc) / 2, (-im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc);
+  ctx.restore();
+  return true;
+}
+// 날아가는 탄: 진행 방향으로 돌린 그림 (크기 고정)
+function shot(ctx: C2, name: string, x: number, y: number, len: number, ang: number) {
+  const im = sprite(name as SpriteName);
+  if (!im) return false;
+  const h = (len * im.naturalHeight) / im.naturalWidth;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.drawImage(fit(name, im, im.naturalWidth, im.naturalHeight, Math.max(4, Math.round(h))), -len * 0.7, -h / 2, len, h);
+  ctx.restore();
+  return true;
+}
+
 // 연막 기체 둘레의 연기
 function drawSmoke(ctx: C2, g: Game) {
+  const sm = sprite('fx-smoke' as SpriteName);
+  if (sm) {
+    for (const e of g.enemies) {
+      if (e.kind !== 'smoke' || e.state === 'dead') continue;
+      const c = g.center(e);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.25 + g.time * 0.2 + e.id, r = SMOKE_R * (0.3 + 0.12 * i);
+        const k = ((g.time * 0.25 + i * 0.2) % 1);
+        fx(ctx, 'fx-smoke', c.x + Math.cos(a) * r, c.y - 20 + Math.sin(a) * r * 0.5 - k * 20, 120, 0.3 + k * 0.6, i, 0.55);
+      }
+    }
+    return;
+  }
   if (!puff) return;
   for (const e of g.enemies) {
     if (e.kind !== 'smoke' || e.state === 'dead') continue;
@@ -576,6 +660,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   for (const m of g.meteors) {
     const k = m.t / 0.45;
     const x = m.x + (1 - k) * 160, y = -40 + (GROUND - 20 + 40) * k;
+    const crate = sprite('fx-crate' as SpriteName);
+    if (crate) {
+      const hh = 110, ww = (crate.naturalWidth / crate.naturalHeight) * hh;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(k * 9) * 0.12 - 0.15);
+      ctx.drawImage(fit('fx-crate', crate, crate.naturalWidth, crate.naturalHeight, hh), -ww / 2, -hh * 0.8, ww, hh);
+      ctx.restore();
+      continue;
+    }
     ctx.strokeStyle = 'rgba(243,230,208,0.35)';
     ctx.lineWidth = 10;
     ctx.lineCap = 'round';
@@ -599,7 +693,13 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
 
   // 화살과 쇠뇌 살
   // 못과 작살
-  for (const [kind, w, len, col] of [['arrow', 2, 9, '#c9cfd8'], ['bolt', 2.8, 20, '#9aa7b8']] as const) {
+  // 못과 작살 그림 (없으면 선)
+  const nailPic = !!sprite('fx-nail' as SpriteName);
+  if (nailPic) for (const a of g.arrows) {
+    if (a.kind === 'arrow') shot(ctx, 'fx-nail', a.x, a.y, 22, Math.atan2(a.vy, a.vx));
+    else if (a.kind === 'bolt') shot(ctx, 'fx-harpoon', a.x, a.y, 40, Math.atan2(a.vy, a.vx));
+  }
+  if (!nailPic) for (const [kind, w, len, col] of [['arrow', 2, 9, '#c9cfd8'], ['bolt', 2.8, 20, '#9aa7b8']] as const) {
     ctx.strokeStyle = col;
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -613,6 +713,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   }
   // 불덩이와 얼음 조각
   for (const a of g.arrows) {
+    const ang = Math.atan2(a.vy, a.vx);
+    if (a.kind === 'fire' && shot(ctx, 'fx-torch', a.x, a.y, 40, ang)) continue;
+    if (a.kind === 'ice' && shot(ctx, 'fx-foam', a.x, a.y, 34, ang)) continue;
     if (a.kind === 'fire') {
       glow(ctx, a.x, a.y, 20, PAL.orange, 0.8);
       ctx.fillStyle = '#ffd27a';
@@ -621,7 +724,6 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
       ctx.fill();
     } else if (a.kind === 'ice') {
       glow(ctx, a.x, a.y, 14, FROST, 0.6);
-      const ang = Math.atan2(a.vy, a.vx);
       ctx.save();
       ctx.translate(a.x, a.y);
       ctx.rotate(ang);
@@ -639,6 +741,45 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
 
   // 효과
   for (const f of g.effects) {
+    // 그림 효과 (있으면 이것으로 그리고 넘어간다)
+    const life = EFFECT_LIFE[f.kind], k = f.t / life, sd = (f.t * 0 + ('x' in f ? f.x : 0)) % 7;
+    if (f.kind === 'boom' && sprite('fx-explode' as SpriteName)) {
+      fx(ctx, 'fx-smoke', f.x, f.y - 30 * k, 150, Math.min(1, k * 0.8 + 0.1), sd, 0.7);
+      fx(ctx, 'fx-explode', f.x, f.y, 140, k, sd * 0.1);
+      fx(ctx, 'fx-debris', f.x, f.y - 10, 120, k, sd);
+      continue;
+    }
+    if (f.kind === 'spark' && fx(ctx, 'fx-spark', f.x, f.y, 70, k, sd)) continue;
+    if (f.kind === 'pop' && fx(ctx, 'fx-debris', f.x, f.y, 70, k, sd)) continue;
+    if (f.kind === 'flame' && sprite('fx-explode' as SpriteName)) {
+      fx(ctx, 'fx-explode', f.x, f.y - 10, 110, k, sd * 0.1);
+      continue;
+    }
+    if (f.kind === 'frost' && fx(ctx, 'fx-frost', f.x, f.y - 14, 100, k)) continue;
+    if (f.kind === 'magic' && fx(ctx, 'fx-ring', f.x, f.y, 130, k)) continue;
+    if (f.kind === 'splash' && fx(ctx, 'fx-splash', f.x, f.y - 30, 110, k)) continue;
+    if (f.kind === 'dust' && fx(ctx, 'fx-dust', f.x, f.y - 16, 110, k)) continue;
+    if (f.kind === 'debris' && fx(ctx, 'fx-debris', f.x, f.y, 90, k, sd)) continue;
+    if (f.kind === 'wave' && fx(ctx, 'fx-wave', f.x, f.y - 60, 220, k)) continue;
+    if (f.kind === 'bolt' && sprite('fx-elec' as SpriteName)) {
+      // 전기: 마디마다 전기 그림을 늘여 붙이고 끝에 용접 섬광
+      const im = sprite('fx-elec' as SpriteName)!;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 1 - k;
+      for (let i = 2; i < f.pts.length; i += 2) {
+        const x0 = f.pts[i - 2], y0 = f.pts[i - 1], x1 = f.pts[i], y1 = f.pts[i + 1];
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        ctx.save();
+        ctx.translate(x0, y0);
+        ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+        ctx.drawImage(im, 0, -22, len, 44);
+        ctx.restore();
+      }
+      ctx.restore();
+      fx(ctx, 'fx-weld', f.pts[f.pts.length - 2], f.pts[f.pts.length - 1], 70, k);
+      continue;
+    }
     if (f.kind === 'boom') burst(ctx, f.x, f.y, f.t / 0.45, 54);
     else if (f.kind === 'bolt') {
       ctx.save();

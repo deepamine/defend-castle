@@ -16,8 +16,9 @@ export const HOUSE = {
   l: 144, r: 306, // 벽 왼쪽, 오른쪽 (집 높이는 화면의 약 37%)
   deck: 361, // 옥상 바닥 (난간 뒤 일꾼이 서는 높이)
   eave: 496, // 2층과 가게 사이 처마 (자리가 많을 때 일꾼이 선다)
-  room: { l: 227, r: 291, t: 313 }, // 옥탑방 (지붕 위에 옥탑 일꾼)
+  room: { l: 228, r: 295, t: 313 }, // 옥탑방 (지붕 위에 옥탑 일꾼)
   tank: 301, // 물탱크 위
+  sill: 425, // 3층 창턱 (옥탑 일꾼이 많을 때)
 };
 export const CASTLE_L = HOUSE.l, CASTLE_R = HOUSE.r;
 // 옥상 일꾼이 서는 자리(발). 들어온 순서대로 채운다: 난간 위, 처마 둘, 난간 끝 둘.
@@ -26,7 +27,7 @@ export const CASTLE_L = HOUSE.l, CASTLE_R = HOUSE.r;
 const SLOTS: Record<'L' | 'R' | 'M', [number, number][]> = {
   L: [[180, HOUSE.deck], [152, HOUSE.eave], [190, HOUSE.eave], [144, HOUSE.deck], [216, HOUSE.deck]],
   R: [[298, HOUSE.deck], [304, HOUSE.eave], [266, HOUSE.eave], [254, HOUSE.deck], [326, HOUSE.deck]],
-  M: [[240, HOUSE.room.t], [284, HOUSE.room.t], [197, HOUSE.tank], [228, HOUSE.eave], [262, HOUSE.room.t - 4]],
+  M: [[240, HOUSE.room.t], [284, HOUSE.room.t], [197, HOUSE.tank], [214, HOUSE.sill], [282, HOUSE.sill]],
 };
 export const allySlot = (t: 'L' | 'R' | 'M', i: number) => SLOTS[t][Math.min(i, SLOTS[t].length - 1)];
 export const SPIKE_W = 48;
@@ -113,8 +114,11 @@ export type Effect =
   | { kind: 'magic'; x: number; y: number; t: number }
   | { kind: 'flame'; x: number; y: number; t: number }
   | { kind: 'frost'; x: number; y: number; t: number }
-  | { kind: 'splash'; x: number; y: number; t: number };
-export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45, flame: 0.5, frost: 0.5, splash: 0.7 };
+  | { kind: 'splash'; x: number; y: number; t: number }
+  | { kind: 'dust'; x: number; y: number; t: number }
+  | { kind: 'debris'; x: number; y: number; t: number }
+  | { kind: 'wave'; x: number; y: number; t: number };
+export const EFFECT_LIFE = { boom: 0.6, bolt: 0.3, spark: 0.3, pop: 0.4, pillar: 1.1, magic: 0.5, flame: 0.55, frost: 0.55, splash: 0.7, dust: 0.55, debris: 0.6, wave: 1.2 };
 // 일꾼 자리: 왼쪽 옥상, 오른쪽 옥상(옥탑방 앞), 옥탑방 지붕. y는 일꾼 발
 export const TOWER_X: Record<Tower, number> = { L: 183, R: 280, M: 262 };
 export const TOWER_Y: Record<Tower, number> = { L: HOUSE.deck, R: HOUSE.deck, M: HOUSE.room.t };
@@ -324,6 +328,7 @@ export class Game {
     } else {
       this.slowT = 6;
       this.sfx?.('card');
+      for (const x of [70, 225, 380]) this.effects.push({ kind: 'wave', x, y: GROUND, t: 0 });
     }
     return true;
   }
@@ -741,6 +746,7 @@ export class Game {
       this.lightning(e);
     }
     e.lastImpact = impact;
+    if (impact > 450 && this.effects.length < 60) this.effects.push({ kind: 'dust', x: e.rag!.center().x, y: Math.min(GROUND, e.rag!.center().y + 20), t: 0 });
     const heavyMul = e.kind === 'heavy' ? (this.sk('t3') ? 0.5 : 0) : 1;
     let dmg = Math.max(0, impact - 480) * 0.28 * this.fallMul() * heavyMul;
     if (this.sk('t4') && !e.quaked && impact > 800) {
@@ -803,6 +809,7 @@ export class Game {
     }
     this.popBalloon(e);
     if (e.kind === 'bomber') this.bomb(e.rag.center(), e);
+    else if (this.effects.length < 60) this.effects.push({ kind: 'debris', x: e.rag.center().x, y: e.rag.center().y, t: 0 });
     this.kills++;
     this.stallT = 0;
     if (byThrow) this.bumpCombo();

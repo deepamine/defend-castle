@@ -522,7 +522,7 @@ function openList(kind: 'missions' | 'ach') {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price">${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price"><span class="rw">${icon(kind === 'missions' ? (r.reward >= 100 ? 'reward-sack' : 'reward-nuts') : 'reward-medal')}</span>${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
