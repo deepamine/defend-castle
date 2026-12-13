@@ -13,10 +13,25 @@ export interface SaveData {
   gold: number;
   ups: Record<string, number>; // 상점 단계
   skills: string[]; // 기술 트리
+  hearts: { n: number; t: number }; // t: 마지막으로 하트가 찬 시각
+  boosters: Record<string, number>; // 시작 전 부스터 보유 수
+  powers: Record<string, number>; // 판 안 파워업 추가 사용 수
+  login: { last: string; day: number }; // day: 지금까지 받은 출석 보상 수
+  missions: { day: string; ids: string[]; prog: Record<string, number>; claimed: string[] };
+  stats: Record<string, number>; // 누적 기록 (업적)
+  ach: string[]; // 보상 받은 업적
+  daily: { day: string; best: number; plays: number; total: number };
 }
 
 function fresh(): SaveData {
-  return { v: 1, stars: {}, best: {}, gold: 0, ups: {}, skills: [] };
+  return {
+    v: 1, stars: {}, best: {}, gold: 0, ups: {}, skills: [],
+    hearts: { n: 5, t: Date.now() }, boosters: {}, powers: {},
+    login: { last: '', day: 0 },
+    missions: { day: '', ids: [], prog: {}, claimed: [] },
+    stats: {}, ach: [],
+    daily: { day: '', best: 0, plays: 0, total: 0 },
+  };
 }
 
 let S: SaveData;
