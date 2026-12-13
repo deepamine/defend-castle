@@ -179,6 +179,12 @@ html, body {
 .pack b { font-size: 18px; }
 .pack small { font-size: 13px; }
 .sheet .btn { align-self: center; }
+.load-bar { height: 14px; margin: 4px 8px 8px; border-radius: 7px; background: rgba(59,36,20,.18); overflow: hidden; }
+.load-bar i { display: block; height: 100%; width: 0; background: var(--rust, #b4521f); transition: width .15s linear; }
+.mixer { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px; }
+.mixer label { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--paper-ink, #1e1e24); }
+.mixer span { width: 56px; flex: none; }
+.mixer input { flex: 1; min-width: 0; height: 28px; accent-color: var(--rust, #b4521f); touch-action: pan-x; }
 
 /* 엄지 크기: 360x640 화면에서는 0.8배로 줄어드니 누르는 것은 논리 56px 이상(실제 약 45px) */
 .btn { min-height: 60px; }

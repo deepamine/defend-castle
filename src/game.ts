@@ -125,7 +125,8 @@ export const TOWER_X: Record<Tower, number> = { L: 183, R: 280, M: 262 };
 export const TOWER_Y: Record<Tower, number> = { L: HOUSE.deck, R: HOUSE.deck, M: HOUSE.room.t };
 const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80, crab: 4, shield: 6, bomber: 4, hook: 5, smoke: 5 };
 
-export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
+// robot: 기체가 나타날 때(tag: 종류), shot: 옥상 일꾼이 쏠 때(tag: 일꾼 종류)
+export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap' | 'robot' | 'shot';
 // 첫 스테이지 안내와 손맛(진동)에 넘기는 놀이 이벤트. high: 높이 던짐, land: 세게 떨어짐(v: 세기)
 export type PlayEv = 'high' | 'combo' | 'convert' | 'power' | 'land';
 export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
@@ -209,8 +210,8 @@ export class Game {
   private nextId = 1;
   private pairHits = new Map<number, number>(); // 같은 두 적이 계속 맞부딪혀 콤보가 부풀지 않게
   onPhase?: (p: Phase) => void;
-  // 소리와 진동을 내는 쪽에 넘기는 이벤트. v는 세기나 콤보 수
-  sfx?: (name: Sfx, v?: number) => void;
+  // 소리와 진동을 내는 쪽에 넘기는 이벤트. v는 세기나 콤보 수, tag는 기체나 일꾼 종류
+  sfx?: (name: Sfx, v?: number, tag?: string) => void;
   onEvent?: (ev: PlayEv, v?: number) => void;
   private castleHitAcc = 0;
   private stallT = 0; // 마지막 처치 뒤 흐른 시간. 웨이브가 멈추지 않게 하는 안전장치
@@ -540,6 +541,8 @@ export class Game {
     // 수중 기체는 골목 한가운데 물가에서 올라온다
     const x = kind === 'crab' ? (dir > 0 ? 40 + this.rand() * (CASTLE_L - 110) : CASTLE_R + 70 + this.rand() * (W - CASTLE_R - 110)) : dir > 0 ? -12 * d.s : W + 12 * d.s;
     if (kind === 'crab') this.effects.push({ kind: 'splash', x, y: GROUND, t: 0 });
+    // 갈고리 기체는 벽을 탈 때 긁는 소리를 낸다. 나타날 때는 보통 기체 소리
+    this.sfx?.('robot', 0, kind === 'hook' ? 'basic' : kind);
     this.enemies.push({
       id: this.nextId++, kind, state: 'walk', x, dir,
       speed: d.speed * this.speedMul * (0.9 + this.rand() * 0.2),
@@ -593,6 +596,7 @@ export class Game {
         if ((e.x - tx) * e.dir >= 0) {
           e.x = tx;
           e.state = 'attack';
+          if (e.kind === 'hook') this.sfx?.('robot', 0, 'hook');
         }
       } else if (e.kind === 'bomber') {
         this.selfDestruct(e);
@@ -743,6 +747,7 @@ export class Game {
     e.impCd = 0.15;
     if (e.shieldUp) {
       e.shieldUp = false;
+      this.sfx?.('robot', 0, 'shieldBreak');
       const c = e.rag!.center();
       this.popup(c.x, c.y - 36, tr('play.shieldBreak'), '#ffd08a', 15, 0.9);
     }
@@ -752,7 +757,7 @@ export class Game {
       return;
     }
     if (e.balloon) this.popBalloon(e);
-    if (raw > 300) this.sfx?.('impact', raw);
+    if (raw > 300) this.sfx?.('impact', raw, e.kind);
     const impact = this.fallSpeed(e, raw);
     if (impact > 600) {
       this.shake = Math.min(10, this.shake + impact / 350);
@@ -856,6 +861,7 @@ export class Game {
   private bomb(c: { x: number; y: number }, src: Enemy) {
     if (src.bombed) return;
     src.bombed = true;
+    this.sfx?.('robot', 0, 'bomberPop');
     this.effects.push({ kind: 'boom', x: c.x, y: c.y, t: 0 });
     this.sfx?.('boom');
     this.shake = Math.min(12, this.shake + 8);
@@ -1096,6 +1102,7 @@ export class Game {
           return;
         }
         u.shotAt = this.time;
+        this.sfx?.('shot', 0, u.type);
         const cd = ALLY_STATS[u.type].cd * (u.type === 'archer' && this.sk('a1') ? 0.7 : 1);
         u.t = cd * (0.9 + this.rand() * 0.2); // 일일 도전이 시드대로 같게 Math.random 대신
       });
@@ -1149,7 +1156,6 @@ export class Game {
     if (type === 'wizard') {
       this.effects.push({ kind: 'bolt', pts: [fx, fy, c.x, c.y], t: 0 });
       this.effects.push({ kind: 'magic', x: c.x, y: c.y, t: 0 });
-      this.sfx?.('zap');
       const dmg = 30 * (this.sk('a4') ? 1.5 : 1) * this.spellMul();
       for (const e of this.enemies) {
         if (e.state === 'dead' || e.held) continue;

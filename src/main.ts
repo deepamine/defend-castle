@@ -15,12 +15,12 @@ import * as share from './share';
 import type { ShareInfo } from './share';
 import * as save from './save';
 import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
-import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack, isVibeOn, setVibe, buzz } from './audio';
+import { play, unlockAudio, isMuted, setMuted, setMusic, setMusicAct, PACKS, getPack, setPack, isVibeOn, setVibe, buzz, getVol, setVol, type VolKey } from './audio';
 import { initTutorial, startTutorial, tutorialEvent, tutorialPhase, resetTutorial } from './tutorial';
 import { showStory } from './story';
 import { t, fillStatic } from './content/texts';
 import { icon } from './icons';
-import { spriteUrl, SpriteName } from './sprites';
+import { spriteUrl, SpriteName, battleReady, battleProgress, onBattleReady } from './sprites';
 
 fillStatic();
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach((el) => (el.innerHTML = icon(el.dataset.ic!)));
@@ -108,12 +108,28 @@ function toast(msg: string) {
   toastT = window.setTimeout(() => (toastEl.className = ''), 1800);
 }
 
+// 판 그림이 아직 덜 왔으면 작은 막대를 보여 주고, 다 오면 그때 시작한다
+function whenArtReady(chapter: number, go: () => void) {
+  if (battleReady(chapter)) return go();
+  modal.innerHTML = `<div class="sheet loading"><p class="sheet-title">${t('loading.title')}</p><div class="load-bar"><i></i></div></div>`;
+  modal.className = 'open';
+  const bar = modal.querySelector<HTMLElement>('.load-bar i')!;
+  const tick = window.setInterval(() => (bar.style.width = `${Math.round(battleProgress() * 100)}%`), 100);
+  bar.style.width = `${Math.round(battleProgress() * 100)}%`;
+  onBattleReady(chapter, () => {
+    window.clearInterval(tick);
+    closeModal();
+    go();
+  });
+}
+
 // 하트가 있어야 시작한다 (앞쪽 스테이지는 공짜). 부스터는 고른 것만 쓴다
 function startStage(n: number, boosters: string[] = []) {
   if (!meta.heartFree(n) && meta.hearts() <= 0) {
     openHearts();
     return;
   }
+  if (!battleReady(STAGES[n - 1].chapter)) return whenArtReady(STAGES[n - 1].chapter, () => startStage(n, boosters));
   closeModal();
   const st = STAGES[n - 1];
   const o: StartOpts = {};
@@ -124,16 +140,21 @@ function startStage(n: number, boosters: string[] = []) {
     if (id === 'gold2') o.goldMul = 2;
   }
   setTheme(st.chapter);
+  setMusicAct(st.chapter);
   game.startStage(st, o);
   // 처음 하는 사람: 1스테이지에서 로미, 아이다, 핀이 하나씩 알려 준다
   if (n === 1 && startTutorial()) game.ease = 0.5;
 }
 function startDaily() {
+  // 일일 도전 막은 날짜 시드로 정해진다 (같은 시드면 같은 결과라 미리 한 번 만들어 본다)
+  const ch = makeDaily(meta.daySeed(), meta.seeded(meta.daySeed())).chapter;
+  if (!battleReady(ch)) return whenArtReady(ch, startDaily);
   closeModal();
   const seed = meta.daySeed();
   const rnd = meta.seeded(seed);
   const st = makeDaily(seed, rnd);
   setTheme(st.chapter);
+  setMusicAct(st.chapter);
   game.startStage(st, { rand: rnd });
 }
 const retry = () => (game.stage!.daily ? startDaily() : startStage(game.stage!.n));
@@ -748,6 +769,9 @@ function openSettings() {
   modal.innerHTML = `
     <div class="sheet">
       <p class="sheet-title">${t('settings.title')}</p>
+      <div class="mixer">${(['master', 'music', 'fx'] as VolKey[])
+        .map((k) => `<label><span>${t('settings.vol.' + k)}</span><input type="range" min="0" max="100" step="5" value="${Math.round(getVol(k) * 100)}" data-vol="${k}"></label>`)
+        .join('')}</div>
       <div class="packs">${packs}</div>
       <button class="pack" data-mute><b>${isMuted() ? t('settings.soundOff') : t('settings.soundOn')}</b><small>${t('settings.tapToToggle')}</small></button>
       <button class="pack" data-vibe><b>${isVibeOn() ? t('settings.vibeOn') : t('settings.vibeOff')}</b><small>${t('settings.tapToToggle')}</small></button>
@@ -760,6 +784,12 @@ function openSettings() {
       openSettings();
     }),
   );
+  modal.querySelectorAll<HTMLInputElement>('[data-vol]').forEach((inp) => {
+    const k = inp.dataset.vol as VolKey;
+    inp.addEventListener('input', () => setVol(k, Number(inp.value) / 100));
+    // 손을 떼면 바뀐 크기로 짧게 들려준다
+    inp.addEventListener('change', () => (k === 'fx' || k === 'master' ? play('hit', 3) : undefined));
+  });
   modal.querySelector('[data-mute]')!.addEventListener('click', () => {
     setMuted(!isMuted());
     syncMute();
@@ -793,7 +823,7 @@ game.onPhase = (p) => {
   showOverlay(p);
   tutorialPhase(p);
 };
-game.sfx = (n, v) => play(n, v);
+game.sfx = (n, v, tag) => play(n, v, tag);
 // 세게 떨어지면 짧게 떨린다 (설정에서 끌 수 있다). 안내 단계도 같은 이벤트로 넘어간다
 game.onEvent = (ev) => {
   if (ev === 'land') buzz(15);

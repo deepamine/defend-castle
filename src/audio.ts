@@ -2,18 +2,44 @@ import type { Sfx } from './game';
 import { t } from './content/texts';
 
 // 효과음과 배경 박자는 모두 Web Audio로 그때그때 만든다 (음원 파일 없음)
-// 소리 길: 소리들 → bus → 약한 배음 왜곡 → 저역 통과(높은 쇳소리 자르기) → master(음소거) → 압축기 → 스피커
+// 소리 길: 효과음 → bus → fxVol(효과음 크기) → 약한 배음 왜곡 → 저역 통과(높은 쇳소리 자르기) → master(전체 크기, 음소거) → 압축기 → 스피커
+//          배경 → musicGain(켜고 끄기) → musicVol(배경음 크기) → 저역 통과 → master (배경은 왜곡하지 않는다)
 // 808 저음은 따로 더 세게 찌그러뜨려(bassDrive) 휴대폰 스피커에서도 배음으로 들리게 한다
 let ac: AudioContext | null = null;
 let master: GainNode | null = null;
 let bus: GainNode | null = null;
 let bassIn: GainNode | null = null;
 let musicGain: GainNode | null = null;
+let musicVol: GainNode | null = null;
+let fxVol: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let muted = false;
 const lastPlay: Partial<Record<string, number>> = {};
 let lastVibe = 0;
 const MASTER_VOL = 0.55; // 차분하게 낮춘 전체 볼륨
+
+// ---- 믹서: 전체, 배경음, 효과음 크기 (0..1, 설정 창에서 바꾸고 저장한다) ----
+export type VolKey = 'master' | 'music' | 'fx';
+const vols: Record<VolKey, number> = { master: 0.8, music: 0.7, fx: 0.8 };
+try {
+  const v = JSON.parse(localStorage.getItem('vol') || '{}') as Partial<Record<VolKey, number>>;
+  for (const k of Object.keys(vols) as VolKey[]) if (typeof v[k] === 'number') vols[k] = Math.max(0, Math.min(1, v[k]!));
+} catch {
+  // 기본값
+}
+export const getVol = (k: VolKey) => vols[k];
+const masterLevel = () => (muted ? 0 : MASTER_VOL * vols.master);
+export function setVol(k: VolKey, v: number) {
+  vols[k] = Math.max(0, Math.min(1, v));
+  try {
+    localStorage.setItem('vol', JSON.stringify(vols));
+  } catch {
+    // 무시
+  }
+  if (!ac) return;
+  const node = k === 'master' ? master : k === 'music' ? musicVol : fxVol;
+  node?.gain.setTargetAtTime(k === 'master' ? masterLevel() : vols[k], ac.currentTime, 0.03);
+}
 
 // 진동은 소리와 따로 끌 수 있다 (설정 창)
 let vibeOff = false;
@@ -42,7 +68,7 @@ export function isMuted() {
 
 export function setMuted(m: boolean) {
   muted = m;
-  if (master && ac) master.gain.setTargetAtTime(m ? 0 : MASTER_VOL, ac.currentTime, 0.02);
+  if (master && ac) master.gain.setTargetAtTime(masterLevel(), ac.currentTime, 0.02);
   try {
     localStorage.setItem('muted', m ? '1' : '0');
   } catch {
@@ -71,7 +97,7 @@ export function unlockAudio() {
     comp.ratio.value = 4;
     comp.connect(ac.destination);
     master = ac.createGain();
-    master.gain.value = muted ? 0 : MASTER_VOL;
+    master.gain.value = masterLevel();
     master.connect(comp);
     // 높은 소리를 깎는다
     const lp = ac.createBiquadFilter();
@@ -84,9 +110,12 @@ export function unlockAudio() {
     sat.curve = satCurve(1.4);
     sat.oversample = '2x';
     sat.connect(lp);
+    fxVol = ac.createGain();
+    fxVol.gain.value = vols.fx;
+    fxVol.connect(sat);
     bus = ac.createGain();
     bus.gain.value = 0.9;
-    bus.connect(sat);
+    bus.connect(fxVol);
     // 808 전용: 세게 찌그러뜨린 뒤 너무 높은 배음은 다시 자른다
     const bassLp = ac.createBiquadFilter();
     bassLp.type = 'lowpass';
@@ -99,13 +128,22 @@ export function unlockAudio() {
     bassIn = ac.createGain();
     bassIn.gain.value = 0.8;
     bassIn.connect(bassSat);
+    musicVol = ac.createGain();
+    musicVol.gain.value = vols.music;
+    musicVol.connect(lp);
     musicGain = ac.createGain();
     musicGain.gain.value = 0;
-    musicGain.connect(bus);
+    musicGain.connect(musicVol);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     if (musicOn) startMusic();
+    // 화면을 떠나면 소리를 멈춘다 (휴대폰 배터리, 다른 앱 소리)
+    document.addEventListener('visibilitychange', () => {
+      if (!ac) return;
+      if (document.hidden) void ac.suspend();
+      else void ac.resume();
+    });
   }
   if (ac.state === 'suspended') void ac.resume();
 }
@@ -245,7 +283,7 @@ function arp(fs: number[], step: number, dur: number, vol: number) {
 
 // 차분하게: 같은 소리는 간격을 두고(연타 억제), 0.25초 안에는 소리를 세 개까지만 낸다.
 // 808 쿵은 큰 낙하(impact 세기 900 이상)와 보스(boom, wave 의 v=1)에만 쓴다
-const GAP: Partial<Record<string, number>> = { impact: 220, hit: 140, death: 260, castle: 700, zap: 320, boom: 400, throw: 160, grab: 120, card: 300, convert: 500, wave: 1200 };
+const GAP: Partial<Record<string, number>> = { impact: 220, hit: 140, death: 260, castle: 700, zap: 320, boom: 400, throw: 160, grab: 120, card: 300, convert: 500, wave: 1200, robot: 300, shot: 160 };
 const recent: number[] = [];
 const MAX_AT_ONCE = 3;
 
@@ -253,16 +291,22 @@ const MAX_AT_ONCE = 3;
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
 const D2 = 73.42;
 
-export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
+// tag: 기체 종류(robot, impact), 일꾼 무기(shot). 같은 종류끼리만 간격을 둔다
+export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0, tag = '') {
   if (!ac || muted) return;
   const now = performance.now();
-  if (now - (lastPlay[name] ?? 0) < (GAP[name] ?? 0)) return;
+  const key = tag ? `${name}:${tag}` : name;
+  if (now - (lastPlay[key] ?? 0) < (GAP[name] ?? 0)) return;
   // 결과 화면 소리는 늘 낸다. 판 안 소리는 겹치는 수를 줄인다
   const big = name === 'clear' || name === 'win' || name === 'over' || (name === 'boom' && v === 1) || (name === 'wave' && v === 1);
   while (recent.length && now - recent[0] > 250) recent.shift();
   if (!big && recent.length >= MAX_AT_ONCE) return;
+  // 일꾼이 쏘는 소리는 자주 나므로 한 자리를 늘 비워 둔다
+  if (name === 'shot' && recent.length >= MAX_AT_ONCE - 1) return;
   recent.push(now);
-  lastPlay[name] = now;
+  lastPlay[key] = now;
+  if (name === 'wave' && v === 1) bossOn = true;
+  if (name === 'boom' && v === 1) bossOn = false;
   const P = pack;
   switch (name) {
     case 'grab':
@@ -286,8 +330,16 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
         tone(95, 0.16, 'sine', 0.08 + 0.06 * k, { slide: 60 });
       }
       hiss(0.12 + 0.1 * k, 0.04 + 0.08 * k, 'lowpass', 380, 90);
+      // 장갑 기체는 한 번 더 둔하게 쿵
+      if (tag === 'heavy') tone(62, 0.24, 'sine', 0.1, { slide: 42, delay: 0.015 });
       break;
     }
+    case 'robot':
+      robotSound(tag);
+      break;
+    case 'shot':
+      shotSound(tag);
+      break;
     case 'hit': {
       // 콤보가 오를수록 음계를 한 칸씩 오른다 (작고 둥근 음)
       const f = D2 * Math.pow(2, SCALE[Math.min(v, SCALE.length - 1)] / 12);
@@ -361,16 +413,139 @@ function horn(vol: number, dur: number, at?: number, out?: AudioNode) {
   tone(98 * 1.5, dur * 0.9, 'sawtooth', vol * 0.4, { at, lp: 260, attack: dur * 0.4, detune: 7, out });
 }
 
-// ---- 배경: 바다와 바람, 멀리 배 소리 위에 느린 저음 ----
-// 바다: 낮게 거른 잡음이 7~9초마다 밀려왔다 빠진다. 바람: 가운데 소리만 남긴 잡음이 아주 작게 흔들린다.
-// 저음: 8초마다 D, A, B♭ 중 하나를 사인파로 천천히 깐다. 뱃고동은 25~45초마다 한 번
+
+// ---- 기체가 나타날 때 종류마다 다른 짧은 소리. 작고 낮게, 높은 쇳소리 없이 ----
+function robotSound(tag: string) {
+  if (!ac) return;
+  const t0 = ac.currentTime;
+  switch (tag) {
+    case 'basic': // 둔한 철컥
+      tone(170, 0.09, 'triangle', 0.045, { slide: 115, lp: 900 });
+      hiss(0.05, 0.022, 'lowpass', 520, 260);
+      break;
+    case 'balloon': // 드론 날개 윙
+      tone(132, 0.5, 'sawtooth', 0.016, { slide: 150, lp: 650, attack: 0.12, detune: 14 });
+      break;
+    case 'heavy': // 무거운 쿵
+      tone(72, 0.26, 'sine', 0.11, { slide: 46 });
+      hiss(0.14, 0.04, 'lowpass', 260, 90);
+      break;
+    case 'giant': // 크레인 삐걱 (808 은 wave v=1 쪽)
+      tone(96, 0.9, 'sawtooth', 0.026, { slide: 124, lp: 480, attack: 0.25, detune: 16 });
+      for (let i = 0; i < 3; i++) tone(240 - i * 20, 0.05, 'triangle', 0.02, { delay: 0.25 + i * 0.22, lp: 900 });
+      break;
+    case 'crab': // 물에서 나와 다다닥
+      hiss(0.25, 0.03, 'lowpass', 900, 300);
+      for (let i = 0; i < 5; i++) hiss(0.025, 0.022, 'bandpass', 1300 + Math.random() * 300, 1100, 3, { at: t0 + 0.1 + i * 0.05 + Math.random() * 0.015 });
+      break;
+    case 'shield': // 방패 챙
+      tone(392, 0.32, 'triangle', 0.028, { lp: 1500 });
+      tone(588, 0.26, 'sine', 0.012, { delay: 0.01 });
+      break;
+    case 'shieldBreak': // 방패를 놓칠 때 낮게 챙그랑
+      tone(330, 0.4, 'triangle', 0.04, { slide: 250, lp: 1400 });
+      hiss(0.12, 0.03, 'bandpass', 1500, 800, 2);
+      break;
+    case 'bomber': // 똑딱똑딱
+      for (let i = 0; i < 3; i++) tone(880, 0.03, 'sine', 0.018, { delay: i * 0.24 });
+      break;
+    case 'bomberPop': // 터지기 직전 퐁
+      tone(300, 0.08, 'sine', 0.06, { slide: 80 });
+      hiss(0.06, 0.03, 'bandpass', 900, 500, 1.5);
+      break;
+    case 'hook': // 갈고리 긁는 소리
+      hiss(0.35, 0.028, 'bandpass', 1100, 700, 4);
+      tone(210, 0.3, 'sawtooth', 0.01, { slide: 180, lp: 850 });
+      break;
+    case 'smoke': // 연기 치익
+      hiss(0.6, 0.022, 'bandpass', 2000, 1400, 0.7);
+      break;
+  }
+}
+
+// ---- 옥상 일꾼 무기 소리 ----
+function shotSound(tag: string) {
+  switch (tag) {
+    case 'archer': // 못총 틱
+      tone(600, 0.025, 'square', 0.012, { lp: 1400 });
+      hiss(0.02, 0.01, 'bandpass', 1900, 1900, 2);
+      break;
+    case 'crossbow': // 작살 텅
+      tone(150, 0.12, 'sine', 0.06, { slide: 90 });
+      hiss(0.08, 0.025, 'lowpass', 700, 300);
+      break;
+    case 'wizard': // 용접 지직
+      tone(220, 0.14, 'sawtooth', 0.016, { lp: 1300, detune: 25 });
+      hiss(0.1, 0.014, 'bandpass', 2400, 1800, 3);
+      break;
+    case 'pyro': // 토치 화르륵
+      hiss(0.35, 0.04, 'bandpass', 300, 900, 0.7);
+      break;
+    case 'frost': // 거품 쉬익
+      hiss(0.3, 0.022, 'bandpass', 1800, 1200, 0.5);
+      break;
+  }
+}
+
+// ---- 배경: 바닷가 소리(파도, 바람, 멀리 갈매기) 위에 느리고 따뜻한 반복 ----
+// 막마다 조와 악기가 다르다. 1막 골목 저녁: D장조 마림바, 2막 공원 언덕 오후: F장조 뜯는 소리(칼림바), 3막 남산 부두 노을: C장조 종소리(비브라폰)
+// 저음은 마디 첫 박에 낮은 사인파 한 번. 멜로디는 한 마디에 서너 음만 (바쁘지 않게). 보스가 나오면 박마다 낮은 맥박이 더해진다
+type Inst = 'marimba' | 'pluck' | 'bell';
+interface Act { bpm: number; root: number; prog: number[]; inst: Inst; gulls: number; horn: boolean }
+const ACTS: Act[] = [
+  { bpm: 70, root: 293.66, prog: [0, -3, 5, 7], inst: 'marimba', gulls: 0.5, horn: false },
+  { bpm: 76, root: 349.23, prog: [0, 5, -3, 7], inst: 'pluck', gulls: 0.7, horn: false },
+  { bpm: 64, root: 261.63, prog: [-3, 5, 0, 7], inst: 'bell', gulls: 1, horn: true },
+];
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+// 8마디 동안의 멜로디 자리 (8분음표 8칸 중 소리 나는 칸과 음계 칸). 8마디마다 되풀이
+const PHRASES: [number, number][][] = [
+  [[0, 2], [3, 4], [6, 3]],
+  [[0, 4], [4, 5], [5, 4]],
+  [[0, 0], [2, 2], [4, 3], [7, 2]],
+  [[0, 3], [6, 1]],
+  [[0, 2], [3, 4], [6, 5]],
+  [[0, 6], [2, 5], [4, 4]],
+  [[0, 4], [3, 3], [5, 2], [6, 1]],
+  [[0, 0], [5, 2]],
+];
 let musicOn = false;
 let timer = 0;
-let nextBass = 0;
+let act = 0;
+let bossOn = false;
+let nextStep = 0;
+let step = 0;
+let nextGull = 0;
 let nextHorn = 0;
-let bassStep = 0;
 let ambient: { stop: () => void } | null = null;
-const BASS_NOTES = [36.71, 55, 46.25, 36.71, 41.2, 55];
+
+export function setMusicAct(n: number) {
+  act = Math.max(0, Math.min(ACTS.length - 1, n));
+}
+
+const semi = (f: number, s: number) => f * Math.pow(2, s / 12);
+
+function inst(kind: Inst, f: number, at: number, vol: number) {
+  if (!musicGain) return;
+  const out = musicGain;
+  if (kind === 'marimba') {
+    tone(f, 0.7, 'sine', vol, { at, attack: 0.004, out });
+    tone(f * 4, 0.07, 'sine', vol * 0.18, { at, attack: 0.002, out }); // 나무 두드리는 첫 소리
+  } else if (kind === 'pluck') {
+    tone(f, 0.9, 'triangle', vol * 0.8, { at, attack: 0.004, lp: 1500, out });
+    tone(f * 2, 0.25, 'sine', vol * 0.15, { at, attack: 0.003, out });
+  } else {
+    tone(f, 1.8, 'sine', vol, { at, attack: 0.01, out });
+    tone(f * 2, 0.9, 'sine', vol * 0.2, { at, attack: 0.01, out });
+  }
+}
+
+function gull(at: number) {
+  if (!musicGain) return;
+  const n = 2 + Math.floor(Math.random() * 2), f = 1350 + Math.random() * 250;
+  for (let i = 0; i < n; i++) tone(f, 0.22, 'triangle', 0.009, { at: at + i * 0.3, slide: f * 0.72, lp: 2400, attack: 0.04, out: musicGain });
+}
+
 
 function loopNoise(filter: BiquadFilterType, f: number, q: number, vol: number, lfoHz: number, depth: number) {
   if (!ac || !musicGain || !noise) return null;
@@ -397,19 +572,47 @@ function loopNoise(filter: BiquadFilterType, f: number, q: number, vol: number, 
   };
 }
 
+// 120ms마다 0.4초 앞까지 음을 미리 잡아 둔다
 function schedule() {
   if (!ac || !musicGain) return;
   const t = ac.currentTime;
   if (muted || document.hidden) return;
-  if (t + 0.2 > nextBass) {
-    const f = BASS_NOTES[bassStep++ % BASS_NOTES.length];
-    tone(f, 7.5, 'sine', 0.16, { at: nextBass, attack: 1.8, out: musicGain });
-    tone(f * 2, 7, 'triangle', 0.025, { at: nextBass + 0.3, attack: 2.2, lp: 300, out: musicGain });
-    nextBass += 8;
+  if (nextStep < t) nextStep = t + 0.05; // 멈췄다 돌아오면 밀린 음을 몰아 치지 않는다
+  const A = ACTS[act];
+  const dt = 60 / A.bpm / 2;
+  while (nextStep < t + 0.4) {
+    const s = step % 8, bar = Math.floor(step / 8) % 8;
+    const chord = A.prog[Math.floor(bar / 2) % A.prog.length];
+    const at = nextStep;
+    if (s === 0) {
+      // 따뜻한 저음: 화음 뿌리음을 두 옥타브 아래로
+      const b = semi(A.root / 4, chord);
+      tone(b, dt * 7.5, 'sine', 0.15, { at, attack: 0.06, out: musicGain });
+      tone(b * 2, dt * 6, 'triangle', 0.02, { at: at + 0.02, attack: 0.3, lp: 320, out: musicGain });
+      // 아주 작은 화음 깔개 (3음, 5음)
+      tone(semi(A.root / 2, chord + 4), dt * 7, 'sine', 0.012, { at, attack: 0.8, out: musicGain });
+      tone(semi(A.root / 2, chord + 7), dt * 7, 'sine', 0.01, { at, attack: 0.9, out: musicGain });
+    }
+    if (s === 4) tone(semi(A.root / 4, chord + 7), dt * 3, 'sine', 0.06, { at, attack: 0.05, out: musicGain });
+    for (const [pos, deg] of PHRASES[bar]) {
+      if (pos !== s) continue;
+      const iv = PENTA[deg % PENTA.length];
+      inst(A.inst, semi(A.root, iv), at, 0.045);
+    }
+    // 보스: 박마다 낮은 맥박
+    if (bossOn && s % 2 === 0) {
+      tone(48, 0.28, 'sine', s === 0 ? 0.12 : 0.08, { at, slide: 40, attack: 0.01, out: musicGain });
+    }
+    step++;
+    nextStep += dt;
   }
-  if (t + 0.2 > nextHorn) {
-    horn(0.03, 3.2, nextHorn, musicGain);
-    nextHorn += 25 + Math.random() * 20;
+  if (t + 0.2 > nextGull) {
+    gull(nextGull);
+    nextGull += (9 + Math.random() * 14) / A.gulls;
+  }
+  if (A.horn && t + 0.2 > nextHorn) {
+    horn(0.022, 3.2, nextHorn, musicGain);
+    nextHorn += 30 + Math.random() * 20;
   }
 }
 
@@ -417,12 +620,15 @@ function startMusic() {
   if (!ac || !musicGain || timer) return;
   musicGain.gain.setTargetAtTime(0.6, ac.currentTime, 1.2);
   const stops = [
-    loopNoise('lowpass', 420, 0.6, 0.09, 1 / 8, 0.8), // 바다
-    loopNoise('bandpass', 750, 0.7, 0.025, 1 / 13, 0.7), // 바람
+    loopNoise('lowpass', 480, 0.6, 0.075, 1 / 8, 0.85), // 파도
+    loopNoise('bandpass', 1300, 0.6, 0.012, 1 / 9, 0.9), // 부서지는 물거품
+    loopNoise('bandpass', 750, 0.7, 0.018, 1 / 13, 0.7), // 바람
   ].filter(Boolean) as (() => void)[];
   ambient = { stop: () => stops.forEach((f) => f()) };
-  nextBass = ac.currentTime + 1;
-  nextHorn = ac.currentTime + 6;
+  step = 0;
+  nextStep = ac.currentTime + 0.6;
+  nextGull = ac.currentTime + 4;
+  nextHorn = ac.currentTime + 12;
   timer = window.setInterval(schedule, 120);
 }
 
@@ -434,6 +640,7 @@ export function setMusic(on: boolean) {
   else if (timer) {
     window.clearInterval(timer);
     timer = 0;
+    bossOn = false;
     musicGain.gain.setTargetAtTime(0, ac.currentTime, 0.4);
     const amb = ambient;
     ambient = null;

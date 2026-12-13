@@ -517,11 +517,16 @@
         "desc": "둥글고 부드러운 소리"
       },
       "epic": {
-        "name": "어두운 808",
+        "name": "깊은 808",
         "desc": "큰 낙하와 보스에만 깊은 808"
       }
     },
-    "title": "소리 스타일",
+    "vol": {
+      "master": "전체",
+      "music": "배경음",
+      "fx": "효과음"
+    },
+    "title": "소리",
     "soundOff": "[[mute]] 소리와 진동 꺼짐",
     "soundOn": "[[sound]] 소리와 진동 켜짐",
     "tapToToggle": "눌러서 바꾸기",
@@ -547,6 +552,9 @@
     "skip": "그만 보기 (보상 없음)",
     "rewardedTitle": "{place} 보상 광고",
     "interstitialTitle": "스테이지 사이 광고"
+  },
+  "loading": {
+    "title": "그림을 불러오는 중"
   },
   "common": {
     "close": "닫기",
