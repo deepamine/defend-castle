@@ -13,7 +13,7 @@ let noise: AudioBuffer | null = null;
 let muted = false;
 const lastPlay: Partial<Record<string, number>> = {};
 let lastVibe = 0;
-const MASTER_VOL = 0.85;
+const MASTER_VOL = 0.55; // 차분하게 낮춘 전체 볼륨
 
 try {
   muted = localStorage.getItem('muted') === '1';
@@ -213,9 +213,8 @@ export function setPack(p: Pack) {
   }
   // 바꿀 때 짧게 들려준다
   play('grab');
-  setTimeout(() => play('hit', 3), 120);
-  setTimeout(() => play('impact', 1300), 260);
-  setTimeout(() => play('card'), 480);
+  setTimeout(() => play('hit', 3), 160);
+  setTimeout(() => play('impact', 1300), 420);
 }
 
 // 음 하나를 스타일에 맞게 낸다 (전부 낮고 어둡게)
@@ -229,8 +228,11 @@ function arp(fs: number[], step: number, dur: number, vol: number) {
   fs.forEach((f, i) => note(f, dur, vol, i * step * (pack === 'chip' ? 0.8 : pack === 'epic' ? 1.4 : 1)));
 }
 
-// 같은 소리가 한 프레임에 몰려 터지지 않게 간격을 둔다
-const GAP: Partial<Record<string, number>> = { impact: 60, hit: 45, death: 50, castle: 160, zap: 80, boom: 80, throw: 40, grab: 40 };
+// 차분하게: 같은 소리는 간격을 두고(연타 억제), 0.25초 안에는 소리를 세 개까지만 낸다.
+// 808 쿵은 큰 낙하(impact 세기 900 이상)와 보스(boom, wave 의 v=1)에만 쓴다
+const GAP: Partial<Record<string, number>> = { impact: 220, hit: 140, death: 260, castle: 700, zap: 320, boom: 400, throw: 160, grab: 120, card: 300, convert: 500, wave: 1200 };
+const recent: number[] = [];
+const MAX_AT_ONCE = 3;
 
 // D 단조 음계 (콤보가 오를수록 한 칸씩 올라간다)
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
@@ -240,153 +242,176 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
   if (!ac || muted) return;
   const now = performance.now();
   if (now - (lastPlay[name] ?? 0) < (GAP[name] ?? 0)) return;
+  // 결과 화면 소리는 늘 낸다. 판 안 소리는 겹치는 수를 줄인다
+  const big = name === 'clear' || name === 'win' || name === 'over' || (name === 'boom' && v === 1) || (name === 'wave' && v === 1);
+  while (recent.length && now - recent[0] > 250) recent.shift();
+  if (!big && recent.length >= MAX_AT_ONCE) return;
+  recent.push(now);
   lastPlay[name] = now;
   const P = pack;
   switch (name) {
     case 'grab':
-      sub(98, 0.16, 0.35, { drop: 0.03 });
-      hiss(0.08, 0.08, 'lowpass', 700, 300);
-      vibe(12);
+      tone(110, 0.09, 'sine', 0.07, { slide: 90 });
+      hiss(0.06, 0.03, 'lowpass', 600, 300);
+      vibe(10);
       break;
     case 'throw': {
+      // 낮은 바람 소리만
       const k = Math.min(1, v / 2200);
-      // 낮은 바람 소리와 짧은 808
-      hiss(0.28 + 0.15 * k, 0.16 + 0.24 * k, 'bandpass', 180, 650, 0.9);
-      sub(65, 0.25 + 0.15 * k, 0.3 + 0.25 * k, { drop: 0.05 });
-      if (P === 'chip') tone(110, 0.12, 'square', 0.04, { slide: 220, lp: 900 });
+      hiss(0.3 + 0.15 * k, 0.05 + 0.08 * k, 'bandpass', 200, 600, 0.8);
       break;
     }
     case 'impact': {
-      // 떨어진 곳: 세기에 따라 길고 깊은 808
       const k = Math.max(0, Math.min(1, (v - 300) / 1300));
-      sub(46 - 6 * k, 0.4 + 0.6 * k, 0.45 + 0.45 * k, { drop: 0.07 });
-      hiss(0.15 + 0.15 * k, 0.12 + 0.25 * k, 'lowpass', 420, 90);
-      if (P === 'toon') tone(130, 0.12, 'triangle', 0.12 + 0.1 * k, { slide: 70, lp: 800 });
-      if (k > 0.45) vibe(Math.round(25 + 45 * k));
+      if (v >= 900) {
+        // 큰 낙하: 깊은 808
+        sub(46 - 6 * k, 0.5 + 0.5 * k, 0.32 + 0.3 * k, { drop: 0.07 });
+        if (k > 0.5) vibe(Math.round(20 + 35 * k));
+      } else {
+        tone(95, 0.16, 'sine', 0.08 + 0.06 * k, { slide: 60 });
+      }
+      hiss(0.12 + 0.1 * k, 0.04 + 0.08 * k, 'lowpass', 380, 90);
       break;
     }
     case 'hit': {
-      // 콤보가 오를수록 음계를 한 칸씩 오른다 (808 음 + 어두운 음색)
+      // 콤보가 오를수록 음계를 한 칸씩 오른다 (작고 둥근 음)
       const f = D2 * Math.pow(2, SCALE[Math.min(v, SCALE.length - 1)] / 12);
-      sub(f / 2, 0.38, 0.5, { drop: 0.05 });
-      if (P === 'chip') tone(f, 0.12, 'square', 0.05, { lp: 1200 });
-      else if (P === 'toon') tone(f, 0.16, 'triangle', 0.16, { lp: 1500 });
-      else tone(f, 0.28, 'sawtooth', 0.1, { lp: 1300, attack: 0.015, detune: 10 });
-      hiss(0.05, 0.06, 'bandpass', 1400, 900, 1.5);
-      if (v >= 3 && v % 3 === 0) vibe([18, 30, 18, 30, 36]);
-      else vibe(15);
+      if (P === 'chip') tone(f, 0.1, 'square', 0.025, { lp: 1000 });
+      else tone(f, 0.22, 'triangle', 0.07, { lp: 1200, attack: 0.01 });
+      tone(f / 2, 0.14, 'sine', 0.08);
+      vibe(12);
       break;
     }
     case 'death':
-      tone(120, 0.32, P === 'chip' ? 'square' : 'sawtooth', P === 'toon' ? 0.1 : 0.06, { slide: 48, lp: 700 });
-      sub(55, 0.3, 0.25, { drop: 0.04 });
+      tone(130, 0.28, 'triangle', 0.04, { slide: 60, lp: 600 });
       break;
     case 'castle':
-      // 성이 맞으면 무거운 쿵
-      sub(36.7, 0.8, 0.85, { drop: 0.09, from: 150 });
-      hiss(0.22, 0.2, 'lowpass', 320, 80);
-      vibe(50);
+      // 대문을 두드리는 둔한 소리
+      tone(70, 0.3, 'sine', 0.12, { slide: 50 });
+      hiss(0.15, 0.05, 'lowpass', 260, 80);
+      vibe(30);
       break;
     case 'boom':
-      sub(32.7, 1.4, 1, { drop: 0.12, from: 180 });
-      hiss(0.9, 0.45, 'lowpass', 900, 70);
-      if (P === 'epic') tone(55, 0.9, 'sawtooth', 0.12, { lp: 400, slide: 40, detune: 12 });
-      vibe([40, 20, 60]);
+      if (v === 1) {
+        // 보스가 쓰러질 때
+        sub(32.7, 1.6, 0.8, { drop: 0.12, from: 180 });
+        hiss(1, 0.25, 'lowpass', 700, 60);
+        vibe([40, 20, 60]);
+      } else {
+        hiss(0.6, 0.16, 'lowpass', 600, 70);
+        tone(60, 0.4, 'sine', 0.12, { slide: 40 });
+        vibe(25);
+      }
       break;
     case 'zap':
-      tone(420, 0.2, 'sawtooth', 0.05, { slide: 90, lp: 1600 });
-      sub(73, 0.22, 0.22, { drop: 0.03 });
-      hiss(0.1, 0.05, 'bandpass', 2000, 900, 2);
+      tone(330, 0.16, 'triangle', 0.025, { slide: 120, lp: 1200 });
+      hiss(0.08, 0.02, 'bandpass', 1800, 900, 2);
       break;
     case 'card':
-      arp([440, 523, 659], 0.07, 0.22, 0.12);
-      sub(55, 0.35, 0.25);
+      arp([440, 523, 659], 0.09, 0.3, 0.06);
       break;
     case 'wave':
-      // 웨이브 시작: 깊게 떨어지는 808 두 번과 낮은 금관
-      sub(36.7, 1.6, 0.95, { drop: 0.14, from: 220 });
-      sub(36.7, 1.2, 0.6, { delay: 0.55, drop: 0.1, from: 160 });
-      note(294, 0.5, 0.12, 0.05);
-      note(220, 0.8, 0.12, 0.5);
+      if (v === 1) {
+        // 보스 등장: 깊게 떨어지는 808 한 번과 낮은 금관
+        sub(36.7, 1.8, 0.7, { drop: 0.14, from: 200 });
+        note(220, 1.2, 0.07, 0.2);
+      } else {
+        // 웨이브 시작: 멀리서 우는 낮은 뱃고동 한 번
+        horn(0.06, 1.6);
+      }
       break;
     case 'clear':
-      // 웨이브를 깸: 낮은 단조 상행과 길게 남는 808
-      sub(43.65, 1.5, 0.85, { drop: 0.1, from: 200 });
-      arp([294, 349, 440, 587], 0.11, 0.3, 0.12);
+      arp([294, 349, 440, 587], 0.14, 0.4, 0.06);
       break;
     case 'win':
-      sub(36.7, 2.2, 0.95, { drop: 0.12, from: 220 });
-      sub(55, 1.6, 0.6, { delay: 0.6, drop: 0.08 });
-      arp([294, 349, 440, 587, 698], 0.14, 0.45, 0.12);
-      vibe([30, 60, 30, 60, 80]);
+      sub(36.7, 1.8, 0.45, { drop: 0.12, from: 180 });
+      arp([294, 349, 440, 587, 698], 0.16, 0.5, 0.06);
+      vibe([30, 60, 30]);
       break;
     case 'over':
-      arp([392, 349, 294, 220], 0.26, 0.5, 0.1);
-      sub(29.1, 2.4, 0.95, { delay: 0.8, drop: 0.2, from: 120 });
-      vibe([120, 80, 200]);
+      arp([392, 349, 294, 220], 0.3, 0.6, 0.05);
+      vibe([80, 60, 120]);
       break;
     case 'convert':
-      // 낮은 종소리 (아군 합류)
-      [262, 392, 523].forEach((f, i) =>
-        tone(f, 1.2 - i * 0.2, P === 'chip' ? 'square' : 'sine', (P === 'chip' ? 0.04 : 0.1) / (i + 1), { delay: i * 0.03, lp: 1800 }),
-      );
-      sub(65.4, 0.7, 0.35, { drop: 0.05 });
+      // 낮은 종소리 (일꾼 합류)
+      [262, 392].forEach((f, i) => tone(f, 1.1 - i * 0.2, P === 'chip' ? 'square' : 'sine', (P === 'chip' ? 0.02 : 0.05) / (i + 1), { delay: i * 0.05, lp: 1600 }));
       vibe([10, 40, 10]);
       break;
   }
 }
 
-// ---- 배경 박자: 느리고 어두운 808 ----
-// 70 BPM, 16칸 x 2마디. 저음 808, 드문 킥과 낮은 스네어, 아주 작은 하이햇, 낮은 드론
+// 멀리서 우는 뱃고동: 낮은 톱니파 둘을 겹쳐 아주 천천히 올렸다 내린다
+function horn(vol: number, dur: number, at?: number, out?: AudioNode) {
+  tone(98, dur, 'sawtooth', vol, { at, lp: 300, attack: dur * 0.35, detune: 7, out });
+  tone(98 * 1.5, dur * 0.9, 'sawtooth', vol * 0.4, { at, lp: 260, attack: dur * 0.4, detune: 7, out });
+}
+
+// ---- 배경: 바다와 바람, 멀리 배 소리 위에 느린 저음 ----
+// 바다: 낮게 거른 잡음이 7~9초마다 밀려왔다 빠진다. 바람: 가운데 소리만 남긴 잡음이 아주 작게 흔들린다.
+// 저음: 8초마다 D, A, B♭ 중 하나를 사인파로 천천히 깐다. 뱃고동은 25~45초마다 한 번
 let musicOn = false;
 let timer = 0;
-let step = 0;
-let nextT = 0;
-const BPM = 70;
-const STEP = 60 / BPM / 4;
-// 저음 808 음 (반음, D1 기준). null은 쉼
-const BASS: (number | null)[] = [
-  0, null, null, null, null, null, 3, null, null, null, 0, null, null, null, null, null,
-  -2, null, null, null, null, null, 1, null, null, null, -2, null, null, 5, null, null,
-];
-const SNARE = [8, 24];
-const HAT = [4, 12, 20, 28, 30];
-const D1 = 36.71;
+let nextBass = 0;
+let nextHorn = 0;
+let bassStep = 0;
+let ambient: { stop: () => void } | null = null;
+const BASS_NOTES = [36.71, 55, 46.25, 36.71, 41.2, 55];
+
+function loopNoise(filter: BiquadFilterType, f: number, q: number, vol: number, lfoHz: number, depth: number) {
+  if (!ac || !musicGain || !noise) return null;
+  const src = ac.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const bq = ac.createBiquadFilter();
+  bq.type = filter;
+  bq.frequency.value = f;
+  bq.Q.value = q;
+  const g = ac.createGain();
+  g.gain.value = vol;
+  const lfo = ac.createOscillator();
+  lfo.frequency.value = lfoHz;
+  const lg = ac.createGain();
+  lg.gain.value = vol * depth;
+  lfo.connect(lg).connect(g.gain);
+  src.connect(bq).connect(g).connect(musicGain);
+  src.start();
+  lfo.start();
+  return () => {
+    src.stop();
+    lfo.stop();
+  };
+}
 
 function schedule() {
   if (!ac || !musicGain) return;
-  while (nextT < ac.currentTime + 0.15) {
-    const s = step % 32, at = nextT;
-    if (!muted && !document.hidden) {
-      const b = BASS[s];
-      if (b !== null) {
-        // 다음 음까지 길게 울린다
-        let len = 1;
-        while (len < 16 && BASS[(s + len) % 32] === null) len++;
-        sub(D1 * Math.pow(2, b / 12), Math.min(len, 10) * STEP, 0.55, { at, drop: 0.06, out: bassIn! });
-      }
-      if (SNARE.includes(s)) {
-        hiss(0.28, 0.16, 'bandpass', 900, 500, 0.9, { at, out: musicGain });
-        tone(180, 0.12, 'triangle', 0.12, { at, slide: 120, out: musicGain });
-      }
-      if (HAT.includes(s)) hiss(0.04, 0.035, 'bandpass', 3200, 3000, 2, { at, out: musicGain });
-      if (s === 0) tone(D1 * 4, STEP * 30, 'sawtooth', 0.035, { at, lp: 380, attack: 1.2, detune: 14, out: musicGain });
-      if (s === 16) tone(D1 * 4 * Math.pow(2, 3 / 12), STEP * 14, 'sawtooth', 0.03, { at, lp: 340, attack: 1, detune: 14, out: musicGain });
-    }
-    nextT += STEP;
-    step++;
+  const t = ac.currentTime;
+  if (muted || document.hidden) return;
+  if (t + 0.2 > nextBass) {
+    const f = BASS_NOTES[bassStep++ % BASS_NOTES.length];
+    tone(f, 7.5, 'sine', 0.16, { at: nextBass, attack: 1.8, out: musicGain });
+    tone(f * 2, 7, 'triangle', 0.025, { at: nextBass + 0.3, attack: 2.2, lp: 300, out: musicGain });
+    nextBass += 8;
+  }
+  if (t + 0.2 > nextHorn) {
+    horn(0.03, 3.2, nextHorn, musicGain);
+    nextHorn += 25 + Math.random() * 20;
   }
 }
 
 function startMusic() {
   if (!ac || !musicGain || timer) return;
-  musicGain.gain.setTargetAtTime(0.7, ac.currentTime, 0.3);
-  step = 0;
-  nextT = ac.currentTime + 0.1;
-  timer = window.setInterval(schedule, 40);
+  musicGain.gain.setTargetAtTime(0.6, ac.currentTime, 1.2);
+  const stops = [
+    loopNoise('lowpass', 420, 0.6, 0.09, 1 / 8, 0.8), // 바다
+    loopNoise('bandpass', 750, 0.7, 0.025, 1 / 13, 0.7), // 바람
+  ].filter(Boolean) as (() => void)[];
+  ambient = { stop: () => stops.forEach((f) => f()) };
+  nextBass = ac.currentTime + 1;
+  nextHorn = ac.currentTime + 6;
+  timer = window.setInterval(schedule, 120);
 }
 
-// 판 안에서만 배경 박자를 켠다
+// 판 안에서만 배경을 켠다
 export function setMusic(on: boolean) {
   musicOn = on;
   if (!ac || !musicGain) return;
@@ -394,6 +419,9 @@ export function setMusic(on: boolean) {
   else if (timer) {
     window.clearInterval(timer);
     timer = 0;
-    musicGain.gain.setTargetAtTime(0, ac.currentTime, 0.15);
+    musicGain.gain.setTargetAtTime(0, ac.currentTime, 0.4);
+    const amb = ambient;
+    ambient = null;
+    setTimeout(() => amb?.stop(), 1500);
   }
 }
