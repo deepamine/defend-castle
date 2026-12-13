@@ -3,11 +3,16 @@ import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
 import { SHOP, TREE } from './shop';
 import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily } from './stages';
 import * as meta from './meta';
+import { onFonts, carve, BHS, GOLD } from './art';
+onFonts(() => {
+  const logo = document.querySelector<HTMLCanvasElement>('.logo-cv');
+  if (logo) drawLogo(logo);
+});
 import * as ads from './ads';
 import * as share from './share';
 import type { ShareInfo } from './share';
 import * as save from './save';
-import { draw, resizeRender, setTheme } from './render';
+import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
 import { play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
 
@@ -108,7 +113,7 @@ function startStage(n: number, boosters: string[] = []) {
     if (id === 'ally') o.allyStart = true;
     if (id === 'gold2') o.goldMul = 2;
   }
-  setTheme(st.chapter);
+  setTheme(st.chapter, st.n);
   game.startStage(st, o);
 }
 function startDaily() {
@@ -132,6 +137,11 @@ function showOverlay(p: Phase) {
     overlay.innerHTML = `
       <h1 class="title">${t('title.logo')}<small>${t('title.tag')}</small></h1>
       <p class="sub">${t('title.howTo')}</p>`;
+    // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
+    const logo = document.createElement('canvas');
+    logo.className = 'logo-cv';
+    drawLogo(logo);
+    overlay.prepend(logo);
     overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
     overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
   } else if (p === 'map') {
@@ -242,6 +252,12 @@ function renderWin() {
     <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? '✅' : '❌'} ${t}</li>`).join('')}</ul>
     ${nearMiss(st, goals)}
     <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
+  const heading = overlay.querySelector<HTMLElement>('.title')!;
+  const label = heading.textContent!;
+  const stone = carve(label, { font: `44px ${BHS}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
+  stone.c.setAttribute('aria-label', label);
+  stone.c.style.cssText = 'display:block;width:100%;max-width:400px;height:auto';
+  heading.replaceChildren(stone.c);
   // 별이 하나씩 날아와 박힌다
   for (let i = 0; i < stars; i++) window.setTimeout(() => play('card'), 350 + i * 350);
   if (chapterDone) {
@@ -390,6 +406,7 @@ function renderMap() {
       <button class="btn go" data-act="play">${t('map.play', { n: cur })}</button>
       <button class="mb" data-act="tree"><span>🌳</span>${t('map.tree')}</button>
     </div>`;
+  overlay.querySelectorAll<HTMLElement>('.chapter').forEach((el, i) => (el.style.backgroundImage = `url(${chapterArt(i)})`));
   overlay.querySelectorAll<HTMLButtonElement>('.node-st').forEach((b) => b.addEventListener('click', () => openStage(Number(b.dataset.n))));
   overlay.querySelector('[data-act=gear]')!.addEventListener('click', openSettings);
   const on = (act: string, f: () => void) => overlay.querySelector(`[data-act=${act}]`)!.addEventListener('click', f);

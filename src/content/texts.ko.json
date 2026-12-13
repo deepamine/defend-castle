@@ -8,7 +8,10 @@
     "howTo": "다가오는 적을 손가락으로 집어<br>높이 던지고 떨어뜨려 성을 지키세요.<br>던진 적으로 다른 적을 쓰러뜨리면 콤보!<br>성 안에 떨어뜨리면 아군이 됩니다.",
     "continue": "이어하기",
     "start": "시작하기",
-    "soundSettings": "⚙️ 소리 설정"
+    "soundSettings": "⚙️ 소리 설정",
+    "artThe": "THE",
+    "artMain": "LAZY KING",
+    "artSub": "성지키기"
   },
   "play": {
     "combo": "{n} 콤보!",

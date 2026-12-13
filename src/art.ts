@@ -1,4 +1,6 @@
 // 이끼 안개 폐허 화풍을 코드로 그리는 도구 모음 (docs/art/concepts.html의 낮 안개 시안).
+import { t } from './content/texts';
+
 // 모든 큰 그림은 시작할 때 오프스크린 캔버스에 한 번 그려 두고, 매 프레임에는 옮겨 그리기만 한다.
 
 export type C2 = CanvasRenderingContext2D;
@@ -906,9 +908,9 @@ export function drawLogo(cv: HTMLCanvasElement) {
   g.clearRect(0, 0, W, H);
   glow(g, 350, 160, 260, P.toxic, 0.16);
   seed(21);
-  const the = carve('THE', { font: `900 34px ${CIN}`, size: 34, S, track: 6, fill: ['#c5cfae', '#7e8d63', '#465238'], moss: 0.4 });
+  const the = carve(t('title.artThe'), { font: `900 34px ${CIN}`, size: 34, S, track: 6, fill: ['#c5cfae', '#7e8d63', '#465238'], moss: 0.4 });
   seed(22);
-  const lk = carve('LAZY KING', { font: `900 92px ${CIN}`, size: 92, S, jit: 0.07, jy: 7, track: 2, fill: ['#9aab7e', '#4c5c38', '#222b1a'], crack: 16, chip: 26, moss: 0.6, drips: 0.24 });
+  const lk = carve(t('title.artMain'), { font: `900 92px ${CIN}`, size: 92, S, jit: 0.07, jy: 7, track: 2, fill: ['#9aab7e', '#4c5c38', '#222b1a'], crack: 16, chip: 26, moss: 0.6, drips: 0.24 });
   place(g, lk, 354, 160, { glow: P.toxic, gb: 34, rot: -0.035, sb: 18, so: 10, px: S });
   place(g, the, 262, 62, { rot: -0.09, glow: P.toxic, gb: 12, px: S });
   fillJag(g, [[330, 30], [333, 10], [341, 22], [352, 4], [363, 22], [371, 10], [374, 30]], '#d4b55a', 0.6, 5);
@@ -920,6 +922,6 @@ export function drawLogo(cv: HTMLCanvasElement) {
   seed(23);
   tornBanner(g, 226, 250, 250, 74, '#5e2a1e', { n: 9 });
   seed(24);
-  const kr = carve('성지키기', { font: `54px ${BHS}`, size: 54, S, track: 10, fill: ['#fff0c4', '#f2a046', '#9a4a16'], hi: '#fff8e0', dk: '#1a0d06', bevel: 2.2, chip: 6 });
+  const kr = carve(t('title.artSub'), { font: `54px ${BHS}`, size: 54, S, track: 10, fill: ['#fff0c4', '#f2a046', '#9a4a16'], hi: '#fff8e0', dk: '#1a0d06', bevel: 2.2, chip: 6 });
   place(g, kr, 351, 283, { glow: P.orange, gb: 22, rot: 0.02, px: S });
 }
