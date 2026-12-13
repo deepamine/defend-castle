@@ -21,6 +21,7 @@ export interface StageDef {
   dmgMul?: number; // 기체가 집을 때리는 힘 배수
   daily?: boolean;
   mod?: string; // 선단 습격의 그날 바다 (DAILY_MODS 의 id)
+  level?: number; // 선단 습격 세기 (깬 가장 높은 스테이지)
 }
 
 export interface Chapter { name: string; need: number; boss: string }
@@ -130,19 +131,37 @@ export interface DailyMod {
 }
 export const DAILY_MODS: DailyMod[] = [
   { id: 'tide', mix: { basic: 0.35, crab: 0.35, balloon: 0.1, heavy: 0.1, shield: 0.1 }, speed: 0.92, interval: 0.9, count: 1.1 },
-  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1, count: 1 },
+  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1.2, count: 0.66 },
   { id: 'drone', mix: { basic: 0.25, balloon: 0.55, bomber: 0.1, smoke: 0.1 }, speed: 1.05, interval: 0.82, count: 1.2 },
   { id: 'shield', mix: { basic: 0.3, shield: 0.3, heavy: 0.25, hook: 0.15 }, speed: 0.9, interval: 1.1, count: 0.9 },
-  { id: 'blast', mix: { basic: 0.4, bomber: 0.3, balloon: 0.15, crab: 0.15 }, speed: 1.08, interval: 0.95, count: 1 },
+  { id: 'blast', mix: { basic: 0.4, bomber: 0.3, balloon: 0.15, crab: 0.15 }, speed: 1.08, interval: 0.95, count: 1.08 },
 ];
 const NEW_KINDS: Kind[] = ['crab', 'shield', 'bomber', 'hook', 'smoke'];
 // 2000-01-01 부터 센 날 수 (시드 YYYYMMDD 에서). 하루씩 다음 날씨로 넘어간다
 const dayNum = (seed: number) => Math.round(Date.UTC(Math.floor(seed / 10000), Math.floor(seed / 100) % 100 - 1, seed % 100) / 86_400_000) - 10_957;
 export const dailyMod = (seed: number) => DAILY_MODS[((dayNum(seed) % DAILY_MODS.length) + DAILY_MODS.length) % DAILY_MODS.length];
 
-export function makeDaily(seed: number, rnd: () => number): StageDef {
+// 선단 습격 세기: 그 사람이 깬 가장 높은 스테이지(level)에 맞춘다. 앞뒤 다섯 스테이지 압력을 고르게 편 값에
+// DAILY_K 를 곱한다. 보통 사람 봇(scripts/sim/daily.ts)으로 첫판 승률 55~65% 에 맞춘 값.
+// DAILY_K: 깬 스테이지 1, 5, 10, 15, 20, 25, 30 에서의 보정 (사이는 곧게 잇는다)
+const DAILY_K = [2.6, 1.5, 1.12, 0.92, 0.91, 0.79, 1.2];
+export const dailyLevel = (level: number) => Math.max(1, Math.min(STAGE_COUNT, Math.round(level) || 1));
+function dailyPressure(L: number) {
+  let s = 0, k = 0;
+  for (let n = L - 2; n <= L + 2; n++) if (n >= 1 && n <= STAGE_COUNT) { s += pressure(n); k++; }
+  const x = L <= 5 ? (L - 1) / 4 : 1 + (L - 5) / 5;
+  const i = Math.min(DAILY_K.length - 2, Math.floor(x));
+  const env = (globalThis as { __dailyK?: number[] }).__dailyK ?? DAILY_K;
+  return (s / k) * (env[i] + (env[i + 1] - env[i]) * (x - i));
+}
+export function makeDaily(seed: number, rnd: () => number, level = 15): StageDef {
   const mod = dailyMod(seed);
   const chapter = ((dayNum(seed) % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
+  const L = dailyLevel(level);
+  const d = (L - 1) / (STAGE_COUNT - 1);
+  const early = L < 4;
+  const p = dailyPressure(L);
+  const dense = (early ? 1 : 1.3 + 0.2 * d) * p ** EXP[0];
   const waves: WaveDef[] = [];
   for (let w = 0; w < 4; w++) {
     // 그날 바탕에 새 기체 두 종을 0.1씩 더 섞는다 (그날 주인공 기체와 겹쳐도 된다)
@@ -155,15 +174,38 @@ export function makeDaily(seed: number, rnd: () => number): StageDef {
     const sum = Object.values(mix).reduce((a, b) => a + (b ?? 0), 0);
     for (const k of Object.keys(mix) as Kind[]) mix[k] = mix[k]! / sum;
     waves.push({
-      count: Math.round((16 + 6 * w) * mod.count * 1.3),
-      interval: Math.max(0.4, 0.95 * (1 - 0.07 * w) * mod.interval),
+      count: Math.round((9 + 26 * d) * (1 + 0.2 * w) * dense * mod.count),
+      interval: Math.max(0.2, ((1.4 - 0.95 * d) * (1 - 0.06 * w) * (early ? 1 : 0.88) * mod.interval) / p ** EXP[0]),
       mix,
-      speedMul: (1.3 + 0.06 * w) * mod.speed,
+      speedMul: (1 + 0.8 * d + 0.05 * w) * mod.speed,
       boss: w === 3,
     });
   }
+  const bossCh = Math.floor((L - 1) / PER_CHAPTER);
   return {
-    n: 0, chapter, boss: true, daily: true, mod: mod.id, waves,
-    name: t('daily.stageName', { mod: t(`daily.mods.${mod.id}.name`) }), hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80, killGold: 0.6,
+    n: 0, chapter, boss: true, daily: true, mod: mod.id, waves, level: L,
+    name: t('daily.stageName', { mod: t(`daily.mods.${mod.id}.name`) }), hpGoal: 0.5, comboGoal: 8,
+    bossHp: Math.round((900 + 600 * bossCh) * p ** EXP[1]),
+    clearGold: 40 + 3 * L,
+    killGold: KILL_GOLD / (1 + 0.08 * (L - 1)) / p ** EXP[0],
+    hpMul: (1 + 0.8 * d) * p ** EXP[1],
+    dmgMul: p ** EXP[2],
   };
 }
+
+// 선단 습격 점수 사다리: 그날 처음 넘을 때마다 부품을 준다. 점수 기준은 세기(level)에 맞춰 늘어난다.
+export const DAILY_TIERS = [
+  { id: 'bronze', mul: 0.6, gold: 20 },
+  { id: 'silver', mul: 0.95, gold: 40 },
+  { id: 'gold', mul: 1.12, gold: 70 },
+] as const;
+// 점수 기준: 보통 사람 봇의 첫판 점수 중앙값 (깬 스테이지 1, 5, 10, 15, 20, 25, 30, 사이는 곧게 잇는다. scripts/sim/daily.ts).
+// 첫판 기준으로 갈매기는 열에 아홉, 등대는 열에 여섯, 흑조 깃털은 셋에 하나쯤 넘는다
+const DAILY_MED = [12000, 28000, 43000, 47500, 64500, 71500, 83500];
+export const dailyTierScores = (level: number) => {
+  const L = dailyLevel(level);
+  const x = L <= 5 ? (L - 1) / 4 : 1 + (L - 5) / 5;
+  const i = Math.min(DAILY_MED.length - 2, Math.floor(x));
+  const base = DAILY_MED[i] + (DAILY_MED[i + 1] - DAILY_MED[i]) * (x - i);
+  return DAILY_TIERS.map((tr) => Math.round((base * tr.mul) / 500) * 500);
+};

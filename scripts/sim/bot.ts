@@ -28,7 +28,7 @@ function mulberry(seed: number) {
 export interface StageResult {
   n: number; win: boolean; hp: number; hpPct: number; stars: number; time: number; gold: number;
   wave: number; error?: string; stuck?: string; stallFix: number; anomalies: string[]; kills: number; converts: number; maxCombo: number;
-  allies: number;
+  allies: number; score: number;
 }
 
 // react: 다음 집기까지 쉬는 시간(초), miss: 헛손질 확률, yard: 빈 자리가 있을 때 마당에 떨어뜨릴 확률,
@@ -237,7 +237,7 @@ export function playStage(n: number, rnd: () => number, skill = NORMAL, def?: St
   const stars = win ? g.starGoals().filter(Boolean).length : 0;
   return {
     n, win, hp: Math.max(0, g.castleHp), hpPct: Math.max(0, g.castleHp) / g.maxHp(), stars, time: g.time, gold: g.gold, wave: g.wave,
-    error, stuck, stallFix, anomalies: [...anomalies], kills: g.kills, converts: g.converts, maxCombo: g.maxCombo, allies: g.allyCount,
+    error, stuck, stallFix, anomalies: [...anomalies], kills: g.kills, converts: g.converts, maxCombo: g.maxCombo, allies: g.allyCount, score: g.score,
   };
 }
 
@@ -288,7 +288,7 @@ export function resetSave() {
 }
 
 // 한 사람이 1~30을 차례로 깬다. 지면 다시 하고(최대 6번), 사이사이 상점에서 산다.
-export function campaign(seed: number, mode: 'normal' | 'none' | 'max', from = 1, to = 30, skill = NORMAL) {
+export function campaign(seed: number, mode: 'normal' | 'none' | 'max', from = 1, to = 30, skill = NORMAL, onStage?: (n: number) => void) {
   const rnd = mulberry(seed);
   resetSave();
   if (mode === 'max') maxOut();
@@ -304,6 +304,7 @@ export function campaign(seed: number, mode: 'normal' | 'none' | 'max', from = 1
       out.push({ ...r, attempt, goldBank: d.gold, shop });
       if (r.win) break;
     }
+    onStage?.(n);
   }
   return out;
 }

@@ -20,7 +20,7 @@ const stub = {
 };
 await build({
   entryPoints: [join(here, ENTRY)], bundle: true, platform: 'node', format: 'esm', outfile: bundle, plugins: [stub],
-  banner: { js: 'globalThis.localStorage={getItem(){return null},setItem(){}};globalThis.location={search:""};if(process.env.PRESSURE)globalThis.__stagePressure=JSON.parse(process.env.PRESSURE);' },
+  banner: { js: 'globalThis.localStorage={getItem(){return null},setItem(){}};globalThis.location={search:""};if(process.env.PRESSURE)globalThis.__stagePressure=JSON.parse(process.env.PRESSURE);if(process.env.DAILYK)globalThis.__dailyK=JSON.parse(process.env.DAILYK);' },
   logLevel: 'error',
 });
 if (ENTRY !== 'entry.ts') {

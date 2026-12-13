@@ -3,6 +3,7 @@
 
 import { data, save, totalStars } from './save';
 import { t } from './content/texts';
+import { DAILY_TIERS, dailyTierScores } from './stages';
 
 const MIN = 60_000;
 export const dayKey = (t = Date.now()) => {
@@ -178,7 +179,7 @@ export function claimMission(id: string) {
 
 // ---- 업적 ----
 // 배지 그림 (art/bluebird-paint/bright/ui/badges.png): 1 장갑, 2 흑조 깃털, 3 도시락, 4 파란 대문, 5 돌계단, 6 공구와 부품,
-// 7 숨 참는 핀, 8 아이다의 파란 귀, 9 등대, 10 지원선 둥근 창, 11 별, 12 남산. 같은 그림은 같은 기록의 단계에만 다시 쓴다
+// 7 숨 참는 핀(콤보를 숨 한 번에 잇기), 8 아이다의 파란 귀, 9 등대, 10 지원선 둥근 창(지금은 안 씀), 11 별, 12 남산. 같은 그림은 같은 기록의 단계에만 다시 쓴다
 export interface Ach { id: string; icon: string; name: string; desc: string; stat: string; goal: number; reward: number }
 export const ACHIEVEMENTS: Ach[] = [
   { id: 'win1', icon: 'badge-4', name: t('achievements.list.win1.name'), desc: t('achievements.list.win1.desc'), stat: 'wins', goal: 1, reward: 30 },
@@ -188,7 +189,7 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: 'stars90', icon: 'badge-11', name: t('achievements.list.stars90.name'), desc: t('achievements.list.stars90.desc'), stat: 'stars', goal: 90, reward: 600 },
   { id: 'boss1', icon: 'badge-2', name: t('achievements.list.boss1.name'), desc: t('achievements.list.boss1.desc'), stat: 'bosses', goal: 1, reward: 100 },
   { id: 'boss3', icon: 'badge-12', name: t('achievements.list.boss3.name'), desc: t('achievements.list.boss3.desc'), stat: 'bosses', goal: 3, reward: 300 },
-  { id: 'combo15', icon: 'badge-10', name: t('achievements.list.combo15.name'), desc: t('achievements.list.combo15.desc'), stat: 'combo', goal: 15, reward: 150 },
+  { id: 'combo15', icon: 'badge-7', name: t('achievements.list.combo15.name'), desc: t('achievements.list.combo15.desc'), stat: 'combo', goal: 15, reward: 150 },
   { id: 'kill500', icon: 'badge-6', name: t('achievements.list.kill500.name'), desc: t('achievements.list.kill500.desc'), stat: 'kills', goal: 500, reward: 100 },
   { id: 'kill3000', icon: 'badge-6', name: t('achievements.list.kill3000.name'), desc: t('achievements.list.kill3000.desc'), stat: 'kills', goal: 3000, reward: 300 },
   { id: 'ally50', icon: 'badge-8', name: t('achievements.list.ally50.name'), desc: t('achievements.list.ally50.desc'), stat: 'allies', goal: 50, reward: 120 },
@@ -234,14 +235,22 @@ export const claimableCount = () =>
   missions().filter((m) => m.done && !m.claimed).length + achievements().filter((a) => a.done && !a.claimed).length;
 
 // ---- 일일 도전 기록 ----
-export function dailyRecord(score: number) {
+// tier: 오늘 넘은 점수 사다리 칸 수. 칸을 처음 넘을 때마다 부품을 준다 (같은 날 다시 넘어도 또 주지 않는다)
+export function dailyRecord(score: number, level: number) {
   const D = data().daily, d = dayKey();
-  if (D.day !== d) Object.assign(D, { day: d, best: 0, plays: 0 });
+  if (D.day !== d) Object.assign(D, { day: d, best: 0, plays: 0, tier: 0 });
   D.plays++;
   D.total++;
   const isBest = score > D.best;
   if (isBest) D.best = score;
+  const lines = dailyTierScores(level);
+  const reached = lines.filter((v) => score >= v).length;
+  let gold = 0;
+  const from = D.tier ?? 0;
+  for (let k = from; k < reached; k++) gold += DAILY_TIERS[k].gold;
+  if (reached > from) D.tier = reached;
+  data().gold += gold;
   save();
-  return { best: D.best, isBest };
+  return { best: D.best, isBest, tier: reached, newTiers: Math.max(0, reached - from), gold, lines };
 }
-export const dailyToday = () => (data().daily.day === dayKey() ? data().daily : { best: 0, plays: 0 });
+export const dailyToday = () => (data().daily.day === dayKey() ? data().daily : { best: 0, plays: 0, tier: 0 });

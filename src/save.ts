@@ -22,7 +22,7 @@ export interface SaveData {
   missions: { day: string; ids: string[]; prog: Record<string, number>; claimed: string[] };
   stats: Record<string, number>; // 누적 기록 (업적)
   ach: string[]; // 보상 받은 업적
-  daily: { day: string; best: number; plays: number; total: number };
+  daily: { day: string; best: number; plays: number; total: number; tier?: number }; // tier: 오늘 넘은 점수 사다리 칸 수
   ads?: { day: string; used: Record<string, number>; finished: number; lastInter: number }; // ads.ts
   shareDay?: string; // 공유 보상을 받은 날
 }
@@ -60,6 +60,8 @@ export function totalStars() {
   return Object.values(S.stars).reduce((a, b) => a + b, 0);
 }
 export const cleared = (n: number) => (S.stars[n] ?? 0) > 0;
+// 깬 가장 높은 스테이지 (없으면 0). 선단 습격 세기에 쓴다
+export const topCleared = () => STAGES.reduce((m, s) => (cleared(s.n) ? s.n : m), 0);
 
 // 앞 스테이지를 깼고, 장의 첫 스테이지라면 그 장에 필요한 별을 모았을 때 열린다
 export function lockReason(n: number): string | null {

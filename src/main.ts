@@ -3,7 +3,7 @@ import './style.css';
 import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
 import { SHOP, TREE, ShopItem } from './shop';
 import { ALLIES } from './allies';
-import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily, dailyMod } from './stages';
+import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily, dailyMod, dailyLevel, dailyTierScores, DAILY_TIERS } from './stages';
 import * as meta from './meta';
 import { onFonts, carve, KR, GOLD } from './art';
 onFonts(() => {
@@ -147,12 +147,12 @@ function startStage(n: number, boosters: string[] = []) {
 }
 function startDaily() {
   // 일일 도전 막은 날짜 시드로 정해진다 (같은 시드면 같은 결과라 미리 한 번 만들어 본다)
-  const ch = makeDaily(meta.daySeed(), meta.seeded(meta.daySeed())).chapter;
+  const ch = makeDaily(meta.daySeed(), meta.seeded(meta.daySeed()), save.topCleared()).chapter;
   if (!battleReady(ch)) return whenArtReady(ch, startDaily);
   closeModal();
   const seed = meta.daySeed();
   const rnd = meta.seeded(seed);
-  const st = makeDaily(seed, rnd);
+  const st = makeDaily(seed, rnd, save.topCleared());
   setTheme(st.chapter);
   setMusicAct(st.chapter);
   game.startStage(st, { rand: rnd });
@@ -235,12 +235,15 @@ const shareBtn = (info: () => ShareInfo) =>
 
 function renderDailyEnd(win: boolean) {
   save.addGold(game.gold);
-  const { best, isBest } = meta.dailyRecord(game.score);
+  const rec = meta.dailyRecord(game.score, game.stage!.level ?? save.topCleared());
+  const { best, isBest } = rec;
   const msg = bumpStats(win, 0);
   overlay.className = 'dim result-screen';
   overlay.innerHTML = `
     <p class="title" style="font-size:40px">${win ? t('daily.win') : t('daily.end')}</p>
-    <p class="result">${t('daily.result', { score: game.score, bestMark: isBest ? t('daily.bestMark') : '', best, combo: game.maxCombo, gold: game.gold })}</p>${msg}`;
+    <p class="result">${t('daily.result', { score: game.score, bestMark: isBest ? t('daily.bestMark') : '', best, combo: game.maxCombo, gold: game.gold })}</p>
+    ${dailyLadder(rec.lines, Math.max(rec.tier, meta.dailyToday().tier ?? 0), game.score)}
+    ${rec.gold ? `<p class="sub">${t('daily.tierGot', { g: rec.gold })}</p>` : ''}${msg}`;
   overlay.append(button(t('daily.again'), startDaily, 'go'));
   overlay.append(row(
     shareBtn(() => ({ title: t('daily.shareTitle', { month: meta.dayKey().slice(5, 7), day: meta.dayKey().slice(8) }), sub: win ? t('daily.shareWin') : t('daily.shareWave', { wave: game.wave }), stars: null, score: game.score, combo: game.maxCombo, chapter: game.stage!.chapter })),
@@ -435,9 +438,9 @@ function renderMap() {
   overlay.innerHTML = `
     <div class="map-top">
       <div class="map-row">
-        <span class="chip">${icon('star')} ${save.totalStars()}/${STAGE_COUNT * 3}</span>
-        <span class="chip gold">${icon('parts')} ${d.gold}</span>
-        <button class="chip heart" data-act="hearts">${icon('box')} ${meta.hearts()}<small id="heartT"></small></button>
+        <span class="chip">${icon('star')}<b class="val">${save.totalStars()}/${STAGE_COUNT * 3}</b></span>
+        <span class="chip gold">${icon('parts')}<b class="val">${d.gold}</b></span>
+        <button class="chip heart" data-act="hearts">${icon('box')}<b class="val">${meta.hearts()}<small id="heartT"></small></b></button>
         <button class="icon-btn" data-act="gear" aria-label="${t('common.settings')}">${icon('wrench')}</button>
       </div>
       <div class="map-row quick">
@@ -485,7 +488,7 @@ function tickHearts() {
   const el = document.getElementById('heartT');
   if (!el) return;
   const ms = meta.nextHeartMs();
-  el.textContent = ms ? ` ${meta.mmss(ms)}` : ` ${t('map.heartsFull')}`;
+  el.textContent = ms ? meta.mmss(ms) : t('map.heartsFull');
 }
 setInterval(tickHearts, 1000);
 
@@ -549,7 +552,7 @@ function openList(kind: 'missions' | 'ach') {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${'desc' in r ? `${r.desc}, ` : ''}${r.prog}/${r.goal}</small></span><span class="price"><span class="rw">${icon(kind === 'missions' ? (r.reward >= 100 ? 'reward-sack' : 'reward-nuts') : 'reward-medal')}</span>${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b>${'desc' in r ? `<small class="desc">${r.desc}</small>` : ''}<span class="prog"><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><em>${r.prog}/${r.goal}</em></span></span><span class="price"><span class="rw">${icon(kind === 'missions' ? (r.reward >= 100 ? 'reward-sack' : 'reward-nuts') : 'reward-medal')}</span>${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
@@ -563,12 +566,19 @@ function openList(kind: 'missions' | 'ach') {
   el.append(button(t('common.close'), closeModal, 'small'));
 }
 
+// 선단 습격 점수 사다리: 세 칸(갈매기, 등대, 흑조 깃털). 넘은 칸은 채우고, 칸마다 점수와 보상
+function dailyLadder(lines: number[], tier: number, score?: number) {
+  return `<div class="ladder">${DAILY_TIERS.map((tr, k) => `<span class="rung ${k < tier ? 'on' : ''} ${score !== undefined && score >= lines[k] ? 'now' : ''}"><b>${t(`daily.tiers.${tr.id}`)}</b><small>${t('daily.tierLine', { s: lines[k] })}</small><em>${k < tier ? t('daily.tierDone') : t('common.price', { g: tr.gold })}</em></span>`).join('')}</div>`;
+}
 function openDaily() {
   const D = meta.dailyToday();
   const mod = dailyMod(meta.daySeed());
+  const level = dailyLevel(save.topCleared());
   const el = sheet(`
     <p class="sheet-title">${t('daily.title')}</p>
     <p class="meta">${t('daily.desc', { mod: t(`daily.mods.${mod.id}.name`), modDesc: t(`daily.mods.${mod.id}.desc`) })}</p>
+    <p class="meta">${t('daily.level', { n: level })}</p>
+    ${dailyLadder(dailyTierScores(level), D.tier ?? 0)}
     <p class="meta"><b>${t('daily.record', { best: D.best, plays: D.plays })}</b></p>`);
   el.append(button(t('daily.go'), startDaily, 'go'));
   el.append(button(t('common.close'), closeModal, 'small'));

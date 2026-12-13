@@ -105,7 +105,8 @@ export interface Enemy {
   bombed: boolean;
 }
 
-export interface Popup { x: number; y: number; text: string; color: string; size: number; t: number; life: number }
+// who, val: 피해 숫자일 때 맞은 기체 번호와 합친 값 (같은 기체를 빨리 연달아 때리면 한 숫자로 합친다)
+export interface Popup { x: number; y: number; text: string; color: string; size: number; t: number; life: number; who?: number; val?: number }
 export type Effect =
   | { kind: 'boom'; x: number; y: number; t: number }
   | { kind: 'bolt'; pts: number[]; t: number }
@@ -811,10 +812,7 @@ export class Game {
     }
     e.hp -= d;
     e.hurtT = 0.2;
-    if (d >= 5) {
-      const c = this.center(e);
-      this.popup(c.x, c.y - 30 * e.s, String(Math.round(d)), '#ffffff', 20, 0.8);
-    }
+    if (d >= 5) this.damageNumber(e, d);
     if (e.hp <= 0) this.kill(e, byThrow);
   }
 
@@ -970,9 +968,52 @@ export class Game {
     }
   }
 
-  private popup(x: number, y: number, text: string, color: string, size: number, life: number) {
+  private popup(x: number, y: number, text: string, color: string, size: number, life: number, who?: number, val?: number) {
     if (this.popups.length > 40) this.popups.shift();
-    this.popups.push({ x: Math.max(30, Math.min(W - 30, x)), y, text, color, size, t: 0, life });
+    // 글자 폭 어림 (굵은 글꼴이라 한글은 size, 숫자는 size*0.85). 화면 끝에서 잘리지 않게 폭의 반만큼 안쪽으로
+    const wOf = (q: { text: string; size: number }) => [...q.text].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 1 : 0.85), 0) * q.size + 6;
+    const w = wOf({ text, size });
+    const clampX = (v: number) => Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, v));
+    x = clampX(x);
+    // 이미 떠 있는 글자와 겹치면 한 줄씩 위로 쌓고, 네 줄이 차면 옆 칸으로 옮겨 다시 쌓는다 (기체가 한쪽에 몰려도 숫자가 뭉개지지 않게)
+    const hits = (x: number, y: number) => this.popups.some((q) => Math.abs(q.x - x) < (wOf(q) + w) / 2 + 8 && Math.abs(q.y - q.t * 40 - y) < (q.size + size) * 0.5);
+    const y0 = y;
+    let placed = false;
+    for (let col = 0; col < 3 && !placed; col++) {
+      const cx = clampX(x + (col === 0 ? 0 : (col === 1 ? 1 : -1) * (w + 16)));
+      for (let k = 0; k < 4; k++) {
+        const cy = y0 - k * size * 0.95;
+        if (!hits(cx, cy)) { x = cx; y = cy; placed = true; break; }
+      }
+    }
+    // 열두 자리가 다 차면 첫 칸 위로 빈 줄이 나올 때까지 더 올린다
+    if (!placed) {
+      x = clampX(x);
+      for (let k = 4; k < 12; k++) {
+        y = y0 - k * size * 0.95;
+        if (!hits(x, y)) break;
+      }
+    }
+    this.popups.push({ x, y, text, color, size, t: 0, life, who, val });
+  }
+  // 피해 숫자: 같은 기체를 0.35초 안에 또 때리면 떠 있는 숫자에 더한다. 한꺼번에 뜨는 피해 숫자는 10개까지
+  private damageNumber(e: Enemy, d: number) {
+    const prev = this.popups.find((q) => q.who === e.id && q.t < 0.35);
+    const size = (v: number) => Math.min(28, 18 + v / 40);
+    if (prev) {
+      prev.val! += d;
+      prev.text = String(Math.round(prev.val!));
+      prev.size = size(prev.val!);
+      // 다시 또렷하게 (위로 떠오른 자리는 그대로 두어 아래 숫자와 겹치지 않게)
+      const nt = Math.min(prev.t, 0.08);
+      prev.y -= (prev.t - nt) * 40;
+      prev.t = nt;
+      return;
+    }
+    const dmg = this.popups.filter((q) => q.who !== undefined);
+    if (dmg.length >= 10) this.popups.splice(this.popups.indexOf(dmg[0]), 1);
+    const c = this.center(e);
+    this.popup(c.x, c.y - 30 * e.s, String(Math.round(d)), '#ffffff', size(d), 0.8, e.id, d);
   }
 
   // 날아가는 적이 다른 적에 부딪히면 볼링처럼 쓰러뜨린다
