@@ -27,8 +27,12 @@ try {
   // 저장소를 못 쓰면 기본 글
 }
 
+// 적 조직 이름은 world.foe 한 곳에만 둔다. 다른 글은 {foe} 로 부른다
+const FOE = () => over['world.foe'] ?? BASE['world.foe'] ?? '';
+
 export function t(key: string, vars?: Record<string, string | number>): string {
-  const s = over[key] ?? BASE[key] ?? key;
+  let s = over[key] ?? BASE[key] ?? key;
+  if (s.includes('{foe}')) s = s.replace(/\{foe\}/g, FOE());
   // [[이름]]은 작은 그림 아이콘 (src/icons.ts)
   return withIcons(vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s);
 }

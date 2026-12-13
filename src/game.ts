@@ -10,27 +10,30 @@ import { ALLIES } from './allies';
 export const W = 450, H = 800, GROUND = 690;
 export const GRAVITY = 1500;
 export const CASTLE_X = 225;
-// 성은 폭 150 기준 좌표로 설계하고 가운데 바닥을 기준으로 줄여서 쓴다
-export const CASTLE_SCALE = 0.72;
-export const cx = (x: number) => CASTLE_X + (x - CASTLE_X) * CASTLE_SCALE;
-export const cy = (y: number) => GROUND - (GROUND - y) * CASTLE_SCALE;
-export const CASTLE_L = cx(150), CASTLE_R = cx(300);
-// 옥상 위 일꾼이 서는 자리: 옥상 가운데에서 떨어진 거리(성 좌표). 그림과 쏘는 자리가 같이 쓴다
-export const allyOffset = (i: number, n: number) => (n <= 1 ? 0 : (i - (n - 1) / 2) * Math.min(22, 46 / (n - 1)));
+// 파란집 자리 (논리 좌표). 파란집 그림(sprites/house.webp)의 벽, 옥상 바닥, 옥탑방에 맞춘 값이다.
+// 그림을 바꾸면 이 숫자와 render.ts 의 HOUSE_ART 를 같이 맞춘다
+export const HOUSE = {
+  l: 155, r: 295, // 벽 왼쪽, 오른쪽
+  deck: 483, // 옥상 바닥 (양쪽 옥상 일꾼이 서는 높이)
+  room: { l: 227, r: 282, t: 441 }, // 옥탑방 (지붕 위에 옥탑 일꾼)
+};
+export const CASTLE_L = HOUSE.l, CASTLE_R = HOUSE.r;
+// 옥상 위 일꾼이 서는 자리: 자리 가운데에서 떨어진 거리(px). 그림과 쏘는 자리가 같이 쓴다
+export const allyOffset = (i: number, n: number) => (n <= 1 ? 0 : (i - (n - 1) / 2) * Math.min(15, 42 / (n - 1)));
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
 const MAX_ACTIVE = 32;
 
 export interface Rect { l: number; r: number; t: number }
-// 성벽, 양쪽 탑, 가운데 망루
+// 벽과 옥상 바닥, 옥탑방
 export const CASTLE_RECTS: Rect[] = [
-  { l: 150, r: 300, t: 560 },
-  { l: 150, r: 195, t: 500 },
-  { l: 255, r: 300, t: 500 },
-  { l: 200, r: 250, t: 470 },
-].map((r) => ({ l: cx(r.l), r: cx(r.r), t: cy(r.t) }));
+  { l: HOUSE.l, r: HOUSE.r, t: HOUSE.deck },
+  { l: HOUSE.room.l, r: HOUSE.room.r, t: HOUSE.room.t },
+];
 
-export type Kind = 'basic' | 'balloon' | 'heavy' | 'giant';
+// 기본 넷(징발, 드론, 장갑, 보스)과 새 기체 다섯: 수중(물에서 올라옴), 방패(던져야 뚫림), 자폭(집에 닿으면 터짐),
+// 갈고리(벽을 타고 옥상 일꾼을 밀어냄), 연막(둘레의 기체를 일꾼 눈에서 가림)
+export type Kind = 'basic' | 'balloon' | 'heavy' | 'giant' | 'crab' | 'shield' | 'bomber' | 'hook' | 'smoke';
 export type EState = 'walk' | 'attack' | 'rag' | 'dead';
 export type Phase = 'title' | 'map' | 'play' | 'pick' | 'over' | 'win';
 export type Tower = 'L' | 'R' | 'M';
@@ -42,7 +45,14 @@ export const KINDS: Record<Kind, KindDef> = {
   heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
   // 보스: 들 수 없다. 다른 적을 던져 부딪히거나 화살, 마법으로 잡는다. 체력은 스테이지마다 정한다
   giant: { hp: 1000, speed: 9, dps: 10, s: 2.2, score: 500 },
+  crab: { hp: 120, speed: 21, dps: 6, s: 1.05, score: 15 },
+  shield: { hp: 150, speed: 17, dps: 6, s: 1.1, score: 20 },
+  bomber: { hp: 60, speed: 34, dps: 0, s: 0.9, score: 15 },
+  hook: { hp: 90, speed: 29, dps: 4, s: 1, score: 20 },
+  smoke: { hp: 120, speed: 19, dps: 5, s: 1.1, score: 20 },
 };
+export const SMOKE_R = 78; // 연막 반지름
+const BOMB_R = 95; // 자폭 반지름
 
 export interface Enemy {
   id: number;
@@ -76,6 +86,12 @@ export interface Enemy {
   slowT: number; // 서리술사에게 맞아 느려진 남은 시간
   burnT: number; // 화염술사에게 맞아 타는 남은 시간
   burnDps: number;
+  shieldUp: boolean; // 방패 기체: 땅에서는 일꾼 공격을 막는다. 한 번 던져 떨어지면 방패를 놓친다
+  blockT: number;
+  emerge: number; // 수중 기체: 물에서 올라온 정도 0..1
+  climb: number; // 갈고리 기체: 벽을 탄 정도 0..1 (1이면 옥상 위)
+  stealT: number;
+  bombed: boolean;
 }
 
 export interface Popup { x: number; y: number; text: string; color: string; size: number; t: number; life: number }
@@ -87,11 +103,13 @@ export type Effect =
   | { kind: 'pillar'; x: number; y: number; t: number }
   | { kind: 'magic'; x: number; y: number; t: number }
   | { kind: 'flame'; x: number; y: number; t: number }
-  | { kind: 'frost'; x: number; y: number; t: number };
-export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45, flame: 0.5, frost: 0.5 };
-// 탑 위치 (성 좌표 기준 x를 줄인 값)
-export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTLE_X };
-const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80 };
+  | { kind: 'frost'; x: number; y: number; t: number }
+  | { kind: 'splash'; x: number; y: number; t: number };
+export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45, flame: 0.5, frost: 0.5, splash: 0.7 };
+// 일꾼 자리: 왼쪽 옥상, 오른쪽 옥상(옥탑방 앞), 옥탑방 지붕. y는 일꾼 발
+export const TOWER_X: Record<Tower, number> = { L: 190, R: 268, M: 255 };
+export const TOWER_Y: Record<Tower, number> = { L: HOUSE.deck, R: HOUSE.deck, M: HOUSE.room.t };
+const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80, crab: 4, shield: 6, bomber: 4, hook: 5, smoke: 5 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
@@ -313,7 +331,7 @@ export class Game {
       const f = 1 - d / r;
       if (b.kind !== 'heavy' && b.kind !== 'giant') {
         if (!b.rag) {
-          b.rag = new Ragdoll(b.x, GROUND, b.s);
+          b.rag = new Ragdoll(b.x, this.footY(b), b.s);
           b.state = 'rag';
         }
         b.thrown = true;
@@ -337,7 +355,7 @@ export class Game {
     this.castleHp = this.maxHp() * 0.5;
     for (const e of this.enemies) {
       if (e.state !== 'attack' || e.kind === 'heavy' || e.kind === 'giant') continue;
-      e.rag = new Ragdoll(e.x, GROUND, e.s, -e.dir * 500, -500);
+      e.rag = new Ragdoll(e.x, this.footY(e), e.s, -e.dir * 500, -500);
       e.state = 'rag';
       e.thrown = true;
       e.settle = 0;
@@ -492,17 +510,21 @@ export class Game {
     if (kind === 'giant') {
       this.bossBannerT = 2.6;
       this.shake = 8;
-      this.sfx?.('wave');
+      this.sfx?.('wave', 1);
     }
     const dir: 1 | -1 = this.rand() < 0.5 ? 1 : -1;
+    // 수중 기체는 골목 한가운데 물가에서 올라온다
+    const x = kind === 'crab' ? (dir > 0 ? 40 + this.rand() * (CASTLE_L - 110) : CASTLE_R + 70 + this.rand() * (W - CASTLE_R - 110)) : dir > 0 ? -18 : W + 18;
+    if (kind === 'crab') this.effects.push({ kind: 'splash', x, y: GROUND, t: 0 });
     this.enemies.push({
-      id: this.nextId++, kind, state: 'walk', x: dir > 0 ? -18 : W + 18, dir,
+      id: this.nextId++, kind, state: 'walk', x, dir,
       speed: d.speed * this.speedMul * (0.9 + this.rand() * 0.2),
       hp, maxHp: hp, s: d.s, walkT: this.rand() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
       hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, topY: GROUND, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
       slowT: 0, burnT: 0, burnDps: 0,
+      shieldUp: kind === 'shield', blockT: 0, emerge: kind === 'crab' ? 0 : 1, climb: 0, stealT: 1.5, bombed: false,
     });
   }
 
@@ -510,8 +532,13 @@ export class Game {
     return this.has('spikes') && ((x > CASTLE_L - SPIKE_W && x < CASTLE_L) || (x > CASTLE_R && x < CASTLE_R + SPIKE_W));
   }
 
+  // 걷는 기체의 발 높이: 갈고리 기체는 벽을 타는 만큼 올라간다
+  footY(e: Enemy) {
+    return GROUND - e.climb * (GROUND - HOUSE.deck);
+  }
+
   center(e: Enemy) {
-    return e.rag ? e.rag.center() : { x: e.x, y: GROUND - 28 * e.s };
+    return e.rag ? e.rag.center() : { x: e.x, y: this.footY(e) - 28 * e.s };
   }
 
   private updateEnemy(e: Enemy, dt: number) {
@@ -530,6 +557,10 @@ export class Game {
         if (this.onSpikes(e.x)) this.damage(e, 8 * this.lvl('spikes') * dt);
         return;
       }
+      if (e.emerge < 1) {
+        e.emerge = Math.min(1, e.emerge + dt / 1.1);
+        return;
+      }
       e.walkT += dt;
       if (e.state === 'walk') {
         const tx = e.dir > 0 ? CASTLE_L - 8 * e.s : CASTLE_R + 8 * e.s;
@@ -538,6 +569,13 @@ export class Game {
           e.x = tx;
           e.state = 'attack';
         }
+      } else if (e.kind === 'bomber') {
+        this.selfDestruct(e);
+        return;
+      } else if (e.kind === 'hook' && e.climb < 1) {
+        e.climb = Math.min(1, e.climb + (dt * slowMul) / 3.5);
+      } else if (e.kind === 'hook' && this.stealAlly(e, dt)) {
+        // 옥상에 올라 일꾼을 밀어내는 중
       } else {
         const d = KINDS[e.kind].dps * this.castleDmgMul() * (e.slowT > 0 ? 0.5 : 1) * dt;
         this.castleHp -= d;
@@ -596,7 +634,7 @@ export class Game {
 
     if (!e.held && e.state === 'rag' && e.kind !== 'heavy') {
       const c = r.center();
-      if (c.x > CASTLE_L && c.x < CASTLE_R && c.y > cy(400) && c.y < GROUND) {
+      if (c.x > CASTLE_L && c.x < CASTLE_R && c.y > HOUSE.room.t - 30 && c.y < GROUND) {
         const t = this.towerFor(c.x);
         if (t) {
           this.convert(e, t);
@@ -604,7 +642,7 @@ export class Game {
         }
         if (!e.fullMsg) {
           e.fullMsg = true;
-          this.popup(c.x, cy(400), tr('play.towerFull'), '#ffb3a7', 15, 0.9);
+          this.popup(c.x, HOUSE.room.t - 30, tr('play.towerFull'), '#ffb3a7', 15, 0.9);
         }
       }
     }
@@ -674,6 +712,16 @@ export class Game {
   private onImpact(e: Enemy, raw: number, spike: boolean) {
     if (raw < 150 || e.impCd > 0) return;
     e.impCd = 0.15;
+    if (e.shieldUp) {
+      e.shieldUp = false;
+      const c = e.rag!.center();
+      this.popup(c.x, c.y - 36, tr('play.shieldBreak'), '#ffd08a', 15, 0.9);
+    }
+    // 자폭 기체는 세게 떨어지면 그 자리에서 터진다 (기체 무리에 던지면 무기가 된다)
+    if (e.kind === 'bomber' && raw > 450) {
+      this.kill(e, true);
+      return;
+    }
     if (e.balloon) this.popBalloon(e);
     if (raw > 300) this.sfx?.('impact', raw);
     const impact = this.fallSpeed(e, raw);
@@ -708,10 +756,21 @@ export class Game {
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
     e.topY = GROUND;
+    e.climb = 0;
+    e.emerge = 1;
   }
 
   damage(e: Enemy, d: number, byThrow = false) {
     if (e.state === 'dead' || d <= 0) return;
+    if (e.shieldUp && !byThrow && !e.rag) {
+      if (this.time - e.blockT > 1) {
+        e.blockT = this.time;
+        const c = this.center(e);
+        this.effects.push({ kind: 'spark', x: c.x + e.dir * 10, y: c.y, t: 0 });
+        this.popup(c.x, c.y - 30, tr('play.shieldBlock'), '#c9cfd8', 14, 0.6);
+      }
+      return;
+    }
     e.hp -= d;
     e.hurtT = 0.2;
     if (d >= 5) {
@@ -722,7 +781,7 @@ export class Game {
   }
 
   private kill(e: Enemy, byThrow: boolean) {
-    if (!e.rag) e.rag = new Ragdoll(e.x, GROUND, e.s, -e.dir * 120, -260);
+    if (!e.rag) e.rag = new Ragdoll(e.x, this.footY(e), e.s, -e.dir * 120, -260);
     e.state = 'dead';
     e.deadT = 0;
     e.charged = false;
@@ -733,6 +792,7 @@ export class Game {
       e.rag.pin = -1;
     }
     this.popBalloon(e);
+    if (e.kind === 'bomber') this.bomb(e.rag.center(), e);
     this.kills++;
     this.stallT = 0;
     if (byThrow) this.bumpCombo();
@@ -743,7 +803,7 @@ export class Game {
     if (e.kind === 'giant') {
       this.shake = 14;
       this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 50, t: 0 });
-      this.sfx?.('boom');
+      this.sfx?.('boom', 1);
       this.popup(CASTLE_X, 250, tr('play.bossDown'), '#ffd23f', 36, 1.6);
       this.bossKills++;
     }
@@ -751,6 +811,71 @@ export class Game {
     this.gold += g;
     const c = e.rag.center();
     this.popup(c.x, c.y - 40, tr(high ? 'play.goldHigh' : 'play.gold', { g }), '#ffd23f', 17, 0.9);
+  }
+
+  // 자폭: 둘레의 기체를 날리고, 파란집 가까이면 집도 다친다
+  private bomb(c: { x: number; y: number }, src: Enemy) {
+    if (src.bombed) return;
+    src.bombed = true;
+    this.effects.push({ kind: 'boom', x: c.x, y: c.y, t: 0 });
+    this.sfx?.('boom');
+    this.shake = Math.min(12, this.shake + 8);
+    if (c.x > CASTLE_L - 30 && c.x < CASTLE_R + 30 && c.y > HOUSE.deck - 40) {
+      this.castleHp -= 12 * this.castleDmgMul();
+      this.sfx?.('castle');
+    }
+    for (const b of this.enemies) {
+      if (b === src || b.state === 'dead' || b.held) continue;
+      const cb = this.center(b);
+      const d = Math.hypot(cb.x - c.x, cb.y - c.y);
+      if (d > BOMB_R) continue;
+      const f = 1 - d / BOMB_R;
+      if (b.kind !== 'heavy' && b.kind !== 'giant') {
+        if (!b.rag) {
+          b.rag = new Ragdoll(b.x, this.footY(b), b.s);
+          b.state = 'rag';
+        }
+        b.thrown = true;
+        b.settle = 0;
+        b.rag.addVel(((cb.x - c.x) / (d || 1)) * 520 * f, -380 - 260 * f);
+      }
+      this.damage(b, 60 * f + 20, true);
+    }
+  }
+
+  // 자폭 기체가 집에 닿았다: 보상 없이 터진다
+  private selfDestruct(e: Enemy) {
+    const c = this.center(e);
+    this.popup(c.x, c.y - 30, tr('play.boomHouse'), '#ff8a5a', 17, 0.8);
+    this.bomb(c, e);
+    if (!e.rag) e.rag = new Ragdoll(e.x, this.footY(e), e.s);
+    e.state = 'dead';
+    e.deadT = 99;
+  }
+
+  // 갈고리 기체가 옥상에 올랐다: 3초마다 가까운 옥상의 일꾼을 하나 밀어낸다. 일꾼이 없으면 false (집을 친다)
+  private stealAlly(e: Enemy, dt: number) {
+    const near: Tower = e.dir > 0 ? 'L' : 'R', far: Tower = near === 'L' ? 'R' : 'L';
+    const t = ([near, 'M', far] as Tower[]).find((k) => this.allies[k].length > 0);
+    if (!t) return false;
+    e.stealT -= dt;
+    if (e.stealT > 0) return true;
+    e.stealT = 3;
+    this.allies[t].pop();
+    this.effects.push({ kind: 'pop', x: TOWER_X[t], y: TOWER_Y[t] - 20, t: 0 });
+    this.popup(TOWER_X[t], TOWER_Y[t] - 50, tr('play.hookSteal'), '#ffb3a7', 15, 1.1);
+    this.sfx?.('death');
+    return true;
+  }
+
+  // 연막 속에 있는지 (일꾼이 못 본다)
+  inSmoke(p: { x: number; y: number }) {
+    for (const s of this.enemies) {
+      if (s.kind !== 'smoke' || s.state === 'dead') continue;
+      const c = this.center(s);
+      if (Math.hypot(c.x - p.x, c.y - p.y) < SMOKE_R) return true;
+    }
+    return false;
   }
 
   private bumpCombo() {
@@ -770,8 +895,8 @@ export class Game {
   // 떨어진 위치의 탑. 가운데 망루는 마법사 자리이고, 마법사가 없으면 가까운 쪽 탑으로 보낸다
   private towerFor(x: number): Tower | null {
     const free = (t: Tower) => this.allies[t].length < this.cap(t);
-    if (x < cx(197.5)) return free('L') ? 'L' : null;
-    if (x > cx(252.5)) return free('R') ? 'R' : null;
+    if (x < 212) return free('L') ? 'L' : null;
+    if (x > 250) return free('R') ? 'R' : null;
     if (this.cap('M') > 0) return free('M') ? 'M' : null;
     const near: Tower = x < CASTLE_X ? 'L' : 'R', far: Tower = near === 'L' ? 'R' : 'L';
     return free(near) ? near : free(far) ? far : null;
@@ -784,8 +909,8 @@ export class Game {
     e.deadT = 99;
     this.score += 20;
     const tx = TOWER_X[t];
-    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#9cc8ff' : '#ffd08a', 18, 1.1);
-    this.effects.push({ kind: 'pillar', x: tx, y: cy(t === 'M' ? 470 : 500), t: 0 });
+    this.popup(tx, TOWER_Y[t] - 70, t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#9cc8ff' : '#ffd08a', 18, 1.1);
+    this.effects.push({ kind: 'pillar', x: tx, y: TOWER_Y[t], t: 0 });
     this.sfx?.('convert');
   }
 
@@ -853,7 +978,7 @@ export class Game {
       return;
     }
     if (!b.rag) {
-      b.rag = new Ragdoll(b.x, GROUND, b.s);
+      b.rag = new Ragdoll(b.x, this.footY(b), b.s);
       b.state = 'rag';
     }
     b.thrown = true;
@@ -875,7 +1000,7 @@ export class Game {
       const f = 1 - d / 72;
       if (b.kind !== 'heavy' && b.kind !== 'giant') {
         if (!b.rag) {
-          b.rag = new Ragdoll(b.x, GROUND, b.s);
+          b.rag = new Ragdoll(b.x, this.footY(b), b.s);
           b.state = 'rag';
         }
         b.thrown = true;
@@ -922,8 +1047,7 @@ export class Game {
       list.forEach((u, i) => {
         u.t -= dt;
         if (u.t > 0) return;
-        const off = allyOffset(i, list.length) * CASTLE_SCALE;
-        const fx = (tw === 'M' ? CASTLE_X : TOWER_X[tw]) + off, fy = tw === 'M' ? cy(445) : cy(470);
+        const fx = TOWER_X[tw] + allyOffset(i, list.length), fy = TOWER_Y[tw] - 22;
         if (!this.shoot(u.type, fx, fy)) {
           u.t = 0.3; // 사거리 안에 적이 없으면 곧 다시 본다
           return;
@@ -947,8 +1071,10 @@ export class Game {
   private pick(range: number, score: (e: Enemy, d: number) => number) {
     let best: Enemy | null = null, bs = Infinity;
     for (const e of this.enemies) {
-      if (e.state === 'dead' || !this.onGround(e)) continue;
-      const d = Math.abs(this.center(e).x - CASTLE_X);
+      if (e.state === 'dead' || !this.onGround(e) || (e.shieldUp && !e.rag)) continue;
+      const c = this.center(e);
+      if (this.inSmoke(c)) continue;
+      const d = Math.abs(c.x - CASTLE_X);
       if (d > range) continue;
       const v = score(e, d);
       if (v < bs) {
@@ -1097,8 +1223,8 @@ export class Game {
       if (e.rag) {
         d = Math.min(...e.rag.pts.map((p) => Math.hypot(p.x - x, p.y - y)));
       } else {
-        const top = GROUND - 50 * e.s;
-        d = Math.hypot(x - e.x, y - Math.max(top, Math.min(GROUND, y)));
+        const fy = this.footY(e), top = fy - 50 * e.s;
+        d = Math.hypot(x - e.x, y - Math.max(top, Math.min(fy, y)));
       }
       if (d < bd) {
         bd = d;
@@ -1107,7 +1233,7 @@ export class Game {
     }
     if (!best) return;
     if (!best.rag) {
-      best.rag = new Ragdoll(best.x, GROUND, best.s);
+      best.rag = new Ragdoll(best.x, this.footY(best), best.s);
       best.state = 'rag';
     }
     let idx = 0, id2 = Infinity;

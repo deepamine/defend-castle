@@ -1,80 +1,94 @@
 import type { AllyType } from './allies';
-import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy, allyOffset } from './game';
-import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
+import { Game, Enemy, Kind, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, SPIKE_W, EFFECT_LIFE, HOUSE, TOWER_X, TOWER_Y, SMOKE_R, allyOffset } from './game';
+import { NECK, HIP } from './physics';
 import { t as tr } from './content/texts';
-import {
-  C2, PAL, seed, rr, rnd, mix, rgba, surface, mk, fillJag, blob, glow, line, fog,
-  carve, place, Carved, CarveOpt, KR, TOXF, BONE, GOLD, fontVer, onFonts, buildChapter, paintSky, castle, groundFront, STRIP_H, grain, vignette,
-} from './art';
+import { C2, PAL, seed, rr, rgba, mix, surface, mk, glow, line, carve, place, Carved, CarveOpt, KR, BONE, GOLD, fontVer, onFonts } from './art';
+import { sprite, spriteUrl, onSprites, SpriteName } from './sprites';
 
 const INK = '#0c1020';
-const SWAY = 14; // 레이어가 좌우로 흔들릴 여유
 
 let bgScale = 0;
 let theme = 0;
-let back: HTMLCanvasElement | null = null; // 하늘과 먼 레이어
-let midL: HTMLCanvasElement | null = null; // 가까운 골목
-let front: HTMLCanvasElement | null = null; // 땅과 성 (흔들리지 않음)
-let fogStrip: HTMLCanvasElement | null = null;
+let back: HTMLCanvasElement | null = null; // 배경 그림과 파란집을 합쳐 둔 것 (흔들리지 않음)
 let puff: HTMLCanvasElement | null = null;
 let glowSpr: HTMLCanvasElement | null = null;
 
-// 장과 스테이지에 따라 다섯 배경 중 하나를 고른다
-function themeOf(chapter: number, n: number) {
-  const half = n > 0 && (n - 1) % 10 >= 5;
-  if (chapter <= 0) return half ? 2 : 0; // 이태원 돌계단, 밥집 골목
-  if (chapter === 1) return half ? 3 : 1; // 0마일 나루, 물 찬 아랫골목
-  return 4; // 남산 뱃길
+// 막마다 배경 하나: 이태원 골목, 공원 언덕, 남산 지원선
+function themeOf(chapter: number) {
+  return Math.max(0, Math.min(2, chapter));
 }
 
-// 성 좌표(폭 150 기준)로 그리도록 캔버스를 줄인다
-function castleSpace(ctx: C2) {
-  ctx.translate(CASTLE_X, GROUND);
-  ctx.scale(CASTLE_SCALE, CASTLE_SCALE);
-  ctx.translate(-CASTLE_X, -GROUND);
+// ---------------- 배경과 파란집 ----------------
+// 배경 그림(752x1344)에서 걷는 바닥이 있는 높이. 이 줄이 게임 땅(GROUND)에 오게 늘려 화면을 덮는다
+const BG_GROUND = [900, 1000, 1010];
+// 파란집 그림(house.webp, 411x720 기준)의 자리: 벽 왼쪽과 오른쪽, 영어 간판, 옥탑 문 창
+const HOUSE_ART = { w: 411, h: 720, bodyL: 10, bodyR: 400, sign: [167, 557, 210, 612], win: [272, 58, 308, 118] };
+const HS = (HOUSE.r - HOUSE.l) / (HOUSE_ART.bodyR - HOUSE_ART.bodyL); // 집 그림 1px 이 게임에서 몇 px 인지
+const hx = (x: number) => HOUSE.l + (x - HOUSE_ART.bodyL) * HS;
+const hy = (y: number) => GROUND - (HOUSE_ART.h - y) * HS;
+
+function drawBg(g: C2, chapter: number, w = W, h = H, ground = GROUND) {
+  const bg = sprite(`bg-c${chapter + 1}` as SpriteName);
+  if (!bg) {
+    g.fillStyle = '#2a3040';
+    g.fillRect(0, 0, w, h);
+    return;
+  }
+  const k = Math.max(ground / BG_GROUND[chapter], w / bg.naturalWidth, h / bg.naturalHeight);
+  const dw = bg.naturalWidth * k;
+  g.drawImage(bg, (w - dw) / 2, ground - BG_GROUND[chapter] * k, dw, bg.naturalHeight * k);
 }
 
-// 공유 이미지용: 바닥 가운데가 (x, groundY)에 오게 성을 그린다
-export function drawCastleAt(ctx: C2, x: number, groundY: number, scale: number) {
-  ctx.save();
-  ctx.translate(x - CASTLE_X * scale, groundY - GROUND * scale);
-  ctx.scale(scale, scale);
-  castle(ctx);
-  ctx.restore();
+// 파란집: 그림을 놓고, 영어 간판은 한글 수리 판으로 가린다
+function drawHouse(g: C2) {
+  const im = sprite('house');
+  if (!im) return;
+  // 바닥 그림자
+  const sh = g.createRadialGradient(CASTLE_X, GROUND, 10, CASTLE_X, GROUND, 110);
+  sh.addColorStop(0, 'rgba(10,8,20,0.45)');
+  sh.addColorStop(1, 'rgba(10,8,20,0)');
+  g.fillStyle = sh;
+  g.fillRect(CASTLE_X - 110, GROUND - 14, 220, 28);
+  g.drawImage(im, hx(0), hy(0), HOUSE_ART.w * HS, HOUSE_ART.h * HS);
+  const [x0, y0, x1, y1] = HOUSE_ART.sign;
+  const sx = hx(x0), sy = hy(y0), sw = (x1 - x0) * HS, shh = (y1 - y0) * HS;
+  g.fillStyle = '#3a2c22';
+  g.fillRect(sx - 0.5, sy - 0.5, sw + 1, shh + 1);
+  g.fillStyle = '#6a5038';
+  g.fillRect(sx + 0.8, sy + 0.8, sw - 1.6, shh - 1.6);
+  g.fillStyle = '#f3e6d0';
+  g.font = `800 ${Math.round(sw * 0.42)}px ${KR}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('수', sx + sw / 2, sy + shh * 0.32);
+  g.fillText('리', sx + sw / 2, sy + shh * 0.7);
 }
 
 function buildScene(scale: number) {
-  const bw = W + SWAY * 2;
-  const ch = buildChapter(theme, bw, scale);
-  const top = GROUND - 290; // 띠의 땅선(290)이 게임 땅(690)에 오게
-  const b = surface(bw, H, scale);
-  seed(5);
-  paintSky(b.g, bw, H, ch.sky);
-  const m = surface(bw, H, scale);
-  for (const l of ch.layers) (l.sp < 0.5 ? b.g : m.g).drawImage(l.c, 0, top, bw, STRIP_H);
+  const b = surface(W, H, scale);
+  b.g.imageSmoothingQuality = 'high';
+  drawBg(b.g, theme);
+  drawHouse(b.g);
   back = b.c;
-  midL = m.c;
-  const f = surface(W, H, scale);
-  groundFront(f.g, W, GROUND, H);
-  f.g.save();
-  castleSpace(f.g);
-  castle(f.g);
-  f.g.restore();
-  grain(f.g, W, H, 0.08);
-  front = f.c;
 }
+onSprites(() => {
+  if (bgScale) buildScene(bgScale);
+  // 색 입힌 그림을 미리 만들어 둬서 처음 맞을 때 끊기지 않게
+  for (const a of Object.values(ENEMY_ART).concat([{ name: 'enemy-giant', h: 0 }])) {
+    if (!sprite(a.name)) continue;
+    tinted(a.name, 'hurt');
+    tinted(a.name, 'frozen');
+  }
+  if (sprite('enemy-basic')) tinted('enemy-basic', 'freed');
+});
 
 function buildCommon(scale: number) {
-  const fs = surface(W * 2, 120, scale);
-  seed(3);
-  fog(fs.g, 60, 34, W * 2, '#f0a070', 0.35);
-  fogStrip = fs.c;
-  const p = surface(32, 32, scale);
-  const pg = p.g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  const p = surface(64, 64, scale);
+  const pg = p.g.createRadialGradient(32, 32, 0, 32, 32, 32);
   pg.addColorStop(0, rgba('#c9c4c0', 0.7));
   pg.addColorStop(1, rgba('#c9c4c0', 0));
   p.g.fillStyle = pg;
-  p.g.fillRect(0, 0, 32, 32);
+  p.g.fillRect(0, 0, 64, 64);
   puff = p.c;
   const gs = surface(64, 64, scale);
   const gg = gs.g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -86,8 +100,8 @@ function buildCommon(scale: number) {
   glowSpr = gs.c;
 }
 
-export function setTheme(chapter: number, n = 0) {
-  const t = themeOf(chapter, n);
+export function setTheme(chapter: number) {
+  const t = themeOf(chapter);
   if (t === theme) return;
   theme = t;
   if (bgScale) buildScene(bgScale);
@@ -98,544 +112,232 @@ export function resizeRender(scale: number) {
   bgScale = scale;
   buildScene(scale);
   buildCommon(scale);
-  skins.clear();
   textCache.clear();
+  fitted.clear();
 }
-onFonts(() => textCache.clear());
+onFonts(() => {
+  textCache.clear();
+  if (bgScale) buildScene(bgScale);
+});
 
-// ---------------- 캐릭터: 뼈마다 미리 그린 조각을 붙인다 ----------------
-interface Spr { c: HTMLCanvasElement; w: number; h: number; ax: number; ay: number; tint?: Record<string, HTMLCanvasElement> }
-interface Cols { b: string; a: string; d: string; bone: string; rim: boolean }
-type PartFn = (g: C2, c: Cols) => void;
-interface SkinDef { head: PartFn; torso: PartFn; arm: PartFn; leg: PartFn; weapon?: PartFn; wbox?: [number, number, number, number]; tbox?: [number, number, number, number]; hbox?: [number, number, number, number]; noRim?: boolean }
-interface Skin { head: Spr; torso: Spr; arm: Spr; leg: Spr; weapon?: Spr }
-const skins = new Map<string, Skin>();
-
-function eye(g: C2, x: number, y: number, col: string, r = 1.2) {
-  g.fillStyle = col;
-  g.beginPath();
-  g.arc(x, y, r, 0, 7);
-  g.fill();
-  glow(g, x, y, r * 4, col, 0.55);
+// 공유 이미지용: 배경과 파란집을 (w, h) 캔버스에 땅이 groundY 에 오게 그린다
+export function drawSceneAt(ctx: C2, chapter: number, w: number, h: number, groundY: number, houseK = 1) {
+  drawBg(ctx, themeOf(chapter), w, h, groundY);
+  const k = houseK;
+  ctx.save();
+  ctx.translate(w / 2 - CASTLE_X * k, groundY - GROUND * k);
+  ctx.scale(k, k);
+  drawHouse(ctx);
+  ctx.restore();
 }
-// box: [왼쪽, 위, 폭, 높이] (부착점 기준 좌표)
-function part(fn: PartFn, box: [number, number, number, number], S: number, sd: number, noRim = false, cols?: Cols): Spr {
-  const [l, t, w, h] = box;
-  const { c, g } = surface(w, h, S);
-  g.translate(-l, -t);
-  const rimC = PAL.rim;
-  if (!noRim) {
-    seed(sd);
-    g.save();
-    g.translate(-1.1, -1.2);
-    fn(g, { b: rimC, a: rimC, d: rimC, bone: rimC, rim: true });
-    g.restore();
+
+// ---------------- 기체와 일꾼 그림 ----------------
+// 그림은 모두 왼쪽을 본다(기체) / 오른쪽을 본다(일꾼). h 는 화면에서의 키(px)
+const ENEMY_ART: Record<Kind, { name: SpriteName; h: number }> = {
+  basic: { name: 'enemy-basic', h: 46 },
+  balloon: { name: 'enemy-drone', h: 58 },
+  heavy: { name: 'enemy-heavy', h: 66 },
+  giant: { name: 'enemy-boss', h: 132 },
+  crab: { name: 'enemy-crab', h: 40 },
+  shield: { name: 'enemy-shield', h: 56 },
+  bomber: { name: 'enemy-bomber', h: 36 },
+  hook: { name: 'enemy-hook', h: 58 },
+  smoke: { name: 'enemy-smoke', h: 60 },
+};
+const ALLY_H = 34;
+const FROST = '#cfe9ff';
+const FREED_H = 30;
+
+// 맞았을 때(빨강), 얼었을 때(파랑), 풀려난 기체(아이다의 파란 신호) 색을 입힌 그림
+const tints = new Map<string, HTMLCanvasElement>();
+function tinted(name: SpriteName, kind: 'hurt' | 'frozen' | 'freed') {
+  const key = name + kind;
+  let c = tints.get(key);
+  if (c) return c;
+  const im = sprite(name)!;
+  c = mk(im.naturalWidth, im.naturalHeight);
+  const g = c.getContext('2d')!;
+  g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = kind === 'hurt' ? 'rgba(220,60,40,0.3)' : kind === 'frozen' ? 'rgba(130,195,255,0.45)' : 'rgba(60,130,230,0.32)';
+  g.fillRect(0, 0, c.width, c.height);
+  if (kind === 'freed') {
+    // 가슴께에 두른 파란 띠
+    g.fillStyle = '#4a8fe0';
+    g.fillRect(0, c.height * 0.52, c.width, c.height * 0.07);
   }
-  seed(sd);
-  fn(g, cols || { b: PAL.cb, a: PAL.ca, d: PAL.cd, bone: PAL.bone, rim: false });
-  return { c, w, h, ax: -l, ay: -t };
-}
-
-// 베스퍼의 대리 기체: 원래는 하역, 배식, 안내를 하던 생활 로봇. 칠이 벗겨지고 사람 대신 기체만 부서진다
-const ROBO: Record<string, Cols> = {
-  hauler: { b: '#d9a33a', a: '#2a2838', d: '#3a3848', bone: '#f3e6d0', rim: false },
-  server: { b: '#d8d0c0', a: '#c8452e', d: '#4a4858', bone: '#f3e6d0', rim: false },
-  guide: { b: '#7a9ab8', a: '#e0a94a', d: '#2e3a4e', bone: '#f3e6d0', rim: false },
-  guard: { b: '#6a7488', a: '#3a4256', d: '#22283a', bone: '#c9cfd8', rim: false },
-  crane: { b: '#e08a2a', a: '#2a2838', d: '#3a3040', bone: '#f3e6d0', rim: false },
-};
-// 벗겨진 칠과 녹
-function chips(g: C2, c: Cols, x0: number, y0: number, x1: number, y1: number, n: number) {
-  if (c.rim) return;
-  for (let i = 0; i < n; i++) blob(g, rr(x0, x1), rr(y0, y1), rr(0.8, 2.2), rr(0.6, 1.6), rnd() < 0.5 ? '#7a4a2a' : mix(c.b, '#000000', 0.35), 0.3, 7);
-}
-function visor(g: C2, c: Cols, x: number, y: number, w: number, h: number, col = PAL.eye) {
-  if (c.rim) return;
-  g.fillStyle = '#101018';
-  g.beginPath();
-  g.roundRect(x, y, w, h, h / 2);
-  g.fill();
-  g.fillStyle = col;
-  g.fillRect(x + w * 0.55, y + h * 0.25, w * 0.3, h * 0.5);
-  glow(g, x + w * 0.7, y + h / 2, h * 3, col, 0.6);
-}
-const pistonLeg = (w: number, L: number) => (g: C2, c: Cols) => {
-  fillJag(g, [[-w, 0], [w, 0], [w * 0.8, L * 0.55], [-w * 0.8, L * 0.55]], c.d, 0.3, 6);
-  fillJag(g, [[-w * 0.55, L * 0.5], [w * 0.55, L * 0.5], [w * 0.55, L], [-w * 0.55, L]], c.rim ? c.b : '#9aa7b8', 0.2, 6);
-  fillJag(g, [[-w * 1.1, L - 1], [w * 1.8, L - 1], [w * 1.8, L + 3], [-w * 1.1, L + 3]], c.d, 0.3, 6);
-};
-const robotArm = (w: number) => (g: C2, c: Cols) => {
-  fillJag(g, [[-w, 0], [w, 0], [w * 0.8, 14], [-w * 0.8, 14]], c.b, 0.3, 6);
-  blob(g, 0, 7, w * 0.9, w * 0.9, c.d, 0.1, 10);
-  fillJag(g, [[-w * 1.1, 13], [w * 1.1, 13], [w * 0.4, 18], [-w * 0.4, 18]], c.d, 0.3, 6);
-};
-const SKINS: Record<string, SkinDef> = {
-  // 하역 기체: 네모난 노란 몸, 넓은 눈 한 줄, 집게
-  hauler: {
-    hbox: [-12, -14, 24, 24],
-    head(g, c) {
-      fillJag(g, [[-7, -7], [7, -7], [7.5, 6], [-7.5, 6]], c.b, 0.4, 6);
-      g.fillStyle = c.d;
-      g.fillRect(-1, -11, 2, 4);
-      visor(g, c, -5, -3, 12, 4.4);
-      chips(g, c, -6, -6, 6, 5, 3);
-    },
-    tbox: [-14, -4, 28, 30],
-    torso(g, c) {
-      fillJag(g, [[-9, -1], [9, -1], [8, 19], [-8, 19]], c.b, 0.4, 6);
-      if (!c.rim) {
-        g.save();
-        g.beginPath();
-        g.rect(-8, 13, 16, 5);
-        g.clip();
-        g.fillStyle = '#1a1820';
-        g.fillRect(-8, 13, 16, 5);
-        g.fillStyle = '#e0a94a';
-        for (let x = -12; x < 10; x += 5) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 2.5, 18); g.lineTo(x + 7.5, 13); g.lineTo(x + 5, 13); g.fill(); }
-        g.restore();
-        g.fillStyle = c.d;
-        g.fillRect(-5, 3, 10, 6);
-        g.fillStyle = '#7ccf6a';
-        g.fillRect(-3.5, 5, 2, 2);
-      }
-      chips(g, c, -8, 0, 8, 12, 4);
-    },
-    arm: robotArm(2.6),
-    leg: pistonLeg(2.8, 18),
-    wbox: [-6, -10, 16, 20],
-    weapon(g, c) { fillJag(g, [[-1, -1], [10, -1], [10, 1.6], [-1, 1.6]], c.d, 0.2, 40); fillJag(g, [[-1, 3], [10, 3], [10, 5.6], [-1, 5.6]], c.d, 0.2, 40); },
-  },
-  // 배식 기체: 둥근 머리 화면, 쟁반
-  server: {
-    hbox: [-12, -14, 24, 24],
-    head(g, c) {
-      blob(g, 0, -1, 7.5, 7, c.b, 0.06, 16);
-      if (!c.rim) {
-        g.fillStyle = '#101018';
-        g.beginPath();
-        g.roundRect(-4, -4, 10, 7, 2);
-        g.fill();
-        eye(g, -0.5, -0.5, PAL.eye, 1);
-        eye(g, 3, -0.5, PAL.eye, 1);
-        g.fillStyle = c.a;
-        g.fillRect(-7, -6, 14, 2);
-      }
-      chips(g, c, -6, -6, 6, 5, 2);
-    },
-    tbox: [-14, -4, 28, 30],
-    torso(g, c) {
-      blob(g, 0, 9, 8.5, 10.5, c.b, 0.06, 18);
-      if (!c.rim) {
-        fillJag(g, [[-8, 10], [8, 10], [8, 13], [-8, 13]], c.a, 0.3, 6);
-        g.fillStyle = c.d;
-        g.fillRect(-2, 2, 4, 4);
-      }
-      chips(g, c, -7, 0, 7, 18, 4);
-    },
-    arm: robotArm(2.2),
-    leg: pistonLeg(2.4, 18),
-    wbox: [-12, -14, 24, 20],
-    weapon(g, c) {
-      fillJag(g, [[-10, -1], [10, -1], [9, 2], [-9, 2]], c.rim ? c.b : '#9aa7b8', 0.2, 40);
-      if (!c.rim) { blob(g, -3, -4, 4, 3, '#f3e6d0', 0.1, 10); blob(g, 4, -3.5, 3, 2.6, c.a, 0.1, 10); }
-    },
-  },
-  // 안내 기체: 화면 얼굴, 안내 깃대
-  guide: {
-    hbox: [-12, -16, 24, 26],
-    head(g, c) {
-      fillJag(g, [[-6, -8], [6, -8], [7, 6], [-7, 6]], c.b, 0.4, 6);
-      if (!c.rim) {
-        g.fillStyle = '#101018';
-        g.fillRect(-5, -6, 10, 9);
-        g.strokeStyle = PAL.eye;
-        g.lineWidth = 1.4;
-        g.beginPath();
-        g.moveTo(-2, -4);
-        g.lineTo(2, -1.5);
-        g.lineTo(-2, 1);
-        g.stroke();
-        glow(g, 0, -1.5, 8, PAL.eye, 0.5);
-      }
-      g.fillStyle = c.d;
-      g.fillRect(-0.8, -13, 1.6, 5);
-    },
-    tbox: [-14, -4, 28, 32],
-    torso(g, c) {
-      fillJag(g, [[-7, -1], [7, -1], [9, 20], [-9, 20]], c.b, 0.4, 6);
-      if (!c.rim) { g.fillStyle = c.a; g.fillRect(-7, 6, 14, 3); }
-      chips(g, c, -7, 0, 7, 18, 4);
-    },
-    arm: robotArm(2.2),
-    leg: pistonLeg(2.4, 18),
-    wbox: [-4, -40, 22, 50],
-    weapon(g, c) {
-      g.strokeStyle = c.d;
-      g.lineWidth = 1.8;
-      line(g, 0, 8, 0, -34);
-      fillJag(g, [[1, -34], [15, -34], [18, -29], [15, -24], [1, -24]], c.rim ? c.b : '#e0a94a', 0.3, 40);
-    },
-  },
-  // 경비 기체: 두꺼운 철판, 좁은 눈, 전기봉
-  guard: {
-    hbox: [-14, -16, 28, 28],
-    head(g, c) {
-      fillJag(g, [[-8, -8], [8, -8], [9, 7], [-9, 7]], c.b, 0.4, 6);
-      if (!c.rim) {
-        g.fillStyle = '#0c0c14';
-        g.fillRect(-6, -2, 13, 2.6);
-        eye(g, 3, -0.7, PAL.eye, 1);
-        eye(g, 6, -0.7, PAL.eye, 1);
-        g.fillStyle = c.a;
-        g.fillRect(-8, 3, 17, 2);
-      }
-    },
-    tbox: [-22, -10, 44, 34],
-    torso(g, c) {
-      fillJag(g, [[-12, -1], [12, -1], [10, 19], [-10, 19]], c.b, 0.6, 6);
-      fillJag(g, [[-17, -4], [-6, -4], [-7, 6], [-16, 5]], c.a, 0.4, 6);
-      fillJag(g, [[17, -4], [6, -4], [7, 6], [16, 5]], c.a, 0.4, 6);
-      if (!c.rim) {
-        g.fillStyle = rgba(PAL.bone, 0.55);
-        for (const [x, y] of [[-8, 3], [8, 3], [-8, 15], [8, 15], [0, 9]]) { g.beginPath(); g.arc(x, y, 0.9, 0, 7); g.fill(); }
-        g.fillStyle = '#c8452e';
-        g.fillRect(-3, 6, 6, 2.4);
-      }
-      chips(g, c, -10, 0, 10, 18, 3);
-    },
-    arm(g, c) { fillJag(g, [[-3.6, 0], [3.6, 0], [3.2, 14], [-3.2, 14]], c.b, 0.4, 6); blob(g, 0, 15, 3.6, 3.4, c.a); },
-    leg: pistonLeg(3.8, 18),
-    wbox: [-6, -30, 12, 38],
-    weapon(g, c) {
-      g.strokeStyle = c.d;
-      g.lineWidth = 3;
-      line(g, 0, 6, 0, -22);
-      if (!c.rim) { g.fillStyle = PAL.toxic; g.fillRect(-1.6, -27, 3.2, 5); glow(g, 0, -25, 9, PAL.toxic, 0.7); }
-    },
-  },
-  // 크레인 기체: 부두 크레인을 개조한 큰 몸, 운전석 머리, 갈고리 팔
-  crane: {
-    hbox: [-14, -16, 30, 28],
-    head(g, c) {
-      fillJag(g, [[-8, -7], [9, -7], [9, 7], [-8, 7]], c.b, 0.4, 6);
-      if (!c.rim) {
-        g.fillStyle = '#101018';
-        g.fillRect(-1, -5, 9, 7);
-        eye(g, 5, -1.5, PAL.eye, 1.3);
-        g.fillStyle = c.a;
-        g.fillRect(-8, 4, 17, 2);
-      }
-      chips(g, c, -7, -6, 8, 6, 3);
-    },
-    tbox: [-24, -14, 46, 44],
-    torso(g, c) {
-      fillJag(g, [[-15, -6], [14, -6], [13, 22], [-14, 22]], c.b, 0.6, 8);
-      if (!c.rim) {
-        g.save();
-        g.beginPath();
-        g.rect(-14, 14, 27, 7);
-        g.clip();
-        g.fillStyle = '#1a1820';
-        g.fillRect(-14, 14, 27, 7);
-        g.fillStyle = '#e0a94a';
-        for (let x = -22; x < 16; x += 6) { g.beginPath(); g.moveTo(x, 21); g.lineTo(x + 3, 21); g.lineTo(x + 10, 14); g.lineTo(x + 7, 14); g.fill(); }
-        g.restore();
-        g.strokeStyle = c.d;
-        g.lineWidth = 1.2;
-        for (let x = -11; x < 12; x += 6) { line(g, x, -4, x + 5, 12); line(g, x + 5, -4, x, 12); }
-      }
-      chips(g, c, -13, -4, 12, 12, 6);
-    },
-    arm(g, c) { fillJag(g, [[-4, 0], [4, 0], [3.4, 13], [-3.4, 13]], c.d, 0.5, 6); blob(g, 0, 15, 4.4, 4, c.b); },
-    leg: pistonLeg(5, 19),
-    wbox: [-14, -50, 34, 62],
-    weapon(g, c) {
-      g.strokeStyle = c.rim ? c.b : '#c9a23a';
-      g.lineWidth = 3.6;
-      line(g, 0, 6, 0, -40);
-      line(g, 0, -40, 14, -40);
-      g.lineWidth = 0.9;
-      line(g, 13, -40, 13, -22);
-      g.strokeStyle = c.d;
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(13, -18, 3.5, -Math.PI * 0.5, Math.PI * 0.9);
-      g.stroke();
-    },
-  },
-};
-const SKIN_MAX: Record<string, number> = { hauler: 1, server: 1, guide: 1, guard: 1.35, crane: 2.3 };
-function getSkin(name: string): Skin {
-  let s = skins.get(name);
-  if (s) return s;
-  const d = SKINS[name], S = bgScale * SKIN_MAX[name], nr = !!d.noRim, cols = ROBO[name];
-  s = {
-    head: part(d.head, d.hbox!, S, 11, nr, cols),
-    torso: part(d.torso, d.tbox!, S, 12, nr, cols),
-    arm: part(d.arm, [-7, -4, 14, 26], S, 13, nr, cols),
-    leg: part(d.leg, [-8, -4, 18, 30], S, 14, nr, cols),
-    weapon: d.weapon ? part(d.weapon, d.wbox!, S, 15, nr, cols) : undefined,
-  };
-  skins.set(name, s);
-  return s;
-}
-// 맞았을 때(빨강), 얼었을 때(파랑) 색을 입힌 조각
-function tinted(sp: Spr, kind: string) {
-  sp.tint ??= {};
-  let c = sp.tint[kind];
-  if (!c) {
-    c = mk(sp.c.width, sp.c.height);
-    const g = c.getContext('2d')!;
-    g.drawImage(sp.c, 0, 0);
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = kind === 'hurt' ? 'rgba(220,40,30,0.55)' : 'rgba(120,190,255,0.5)';
-    g.fillRect(0, 0, c.width, c.height);
-    sp.tint[kind] = c;
-  }
+  tints.set(key, c);
   return c;
 }
-let tintKind = '';
-function img(sp: Spr) { return tintKind ? tinted(sp, tintKind) : sp.c; }
-// 뼈 a→b를 따라 조각을 붙인다. 조각은 아래(+y)로 L만큼 뻗게 그려져 있다
-function bonePart(ctx: C2, sp: Spr, a: Pt, b: Pt, L: number, s: number, dir: number) {
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-  ctx.save();
-  ctx.translate(a.x, a.y);
-  ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);
-  ctx.scale(dir * s, Math.max(0.6, Math.min(1.6, len / (L * s))) * s);
-  ctx.drawImage(img(sp), -sp.ax, -sp.ay, sp.w, sp.h);
-  ctx.restore();
-}
-function rotPart(ctx: C2, sp: Spr, p: Pt, ang: number, s: number, dir: number) {
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(ang);
-  ctx.scale(dir * s, s);
-  ctx.drawImage(img(sp), -sp.ax, -sp.ay, sp.w, sp.h);
-  ctx.restore();
-}
-function skinName(e: Enemy) {
-  if (e.kind === 'giant') return 'crane';
-  if (e.kind === 'heavy') return 'guard';
-  if (e.kind === 'balloon') return 'guide';
-  return ['hauler', 'server', 'hauler', 'guide'][e.id % 4];
+
+// 화면 크기로 미리 줄여 둔 그림 (매 프레임 큰 그림을 줄여 그리지 않게). 화면 배율이 바뀌면 비운다
+const fitted = new Map<string, HTMLCanvasElement>();
+function fit(key: string, src: CanvasImageSource, iw: number, ih: number, h: number) {
+  const k = `${key}|${h}`;
+  let c = fitted.get(k);
+  if (c) return c;
+  const s = (h * (bgScale || 1)) / ih;
+  if (s >= 0.9) return src; // 거의 그대로면 원본
+  c = mk(Math.max(1, Math.round(iw * s)), Math.max(1, Math.round(ih * s)));
+  const g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  // 한 번에 많이 줄이면 거칠어지니 반씩 줄인다
+  let cur: CanvasImageSource = src, cw = iw, chh = ih;
+  while (cw * 0.5 > c.width * 1.05) {
+    const t = mk(Math.round(cw * 0.5), Math.round(chh * 0.5));
+    const tg = t.getContext('2d')!;
+    tg.imageSmoothingQuality = 'high';
+    tg.drawImage(cur, 0, 0, t.width, t.height);
+    cur = t;
+    cw = t.width;
+    chh = t.height;
+  }
+  g.drawImage(cur, 0, 0, c.width, c.height);
+  fitted.set(k, c);
+  return c;
 }
 
-// 걷는 적의 관절 위치를 만든다 (래그돌과 같은 순서)
-function walkPose(e: Enemy, time: number): Pt[] {
-  const s = e.s, x = e.x;
-  const t = e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : 9);
-  const sw = e.state === 'walk' ? Math.sin(t) * 7 * s : 0;
-  const bob = e.state === 'walk' ? -Math.abs(Math.cos(t)) * 1.5 : 0;
-  const p = (px: number, py: number): Pt => ({ x: px, y: py, px, py });
-  const head = p(x + e.dir * 1.5 * s, GROUND - 46 * s + bob);
-  const neck = p(x, GROUND - 38 * s + bob);
-  const hip = p(x, GROUND - 20 * s + bob);
-  let lh: Pt, rh: Pt;
-  if (e.state === 'attack') {
-    const a = Math.sin(time * 9 + e.id) * 0.9;
-    lh = p(x + e.dir * Math.cos(a) * 15 * s, neck.y - Math.sin(a) * 12 * s);
-    rh = p(x + e.dir * Math.cos(a + 0.6) * 14 * s, neck.y - Math.sin(a + 0.6) * 10 * s);
+// 그림을 발(아래 가운데) 기준으로 그린다. flip: 좌우 뒤집기, rot: 발 기준 기울기
+function drawFoot(ctx: C2, src: CanvasImageSource, iw: number, ih: number, x: number, y: number, h: number, flip: boolean, rot = 0) {
+  const w = (iw / ih) * h;
+  ctx.save();
+  ctx.translate(x, y);
+  if (rot) ctx.rotate(rot);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(src, -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+function enemyArt(e: Enemy, g: Game) {
+  const a = ENEMY_ART[e.kind];
+  // 1막 보스는 징발 크레인 기체에 탄 선봉대장
+  if (e.kind === 'giant' && (g.stage?.chapter ?? 0) === 0) return { name: 'enemy-giant' as SpriteName, h: 150 };
+  return a;
+}
+
+function drawEnemy(ctx: C2, e: Enemy, g: Game) {
+  const art = enemyArt(e, g);
+  const im = sprite(art.name);
+  if (!im) return;
+  const frozen = g.freezeT > 0 || e.slowT > 0;
+  const tk = e.hurtT > 0 ? 'hurt' : frozen && !e.rag ? 'frozen' : '';
+  const h0 = art.h;
+  const src: CanvasImageSource = fit(art.name + tk, tk ? tinted(art.name, tk) : im, im.naturalWidth, im.naturalHeight, h0);
+  const flip = e.dir > 0; // 그림은 왼쪽을 본다. 왼쪽에서 오는 기체는 뒤집는다
+  const h = art.h;
+  const w = (im.naturalWidth / im.naturalHeight) * h;
+
+  if (e.charged) glow(ctx, g.center(e).x, g.center(e).y, 30 * e.s, PAL.toxic, 0.6);
+
+  if (e.rag) {
+    // 들리거나 날아가는 동안: 몸통 방향대로 그림을 돌린다
+    const p = e.rag.pts, c = e.rag.center();
+    const ang = Math.atan2(p[NECK].x - p[HIP].x, p[HIP].y - p[NECK].y);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(ang);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(src, -w / 2, -h * 0.55, w, h);
+    ctx.restore();
   } else {
-    lh = p(x - sw * 0.9 + e.dir * 2, GROUND - 25 * s + bob);
-    rh = p(x + sw * 0.9 + e.dir * 2, GROUND - 25 * s + bob);
-  }
-  return [head, neck, hip, lh, rh, p(x + sw, GROUND), p(x - sw, GROUND)];
-}
-
-// 정찰 드론: 프로펠러 넷 달린 틀에 기체를 매달고 온다
-let bladder: Spr | null = null;
-function getBladder() {
-  if (bladder) return bladder;
-  bladder = part((g, c) => {
-    const body = c.rim ? c.b : '#3a4256', arm = c.rim ? c.b : '#22283a';
-    g.strokeStyle = arm;
-    g.lineWidth = 2.4;
-    line(g, -15, -30, 15, -30);
-    line(g, -10, -26, -15, -30);
-    line(g, 10, -26, 15, -30);
-    for (const x of [-15, 15]) fillJag(g, [[x - 1.6, -34], [x + 1.6, -34], [x + 1.6, -29], [x - 1.6, -29]], arm, 0.2, 20);
-    fillJag(g, [[-8, -30], [8, -30], [6, -20], [-6, -20]], body, 0.4, 6);
-    if (!c.rim) {
-      g.fillStyle = '#101018';
-      g.fillRect(-4, -27, 8, 3);
-      eye(g, 1.5, -25.5, PAL.eye, 1);
-      g.fillStyle = '#e0a94a';
-      g.fillRect(-6, -21.5, 12, 1.5);
-    }
-    fillJag(g, [[-1.4, -20], [1.4, -20], [1.4, -6], [-1.4, -6]], arm, 0.2, 40);
-  }, [-20, -40, 40, 42], bgScale * 1.1, 31);
-  return bladder;
-}
-
-function drawEnemy(ctx: C2, e: Enemy, pts: Pt[], time: number, frozen: boolean) {
-  const s = e.s, dir = e.dir || 1, sk = getSkin(skinName(e));
-  const head = pts[HEAD], neck = pts[NECK], hip = pts[HIP];
-  const back = dir > 0 ? [LH, LF] : [RH, RF], frontJ = dir > 0 ? [RH, RF] : [LH, LF];
-  tintKind = e.hurtT > 0 ? 'hurt' : frozen && !e.rag ? 'frozen' : '';
-
-  if (!e.rag && e.state !== 'dead') {
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(e.x, GROUND, 12 * s, 3 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (e.balloon) {
-    const b = getBladder();
-    const bx = head.x + Math.sin(time * 2 + e.id) * 3 * s, by = head.y - 22 * s;
-    const hand = e.rag ? neck : pts[dir > 0 ? RH : LH];
-    ctx.strokeStyle = PAL.cd;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(hand.x, hand.y);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-    ctx.drawImage(b.c, bx - b.ax * s, by - b.ay * s, b.w * s, b.h * s);
-    // 도는 프로펠러
-    ctx.fillStyle = 'rgba(220,226,240,0.45)';
-    for (const px of [-15, 15]) {
-      const w = (7 + 5 * Math.abs(Math.sin(time * 40 + e.id + px))) * s;
+    const fy = g.footY(e);
+    const t = e.walkT * (e.kind === 'giant' ? 3 : e.kind === 'heavy' ? 5 : 8);
+    const moving = e.state === 'walk' && g.freezeT <= 0 && e.emerge >= 1;
+    const bob = moving ? -Math.abs(Math.sin(t)) * 1.6 : 0;
+    const rot = moving ? Math.sin(t) * 0.035 : e.state === 'attack' ? Math.sin(g.time * 9 + e.id) * 0.07 * (flip ? 1 : -1) : 0;
+    if (e.climb <= 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.beginPath();
-      ctx.ellipse(bx + px * s, by - 34.5 * s, w, 1.4 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(e.x, GROUND, w * 0.38, 3.5 * e.s, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (e.kind === 'hook' && e.climb > 0) {
+      // 옥상 난간에 건 갈고리 줄
+      const rx = e.dir > 0 ? CASTLE_L + 4 : CASTLE_R - 4;
+      ctx.strokeStyle = '#8a7a5a';
+      ctx.lineWidth = 1.2;
+      line(ctx, rx, HOUSE.deck - 8, e.x, fy - h * 0.8);
+    }
+    if (e.emerge < 1) {
+      // 물에서 올라오는 중: 땅 아래는 가린다
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(e.x - w, fy - h * 2, w * 2, h * 2 + 2);
+      ctx.clip();
+      drawFoot(ctx, src, im.naturalWidth, im.naturalHeight, e.x, fy + (1 - e.emerge) * h, h, flip);
+      ctx.restore();
+    } else {
+      const x = e.climb >= 1 ? e.x + e.dir * 12 : e.x;
+      drawFoot(ctx, src, im.naturalWidth, im.naturalHeight, x, fy + bob, h, flip, rot);
+    }
+    if (e.shieldUp && e.state !== 'dead') {
+      // 방패 앞에 옅은 쇳빛
+      ctx.strokeStyle = 'rgba(220,230,245,0.35)';
+      ctx.lineWidth = 2;
+      const sx = e.x - e.dir * w * 0.34;
+      line(ctx, sx, fy - h * 0.15, sx, fy - h * 0.8);
+    }
   }
-  if (e.charged) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = rgba(PAL.toxic, 0.55);
-    ctx.lineWidth = 10 * s;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (const [a, b] of LINKS) { ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); }
-    ctx.stroke();
-    ctx.restore();
-  }
-  bonePart(ctx, sk.leg, hip, pts[back[1]], 20, s, dir);
-  bonePart(ctx, sk.arm, neck, pts[back[0]], 15, s, dir);
-  bonePart(ctx, sk.torso, neck, hip, 18, s, dir);
-  bonePart(ctx, sk.leg, hip, pts[frontJ[1]], 20, s, dir);
-  rotPart(ctx, sk.head, head, Math.atan2(head.y - neck.y, head.x - neck.x) + Math.PI / 2, s, dir);
-  const hand = pts[frontJ[0]];
-  if (sk.weapon) {
-    const armAng = Math.atan2(hand.y - neck.y, hand.x - neck.x) - Math.PI / 2;
-    rotPart(ctx, sk.weapon, hand, armAng * 0.5 + dir * 0.45, s, dir);
-  }
-  bonePart(ctx, sk.arm, neck, hand, 15, s, dir);
-  tintKind = '';
 
   if (e.state !== 'dead' && e.hp < e.maxHp && e.kind !== 'giant') {
-    const w = 24 * s, y = head.y - (e.balloon ? 66 : 16) * s;
+    const c = g.center(e);
+    const bw = 24 * e.s, y = c.y - h * 0.62;
     ctx.fillStyle = 'rgba(12,16,32,0.75)';
-    ctx.fillRect(head.x - w / 2 - 1, y - 1, w + 2, 6);
+    ctx.fillRect(c.x - bw / 2 - 1, y - 1, bw + 2, 6);
     ctx.fillStyle = e.hp / e.maxHp > 0.4 ? PAL.brass : '#ff6a3a';
-    ctx.fillRect(head.x - w / 2, y, (w * Math.max(0, e.hp)) / e.maxHp, 4);
+    ctx.fillRect(c.x - bw / 2, y, (bw * Math.max(0, e.hp)) / e.maxHp, 4);
   }
 }
 
-// 옥상 일꾼: 양쪽 옥상의 못총 이웃과 작살 선원, 옥탑의 용접공과 토치 선원, 냉각 소방수.
-// 마당에 떨어져 풀려난 작업 기체는 아이다의 파란 띠를 두르고 같은 일을 한다
-const FROST = '#cfe9ff';
-const ALLY_K = 1.5; // 옥상 일꾼을 예전보다 크게 그린다
-const SKIN = '#e6b48e';
-const k = (c: Cols, col: string) => (c.rim ? c.b : col);
-// 사람 몸: 다리, 몸통, 머리. 오른쪽(+x)을 본다
-function person(g: C2, c: Cols, coat: string, pants: string) {
-  fillJag(g, [[-5, 0], [-1, 0], [-1.5, -13], [-5.5, -13]], k(c, pants), 0.3, 6);
-  fillJag(g, [[1, 0], [5, 0], [5.5, -13], [1.5, -13]], k(c, pants), 0.3, 6);
-  fillJag(g, [[-7, -12], [7, -12], [6, -27], [-6, -27]], k(c, coat), 0.4, 6);
-  blob(g, 0.5, -31.5, 5, 5.2, k(c, SKIN), 0.05, 14);
-  if (!c.rim) {
-    g.fillStyle = '#1a1420';
-    g.beginPath();
-    g.arc(3, -32, 0.8, 0, 7);
-    g.fill();
-  }
-}
-// 풀려난 작업 기체: 노란 몸에 파란 띠
-function freedBot(g: C2, c: Cols) {
-  fillJag(g, [[-5, 0], [-1, 0], [-1.5, -12], [-5.5, -12]], k(c, '#3a3848'), 0.3, 6);
-  fillJag(g, [[1, 0], [5, 0], [5.5, -12], [1.5, -12]], k(c, '#3a3848'), 0.3, 6);
-  fillJag(g, [[-7, -11], [7, -11], [6.5, -27], [-6.5, -27]], k(c, '#d9a33a'), 0.4, 6);
-  fillJag(g, [[-5.5, -36], [6.5, -36], [7, -27], [-6, -27]], k(c, '#d9a33a'), 0.4, 6);
-  if (!c.rim) {
-    g.fillStyle = '#101018';
-    g.beginPath();
-    g.roundRect(-3, -33.5, 9, 3.6, 1.8);
-    g.fill();
-    eye(g, 3.5, -31.7, PAL.toxic, 0.9);
-    g.fillStyle = '#4a8fe0';
-    g.fillRect(-7, -20, 14, 3);
-    chips(g, c, -6, -26, 6, -12, 3);
-  }
-}
-const nailgun = (g: C2, c: Cols) => {
-  fillJag(g, [[2, -22], [14, -22], [15, -19], [6, -19], [5, -15], [2, -15]], k(c, '#f0904a'), 0.3, 6);
-  if (!c.rim) { g.fillStyle = '#2a2838'; g.fillRect(14, -21.5, 3, 2); }
-};
-const welder = (g: C2, c: Cols) => {
-  g.strokeStyle = k(c, '#2a2838');
-  g.lineWidth = 2;
-  line(g, 4, -18, 14, -24);
-  if (!c.rim) { glow(g, 15, -25, 12, PAL.toxic, 0.9); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(15, -25, 1.4, 0, 7); g.fill(); }
-};
-function getAllies() {
-  if (allySpr) return allySpr;
-  const S = (bgScale / CASTLE_SCALE) * ALLY_K, box: [number, number, number, number] = [-16, -46, 40, 50];
-  // 못총 이웃: 모자와 작업복, 주황 못총
-  const archer = part((g, c) => {
-    person(g, c, '#5a6a4a', '#3a3848');
-    fillJag(g, [[-5.5, -34], [6, -34], [6, -37], [-5, -38]], k(c, '#c8452e'), 0.3, 6);
-    fillJag(g, [[4, -34], [10, -34], [10, -32.6], [4, -32.6]], k(c, '#c8452e'), 0.2, 20);
-    nailgun(g, c);
-  }, box, S, 41);
-  // 작살 선원: 남색 털모자, 줄무늬 옷, 긴 작살총
-  const crossbow = part((g, c) => {
-    person(g, c, '#f3e6d0', '#2a3458');
-    if (!c.rim) { g.fillStyle = '#2a3458'; for (let y = -25; y < -13; y += 3.5) g.fillRect(-6.5, y, 13, 1.5); }
-    blob(g, 0.5, -35, 5.4, 3.4, k(c, '#2a3458'), 0.06, 12);
-    g.strokeStyle = k(c, '#5a4030');
-    g.lineWidth = 2.4;
-    line(g, -4, -17, 20, -21);
-    fillJag(g, [[20, -23.5], [25, -21], [20, -18.5]], k(c, '#c9cfd8'), 0.2, 20);
-  }, box, S, 43);
-  // 용접공: 가죽 앞치마, 어두운 용접 가면, 아크 불꽃
-  const mage = part((g, c) => {
-    person(g, c, '#8a5a3a', '#3a3848');
-    fillJag(g, [[-5.5, -36.5], [6.5, -36.5], [7, -27], [-5, -27]], k(c, '#2a2838'), 0.3, 6);
-    if (!c.rim) { g.fillStyle = PAL.toxic; g.fillRect(1, -33.5, 5, 2); }
-    welder(g, c);
-  }, box, S, 42);
-  // 토치 선원: 주황 비옷과 두건, 토치 불
-  const pyro = part((g, c) => {
-    person(g, c, '#e07a2a', '#2a2838');
-    fillJag(g, [[-6, -28], [-5.5, -37.5], [1, -39], [6.5, -36], [6, -31], [3, -33], [-2, -33]], k(c, '#e07a2a'), 0.4, 6);
-    g.strokeStyle = k(c, '#3a3848');
-    g.lineWidth = 2.4;
-    line(g, 3, -18, 12, -21);
-    if (!c.rim) {
-      glow(g, 15, -22, 14, PAL.orange, 0.9);
-      fillJag(g, [[12, -20], [19, -21], [16, -24], [17, -28], [13, -23]], '#ffd27a', 0.5, 3);
+// 연막 기체 둘레의 연기
+function drawSmoke(ctx: C2, g: Game) {
+  if (!puff) return;
+  for (const e of g.enemies) {
+    if (e.kind !== 'smoke' || e.state === 'dead') continue;
+    const c = g.center(e);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + g.time * 0.25 + e.id, r = SMOKE_R * (0.35 + 0.45 * ((i * 37) % 10) / 10);
+      const px = c.x + Math.cos(a) * r, py = c.y - 10 + Math.sin(a) * r * 0.55, s = 34 + (i % 3) * 12;
+      ctx.globalAlpha = 0.32;
+      ctx.drawImage(puff, px - s, py - s, s * 2, s * 2);
     }
-  }, box, S, 44);
-  // 냉각 소방수: 남색 방화복에 노란 띠, 냉각 분사구
-  const frost = part((g, c) => {
-    person(g, c, '#2a3458', '#2a3458');
-    if (!c.rim) { g.fillStyle = '#e0a94a'; g.fillRect(-6.5, -18, 13, 1.6); g.fillRect(-6.5, -24, 13, 1.6); }
-    blob(g, 0.5, -35.5, 6.4, 3.6, k(c, '#c8452e'), 0.06, 12);
-    fillJag(g, [[-7, -34], [8, -34], [8, -32.5], [-7, -32.5]], k(c, '#c8452e'), 0.2, 20);
-    g.strokeStyle = k(c, '#9aa7b8');
-    g.lineWidth = 2.6;
-    line(g, 3, -18, 14, -19);
-    if (!c.rim) glow(g, 16, -19, 11, FROST, 0.8);
-  }, box, S, 45);
-  // 풀려난 작업 기체 둘: 못총을 든 것과 용접 팔을 단 것
-  const freedArcher = part((g, c) => { freedBot(g, c); nailgun(g, c); }, box, S, 46);
-  const freedWizard = part((g, c) => { freedBot(g, c); welder(g, c); }, box, S, 47);
-  allySpr = { archer, crossbow, wizard: mage, pyro, frost, freedArcher, freedWizard };
-  return allySpr;
+    ctx.globalAlpha = 1;
+  }
 }
-let allySpr: Record<AllyType | 'freedArcher' | 'freedWizard', Spr> | null = null;
+
+// 옥상 일꾼: 그림은 오른쪽을 본다. 왼쪽 옥상은 왼쪽, 오른쪽 옥상은 오른쪽, 옥탑은 번갈아
+const ALLY_ART: Record<AllyType, SpriteName> = { archer: 'ally-archer', crossbow: 'ally-crossbow', wizard: 'ally-wizard', pyro: 'ally-pyro', frost: 'ally-frost' };
+function drawAlly(ctx: C2, u: { type: AllyType; freed?: boolean }, x: number, y: number, faceLeft: boolean, time: number) {
+  if (u.freed) {
+    const im = sprite('enemy-basic');
+    if (!im) return;
+    // 풀려난 징발 기체: 파란 띠를 두르고 같은 일을 한다 (기체 그림은 왼쪽을 본다)
+    drawFoot(ctx, fit('freed', tinted('enemy-basic', 'freed'), im.naturalWidth, im.naturalHeight, FREED_H), im.naturalWidth, im.naturalHeight, x, y, FREED_H, !faceLeft);
+    if (u.type === 'wizard') glow(ctx, x + (faceLeft ? -12 : 12), y - 16, 9, PAL.toxic, 0.5 + 0.3 * Math.sin(time * 9));
+    return;
+  }
+  const name = ALLY_ART[u.type], im = sprite(name);
+  if (!im) return;
+  drawFoot(ctx, fit(name, im, im.naturalWidth, im.naturalHeight, ALLY_H), im.naturalWidth, im.naturalHeight, x, y, ALLY_H, faceLeft);
+}
+
+// 옥탑 창의 핀
+function drawFinn(ctx: C2, g: Game, time: number) {
+  const im = sprite('hero-finn');
+  if (!im) return;
+  const [x0, y0, x1, y1] = HOUSE_ART.win;
+  const wx = hx(x0), wy = hy(y0), ww = (x1 - x0) * HS, wh = (y1 - y0) * HS;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(wx, wy, ww, wh);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255,190,110,0.55)';
+  ctx.fillRect(wx, wy, ww, wh);
+  const fh = wh * 3.6, fw = (im.naturalWidth / im.naturalHeight) * fh;
+  ctx.drawImage(im, wx + ww / 2 - fw / 2, wy + wh * 0.12 + Math.sin(time * 1.3) * 0.4, fw, fh);
+  ctx.restore();
+  if (g.freezeT > 0) glow(ctx, wx + ww / 2, wy + wh / 2, 30, '#bfe3ff', 0.5);
+}
 
 // ---------------- 글자 ----------------
 const textCache = new Map<string, Carved>();
@@ -791,84 +493,45 @@ function drawTrails(ctx: C2) {
 
 export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
   const time = now / 1000;
-  const sway = Math.sin(time * 0.15);
-  if (back) ctx.drawImage(back, -SWAY + sway * 5, 0, W + SWAY * 2, H);
-  if (fogStrip) {
-    const fx = -((time * 6) % W);
-    ctx.globalAlpha = 0.3;
-    ctx.drawImage(fogStrip, fx, 470, W * 2, 120);
-    ctx.globalAlpha = 1;
-  }
-  if (midL) ctx.drawImage(midL, -SWAY + sway * 11, 0, W + SWAY * 2, H);
-  if (fogStrip) {
-    const fx = -((time * 11 + 200) % W);
-    ctx.globalAlpha = 0.18;
-    ctx.drawImage(fogStrip, fx, 580, W * 2, 120);
-    ctx.globalAlpha = 1;
-  }
-  if (front) ctx.drawImage(front, 0, 0, W, H);
+  if (back) ctx.drawImage(back, 0, 0, W, H);
+  drawFinn(ctx, g, time);
 
-  // 옥탑 안테나와 파란 수건
-  ctx.save();
-  castleSpace(ctx);
-  const fx = 247, fy = 402;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
-  line(ctx, fx, 470, fx, fy);
-  line(ctx, fx - 7, fy + 8, fx + 7, fy + 8);
-  line(ctx, fx - 5, fy + 16, fx + 5, fy + 16);
-  ctx.beginPath();
-  ctx.moveTo(fx, fy + 20);
-  for (let i = 0; i <= 5; i++) ctx.lineTo(fx + i * 4.5, fy + 21 + Math.sin(time * 4 - i * 0.8) * 2 * (i / 5));
-  for (let i = 5; i >= 0; i--) ctx.lineTo(fx + i * 4.5, fy + 35 + Math.sin(time * 4 - i * 0.8) * 2 * (i / 5));
-  ctx.closePath();
-  ctx.fillStyle = PAL.gate;
-  ctx.fill();
-  ctx.fillStyle = PAL.eye;
-  ctx.fillRect(fx - 1.2, fy - 3, 2.4, 2.4);
-  // 핀이 있는 옥탑 창의 불빛
-  glow(ctx, 225, 507, 26, PAL.lamp, 0.25 + 0.12 * Math.sin(time * 2.2));
-
-  // 옥상 일꾼: 옥상 폭 안에 나란히 서고, 하나 걸러 조금 뒤에 서서 겹치지 않게 (쏘는 자리와 같은 간격)
-  const al = getAllies();
-  const ally = (sp: Spr, x: number, y: number, flip: number) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(flip * ALLY_K, ALLY_K);
-    ctx.drawImage(sp.c, -sp.ax, -sp.ay, sp.w, sp.h);
-    ctx.restore();
-  };
-  const sprOf = (u: { type: AllyType; freed?: boolean }) => (u.freed ? (u.type === 'wizard' ? al.freedWizard : al.freedArcher) : al[u.type]);
-  const row = (list: { type: AllyType; freed?: boolean }[], x0: number, y: number, flip: number) => {
-    const n = list.length;
-    for (const back of [1, 0]) list.forEach((u, i) => (i % 2 === back ? ally(sprOf(u), x0 + allyOffset(i, n), y - back * 4, flip) : 0));
-  };
-  row(g.allies.L, 173, 497, 1);
-  row(g.allies.R, 277, 497, -1);
-  row(g.allies.M, 225, 472, 1);
-  ctx.restore();
+  // 옥상 일꾼: 자리 폭 안에 나란히 서고, 하나 걸러 조금 뒤에 서서 겹치지 않게 (쏘는 자리와 같은 간격)
+  for (const tw of ['M', 'L', 'R'] as const) {
+    const list = g.allies[tw], n = list.length;
+    for (const backRow of [1, 0]) {
+      list.forEach((u, i) => {
+        if (i % 2 !== backRow) return;
+        const face = tw === 'L' ? true : tw === 'R' ? false : i % 2 === 0;
+        drawAlly(ctx, u, TOWER_X[tw] + allyOffset(i, n), TOWER_Y[tw] - backRow * 3, face, time);
+      });
+    }
+  }
   // 옥상마다 현재/정원: 안전모 그림과 숫자
-  const nL = g.allies.L.length, nR = g.allies.R.length, nM = g.allies.M.length;
   const count = (n: number, cap: number, x: number, y: number) => {
     const s = `${n}/${cap}`;
-    ctx.font = `800 13px ${KR}`;
-    const tw = ctx.measureText(s).width, hx = x - tw / 2 - 6;
-    ctx.fillStyle = 'rgba(12,16,32,0.7)';
+    ctx.font = `800 12px ${KR}`;
+    const tw = ctx.measureText(s).width, hx0 = x - tw / 2 - 6;
+    ctx.fillStyle = 'rgba(12,16,32,0.62)';
     ctx.beginPath();
-    ctx.roundRect(hx - 9, y - 9, tw + 24, 18, 6);
+    ctx.roundRect(hx0 - 9, y - 8.5, tw + 24, 17, 6);
     ctx.fill();
     ctx.fillStyle = PAL.orange;
     ctx.beginPath();
-    ctx.arc(hx, y + 2, 5.5, Math.PI, 0);
+    ctx.arc(hx0, y + 2, 5, Math.PI, 0);
     ctx.fill();
-    ctx.fillRect(hx - 7, y + 1.5, 14, 2.2);
-    outlinedText(ctx, s, x + 6, y + 0.5, 13, n >= cap ? '#ffb3a7' : PAL.bone);
+    ctx.fillRect(hx0 - 6.5, y + 1.5, 13, 2);
+    outlinedText(ctx, s, x + 6, y + 0.5, 12, n >= cap ? '#ffb3a7' : PAL.bone);
   };
-  count(nL, g.cap('L'), cx(173), cy(561));
-  count(nR, g.cap('R'), cx(277), cy(561));
-  count(nM, g.cap('M'), CASTLE_X, cy(538));
+  if (g.phase !== 'title') {
+    count(g.allies.L.length, g.cap('L'), TOWER_X.L, HOUSE.deck + 16);
+    count(g.allies.R.length, g.cap('R'), TOWER_X.R, HOUSE.deck + 16);
+    count(g.allies.M.length, g.cap('M'), TOWER_X.M, HOUSE.room.t - 50);
+  }
 
   // 가시
   if (g.has('spikes')) {
@@ -895,7 +558,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const fade = e.state === 'dead' ? Math.max(0, Math.min(1, 1 - (e.deadT - 1.6))) : 1;
     if (fade <= 0) continue;
     ctx.globalAlpha = fade;
-    drawEnemy(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0 || e.slowT > 0);
+    drawEnemy(ctx, e, g);
     // 타는 적: 몸 위에 흔들리는 불빛
     if (e.burnT > 0 && e.state !== 'dead') {
       const c = g.center(e);
@@ -903,6 +566,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     }
   }
   ctx.globalAlpha = 1;
+  drawSmoke(ctx, g);
 
   // 남산 보급 낙하: 지원 상자가 하늘에서 비스듬히 떨어진다
   for (const m of g.meteors) {
@@ -1035,6 +699,20 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
         const a = (i / 6) * Math.PI * 2 + 0.3, r = 10 + 40 * k;
         line(ctx, f.x + Math.cos(a) * r * 0.5, f.y + Math.sin(a) * r * 0.5, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r);
       }
+    } else if (f.kind === 'splash') {
+      // 수중 기체가 올라오는 물보라
+      const k = f.t / EFFECT_LIFE.splash;
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = 'rgba(200,235,240,0.85)';
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI * (0.1 + 0.8 * (i / 9)), r = 8 + 30 * k;
+        ctx.fillRect(f.x - Math.cos(a) * r - 1.5, f.y - Math.sin(a) * r * 1.4 + 40 * k * k, 3, 4);
+      }
+      ctx.strokeStyle = 'rgba(200,235,240,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y, 14 + 26 * k, 4 + 3 * k, 0, 0, Math.PI * 2);
+      ctx.stroke();
     } else burst(ctx, f.x, f.y, f.t / 0.3, 22);
   }
   ctx.globalAlpha = 1;
@@ -1118,22 +796,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
 }
 
 // ---------------- 메뉴에서 쓰는 그림 ----------------
-const chapterBg = new Map<number, string>();
-// 지도 장 배경: 장마다 대표 배경을 작게 그려 이미지 주소로
+// 지도 막 배경: 막마다 배경 그림
 export function chapterArt(chapter: number) {
-  let u = chapterBg.get(chapter);
-  if (u) return u;
-  const t = themeOf(chapter, 1), w = 450, h = 520, S = 1;
-  const ch = buildChapter(t, w, S);
-  const { c, g } = surface(w, h, S);
-  seed(9);
-  paintSky(g, w, h, ch.sky);
-  for (const l of ch.layers) g.drawImage(l.c, 0, h - STRIP_H, w, STRIP_H);
-  vignette(g, w, h, 0.35);
-  grain(g, w, h, 0.1);
-  u = c.toDataURL('image/jpeg', 0.8);
-  chapterBg.set(chapter, u);
-  return u;
+  return spriteUrl(`bg-c${themeOf(chapter) + 1}` as SpriteName);
 }
 export { drawLogo } from './art';
 // 남는 도구 (다른 파일에서 쓸 수 있게)

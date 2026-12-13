@@ -1,4 +1,4 @@
-// 남산지키기 화풍을 코드로 그리는 도구 모음: 2160년 이태원 돌계단 골목의 저녁 여섯 시, 노을빛 주황과 짙은 남색 바다.
+// 블루버드(옛 이름 남산지키기) 화풍을 코드로 그리는 도구 모음: 2160년 이태원 돌계단 골목의 저녁 여섯 시, 노을빛 주황과 짙은 남색 바다.
 import { t } from './content/texts';
 
 // 모든 큰 그림은 시작할 때 오프스크린 캔버스에 한 번 그려 두고, 매 프레임에는 옮겨 그리기만 한다.
@@ -564,7 +564,7 @@ if (typeof document !== 'undefined' && document.fonts) {
     fontWatchers.forEach((f) => f());
   };
   document.fonts.addEventListener?.('loadingdone', bump);
-  Promise.all([document.fonts.load(`900 40px Cinzel`, 'MILE ZERO'), document.fonts.load(`800 40px Hahmlet`, '남산지키기웨이브콤보베스퍼의기체등장스테이지골목을지켰다0123456789')]).then(bump, () => 0);
+  Promise.all([document.fonts.load(`900 40px Cinzel`, 'MILE ZERO'), document.fonts.load(`800 40px Hahmlet`, '블루버드남산지키기웨이브콤보베스퍼의기체등장스테이지골목을지켰다0123456789')]).then(bump, () => 0);
 }
 
 
@@ -1219,7 +1219,7 @@ export function groundFront(g: C2, W: number, y0: number, H: number) {
   }
 }
 
-// ---- 타이틀 로고 (시작 화면): 놋쇠 숫자 0 위에 남산지키기, 아래 MILE ZERO ----
+// ---- 타이틀 로고 (시작 화면): 놋쇠 숫자 0 위에 블루버드, 아래 MILE ZERO ----
 export function drawLogo(cv: HTMLCanvasElement) {
   const W = 700, H = 360, S = Math.min(2, window.devicePixelRatio || 1);
   cv.width = W * S;

@@ -378,7 +378,7 @@ html, body {
 .confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: fall 2s linear both; }
 @keyframes fall { to { transform: translateY(840px) rotate(720deg); } }
 
-/* ===== 아트 v3: 남산지키기 (이태원 돌계단 골목의 저녁 여섯 시). 위 규칙을 덮어쓴다 ===== */
+/* ===== 아트 v3: 블루버드 (이태원 돌계단 골목의 저녁 여섯 시). 위 규칙을 덮어쓴다 ===== */
 :root {
   --ink: #0c1020; --bone: #f3e6d0; --bone2: #c9bba6; --toxic: #6cc6ff; --blue: #4a8fe0; --orange: #f0904a; --gold: #e0a94a;
   --stone-hi: #3a4a7a; --stone: #233058; --stone-lo: #141c38; --banner: #8c3a2a; --brick: #a8432e;
@@ -493,3 +493,8 @@ html, body { background: radial-gradient(circle at 50% 35%, #3a2f5c, #0c1020 75%
 .near { background: rgba(140,58,42,.92); border-color: var(--ink); }
 .unlock { color: var(--toxic); }
 .share-img { border-color: var(--ink); }
+
+/* 첫 화면 로고 아래 세 아이 (로미, 핀, 아이다) */
+.heroes { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 132px; margin: -18px 0 2px; pointer-events: none; }
+.heroes img { height: 100%; width: auto; filter: drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
+.heroes img:nth-child(2) { height: 88%; }

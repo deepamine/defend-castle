@@ -1,23 +1,26 @@
 {
+  "world": {
+    "foe": "철갈매기단"
+  },
   "game": {
-    "name": "남산지키기"
+    "name": "블루버드"
   },
   "title": {
-    "logo": "남산지키기",
+    "logo": "블루버드",
     "tag": "Mile Zero",
-    "howTo": "골목으로 몰려오는 기체를 장갑으로 들어<br>높이 던지세요. 던진 기체로<br>다른 기체를 맞히면 콤보!<br>파란집 마당에 떨어뜨리면 옥상 일꾼이 됩니다.",
+    "howTo": "{foe}이 징발한 기체를 장갑으로 들어<br>높이 던지세요. 던진 기체로<br>다른 기체를 맞히면 콤보!<br>파란집 마당에 떨어뜨리면 신호가 끊겨 옥상 일꾼이 됩니다.",
     "continue": "이어하기",
     "start": "시작하기",
     "soundSettings": "[[wrench]] 소리 설정",
     "artThe": "2160 서울 군도, 이태원",
-    "artMain": "남산지키기",
+    "artMain": "블루버드",
     "artSub": "MILE ZERO"
   },
   "play": {
     "combo": "{n} 콤보!",
     "lastWave": "마지막 웨이브",
     "wave": "웨이브 {wave}/{total}",
-    "bossAppears": "베스퍼의 기체 등장",
+    "bossAppears": "{foe} 등장",
     "towerFull": "옥상이 꽉 찼어",
     "bossDown": "기체 격파!",
     "gold": "+{g} 부품",
@@ -31,7 +34,12 @@
     "castle": "파란집",
     "hudStage": "스테이지",
     "hudWave": "웨이브",
-    "hudScore": "점수"
+    "hudScore": "점수",
+    "hookSteal": "갈고리에 일꾼이 밀려났어",
+    "shieldBlock": "방패!",
+    "shieldBreak": "방패가 떨어졌다",
+    "boomHouse": "자폭!",
+    "smokeHide": "연막"
   },
   "cardPick": {
     "title": "웨이브 {wave}/{total} 클리어!",
@@ -78,10 +86,15 @@
     "combo": "최대 콤보 {n} 이상"
   },
   "enemies": {
-    "basic": "작업 기체",
-    "balloon": "정찰 드론",
-    "heavy": "경비 기체",
-    "giant": "크레인 기체"
+    "basic": "징발 기체",
+    "balloon": "드론 기체",
+    "heavy": "장갑 기체",
+    "giant": "크레인 기체",
+    "crab": "수중 기체",
+    "shield": "방패 기체",
+    "bomber": "자폭 기체",
+    "hook": "갈고리 기체",
+    "smoke": "연막 기체"
   },
   "result": {
     "missionsDone": "[[clipboard]] 미션 {n}개 완료! 지도에서 보상을 받아",
@@ -90,14 +103,14 @@
   },
   "clear": {
     "unlocked": "[[unlock]] {chapter} 열림!",
-    "chapterTitle": "{n}장 골목을 지켰다!",
-    "stageTitle": "골목을 지켰다! 스테이지 {n}",
+    "chapterTitle": "{n}막 방어선을 지켰다!",
+    "stageTitle": "방어선을 지켰다! 스테이지 {n}",
     "result": "점수 {score}{bestMark}, 최대 콤보 {combo}",
     "bestMark": " (최고 기록!)",
     "gold": "[[parts]] +{gold}",
     "adGold": "[[ad]] 광고 보고 부품 +{gold}",
     "goldDoubled": "[[parts]] +{gold} (2배!)",
-    "shareChapter": "{n}장 골목을 지켰다",
+    "shareChapter": "{n}막 방어선을 지켰다",
     "shareStage": "스테이지 {n} 클리어",
     "shareSub": "{chapter}, {stage}",
     "allDone": "모든 스테이지를 깼어! 별을 더 모아 봐.",
@@ -106,7 +119,7 @@
     "replayForStars": "다시 해서 별 모으기"
   },
   "revive": {
-    "title": "대문이 뚫리기 직전!",
+    "title": "방어선이 뚫리기 직전!",
     "sub": "광고를 보면 체력 절반으로 다시 버텨.<br>대문에 붙은 기체는 튕겨 나가.",
     "near": "마지막 웨이브, 기체 {n}대 남았어!",
     "ad": "[[ad]] 광고 보고 다시 버티기",
@@ -114,7 +127,7 @@
   },
   "over": {
     "near": "아깝다! 기체 {n}대만 더 막으면 클리어였어",
-    "title": "파란집이 뚫렸다",
+    "title": "방어선이 뚫렸다",
     "result": "스테이지 {stage}, 웨이브 {wave}/{total}에서 짐<br>점수 {score}, 최대 콤보 {combo}<br>[[parts]] +{gold} (모은 부품은 그대로 받아)",
     "freeHeart": "1~5스테이지는 도시락이 줄지 않아.",
     "lostHeart": "[[box]] 도시락 1개를 썼어 (남은 도시락 {hearts}/{max})",
@@ -134,7 +147,7 @@
     "shareWin": "성공!",
     "shareWave": "웨이브 {wave}/4",
     "title": "[[calendar]] 오늘의 도전",
-    "desc": "오늘 날짜로 정해진 한 판이야. 같은 날이면 누구나 같은 기체가 같은 순서로 와. 마지막 웨이브에는 크레인 기체가 와.<br>도시락 없이 몇 번이든 할 수 있고, 가장 높은 점수가 남아.",
+    "desc": "오늘 날짜로 정해진 한 판이야. 같은 날이면 누구나 같은 기체가 같은 순서로 와. 마지막 웨이브에는 {foe} 보스가 와.<br>도시락 없이 몇 번이든 할 수 있고, 가장 높은 점수가 남아.",
     "record": "오늘 최고 {best}점, {plays}번 도전",
     "go": "▶ 도전"
   },
@@ -149,7 +162,7 @@
     "imageAlt": "결과 이미지",
     "rewardReady": "오늘 처음 공유하면 [[parts]] {g}",
     "rewardTaken": "오늘 공유 보상은 받았어",
-    "message": "남산지키기 {title}{stars} 점수 {score}, 최대 콤보 {combo}",
+    "message": "블루버드 {title}{stars} 점수 {score}, 최대 콤보 {combo}",
     "now": "[[share]] 공유하기",
     "copied": "링크를 복사했어",
     "shared": "공유했어",
@@ -158,7 +171,7 @@
   },
   "map": {
     "stageLabel": "스테이지 {n}",
-    "chapter": "{n}장 {name}",
+    "chapter": "{n}막 {name}",
     "chapterLocked": "[[lock]] 별 {need}개 필요",
     "chapterStars": "[[star]] {have}/{max}",
     "login": "출석",
@@ -176,29 +189,51 @@
   },
   "chapters": {
     "c1": {
-      "name": "이태원 돌계단",
-      "boss": "셔터 뜯개"
+      "name": "이태원 골목",
+      "boss": "{foe} 선봉대장"
     },
     "c2": {
-      "name": "0마일 나루",
-      "boss": "케른 호위선"
+      "name": "공원 언덕",
+      "boss": "{foe} 포격선"
     },
     "c3": {
-      "name": "남산 뱃길",
-      "boss": "베스퍼의 대리 기체"
+      "name": "남산 지원선",
+      "boss": "{foe} 선장"
     }
   },
   "stages": {
-    "themes": {
-      "plain": "저녁 골목",
-      "balloons": "드론 떼",
-      "mixed": "뒤섞인 행렬",
-      "armored": "경비 행진",
-      "rush": "막차 시간",
-      "sky": "하늘 정찰",
-      "horde": "몰려오는 기체",
-      "ironwall": "철판 장벽",
-      "assault": "총습격"
+    "c1": {
+      "s1": "저녁 여섯 시 밥집 골목",
+      "s2": "물 든 아랫계단",
+      "s3": "0마일 나루",
+      "s4": "수리점 앞 좁은 길",
+      "s5": "정전된 시장 골목",
+      "s6": "빨래 줄 걸린 옥상길",
+      "s7": "비 오는 돌계단",
+      "s8": "등대 아래 선착장",
+      "s9": "파란 대문 앞"
+    },
+    "c2": {
+      "s1": "공원 돌담",
+      "s2": "안개 낀 산책로",
+      "s3": "느티나무 아래",
+      "s4": "무너진 정자",
+      "s5": "연못 둘레길",
+      "s6": "언덕 위 배수로",
+      "s7": "등나무 쉼터",
+      "s8": "밤의 텃밭",
+      "s9": "전망대 계단"
+    },
+    "c3": {
+      "s1": "남산 지원선 부두",
+      "s2": "본부 아래 수리소",
+      "s3": "크레인 하역장",
+      "s4": "케이블카 옛 정류장",
+      "s5": "송신탑 발전실",
+      "s6": "연료 창고 뒷길",
+      "s7": "지원선 갑판",
+      "s8": "안개 속 방파제",
+      "s9": "본부 정문"
     }
   },
   "stageSheet": {
@@ -235,7 +270,7 @@
     },
     "freeze": {
       "name": "핀의 숨",
-      "desc": "핀이 숨을 참는 5초 동안 걷던 기체가 멈춰"
+      "desc": "핀이 숨을 참는 5초 동안 골목의 기체와 날아오던 드론이 멈춰"
     },
     "slow": {
       "name": "밀물",
@@ -394,11 +429,11 @@
   "allies": {
     "archer": {
       "name": "못총 이웃",
-      "desc": "양쪽 옥상. 가까운 기체에 못을 쏴. 싸고 빠르지만 경비 기체에는 약해."
+      "desc": "양쪽 옥상. 가까운 기체에 못을 쏴. 싸고 빠르지만 장갑 기체에는 약해."
     },
     "crossbow": {
       "name": "작살 선원",
-      "desc": "양쪽 옥상. 경비 기체와 크레인 기체부터 노려 철판을 뚫는 작살을 쏴 (무거운 기체에 75)."
+      "desc": "양쪽 옥상. 장갑 기체와 크레인 기체부터 노려 철판을 뚫는 작살을 쏴 (무거운 기체에 75)."
     },
     "wizard": {
       "name": "용접공",
@@ -425,7 +460,7 @@
       },
       "t3": {
         "name": "유압 증폭",
-        "desc": "경비 기체도 높이 들어 던질 수 있음"
+        "desc": "장갑 기체도 높이 들어 던질 수 있음"
       },
       "t4": {
         "name": "계단 충격",
@@ -460,14 +495,14 @@
         "desc": "못이 맞은 자리에 작은 폭발"
       },
       "a4": {
-        "name": "조합장 아이다",
+        "name": "옥탑의 핀",
         "desc": "옥탑 자리 +1, 용접공 피해 1.5배"
       }
     },
     "branches": {
-      "throw": "장갑",
-      "defense": "파란집",
-      "allies": "옥상 일꾼"
+      "throw": "로미 (장갑)",
+      "defense": "아이다 (파란집)",
+      "allies": "핀 (옥상)"
     },
     "learned": "배움"
   },
@@ -475,15 +510,15 @@
     "packs": {
       "chip": {
         "name": "8비트",
-        "desc": "낮게 깔린 옛날 게임기 소리"
+        "desc": "낮고 작은 옛날 게임기 소리"
       },
       "toon": {
         "name": "둔탁한",
-        "desc": "둥근 저음, 쿵, 퉁"
+        "desc": "둥글고 부드러운 소리"
       },
       "epic": {
         "name": "어두운 808",
-        "desc": "깊은 808 저음과 낮은 금관"
+        "desc": "큰 낙하와 보스에만 깊은 808"
       }
     },
     "title": "소리 스타일",

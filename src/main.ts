@@ -18,11 +18,14 @@ import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
 import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
 import { icon } from './icons';
+import { spriteUrl } from './sprites';
 
 fillStatic();
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach((el) => (el.innerHTML = icon(el.dataset.ic!)));
 document.getElementById('gear')!.innerHTML = icon('wrench');
 const game = new Game();
+// 주소에 ?debug 가 있으면 콘솔에서 game 을 만질 수 있다 (화면 확인용)
+if (new URLSearchParams(location.search).has('debug')) (window as unknown as { game: Game }).game = game;
 const root = document.getElementById('game')!;
 const cv = document.getElementById('cv') as HTMLCanvasElement;
 const ctx = cv.getContext('2d')!;
@@ -118,7 +121,7 @@ function startStage(n: number, boosters: string[] = []) {
     if (id === 'ally') o.allyStart = true;
     if (id === 'gold2') o.goldMul = 2;
   }
-  setTheme(st.chapter, st.n);
+  setTheme(st.chapter);
   game.startStage(st, o);
 }
 function startDaily() {
@@ -147,6 +150,11 @@ function showOverlay(p: Phase) {
     logo.className = 'logo-cv';
     drawLogo(logo);
     overlay.prepend(logo);
+    // 로고 아래 세 아이: 로미, 핀, 아이다
+    const heroes = document.createElement('div');
+    heroes.className = 'heroes';
+    heroes.innerHTML = (['hero-romi', 'hero-finn', 'hero-aida'] as const).map((n) => `<img src="${spriteUrl(n)}" alt="">`).join('');
+    logo.after(heroes);
     overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
     overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
   } else if (p === 'map') {

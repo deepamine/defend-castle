@@ -1,7 +1,7 @@
 // 결과 이미지(캔버스 → PNG)와 공유. Web Share API로 이미지 파일을 보내고, 안 되면 글과 링크, 그것도 안 되면 링크 복사.
 // 공유하면 하루 한 번 부품 30.
 
-import { drawCastleAt } from './render';
+import { drawSceneAt } from './render';
 import { KR } from './art';
 import { data, save } from './save';
 import { dayKey } from './meta';
@@ -12,8 +12,6 @@ export const SHARE_GOLD = 30;
 
 export interface ShareInfo { title: string; sub: string; stars: number | null; score: number; combo: number; chapter: number }
 
-// 장마다 하늘: 저녁 여섯 시 노을, 나루의 해 질 녘, 남산 뱃길의 밤
-const SKY = [['#3a2f5c', '#f0904a'], ['#24305a', '#e07a4a'], ['#0b1030', '#2c3a72']];
 const W = 720, H = 900;
 
 function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, on: boolean) {
@@ -47,22 +45,13 @@ export function resultImage(info: ShareInfo) {
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
-  const [top, bottom] = SKY[info.chapter] ?? SKY[0];
-  const g = ctx.createLinearGradient(0, 0, 0, 640);
-  g.addColorStop(0, top);
-  g.addColorStop(1, bottom);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  // 짙은 남색 바다와 돌계단 골목, 파란집
-  ctx.fillStyle = '#141a3a';
-  ctx.fillRect(0, 560, W, 130);
-  ctx.fillStyle = 'rgba(240,144,74,0.35)';
-  for (let i = 0; i < 9; i++) ctx.fillRect(W / 2 - 120 + ((i * 53) % 240), 580 + i * 12, 60 + ((i * 37) % 70), 3);
-  ctx.fillStyle = '#4a4650';
-  ctx.fillRect(0, 690, W, H - 690);
-  ctx.fillStyle = '#5e5a62';
-  for (let y = 690; y < H; y += 26) ctx.fillRect(0, y, W, 4);
-  drawCastleAt(ctx, W / 2, 690, 1.2);
+  // 막의 배경 그림과 파란집
+  drawSceneAt(ctx, info.chapter, W, H, 700, 1.25);
+  const veil = ctx.createLinearGradient(0, 0, 0, 260);
+  veil.addColorStop(0, 'rgba(12,16,32,0.55)');
+  veil.addColorStop(1, 'rgba(12,16,32,0)');
+  ctx.fillStyle = veil;
+  ctx.fillRect(0, 0, W, 260);
   // 글
   text(ctx, t('game.name'), W / 2, 62, 46, '#e0a94a');
   ctx.font = `700 20px 'Cinzel', Georgia, serif`;

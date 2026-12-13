@@ -1,6 +1,7 @@
 // 편집기에 보여 줄 묶음 이름과 글이 나오는 곳. 게임에는 쓰이지 않는다.
 
 export const GROUPS: Record<string, { label: string; where: string }> = {
+  world: { label: '세계관 이름', where: '적 조직 이름. 다른 글의 {foe} 자리에 모두 들어감 (보스 이름, 첫 화면 설명, 보스 등장 띠)' },
   game: { label: '게임 이름', where: '브라우저 탭 제목, 공유 이미지 맨 위, 공유 문구' },
   title: { label: '첫 화면', where: '게임을 처음 열면 나오는 제목 화면' },
   play: { label: '판 안 글', where: '전투 중 화면 위에 뜨는 글과 위쪽 정보 막대' },
@@ -16,8 +17,8 @@ export const GROUPS: Record<string, { label: string; where: string }> = {
   share: { label: '결과 공유', where: '공유 버튼, 공유 창, 공유 이미지, 공유 문구' },
   map: { label: '지도', where: '스테이지 지도 화면의 장 제목과 아래 버튼' },
   lock: { label: '잠긴 스테이지', where: '아직 못 여는 스테이지를 눌렀을 때 이유' },
-  chapters: { label: '장 이름과 보스', where: '지도의 장 제목, 각 장 마지막 스테이지의 보스 기체 이름' },
-  stages: { label: '스테이지 이름', where: '스테이지 창 제목 아래 이름. 열 스테이지가 이 이름을 돌려 씀' },
+  chapters: { label: '막 이름과 보스', where: '지도의 막 제목, 각 막 마지막 스테이지의 보스 이름' },
+  stages: { label: '스테이지 이름', where: '스테이지 창 제목 아래 이름. 막마다 아홉 개 (열 번째는 보스 이름)' },
   stageSheet: { label: '스테이지 창', where: '지도에서 스테이지를 누르면 뜨는 시작 창' },
   boosters: { label: '시작 부스터', where: '스테이지 창에서 시작 전에 고르는 부스터' },
   powers: { label: '지원 장비', where: '전투 중 아래쪽 동그란 버튼 세 개' },
@@ -35,6 +36,7 @@ export const GROUPS: Record<string, { label: string; where: string }> = {
 
 // 이름만으로 알기 어려운 글의 설명
 export const NOTES: Record<string, string> = {
+  'world.foe': '여기만 바꾸면 모든 글의 적 조직 이름이 바뀐다. 바로 뒤 조사(이, 가)는 받침에 맞게 확인',
   'title.logo': '<br>은 줄바꿈',
   'title.tag': '제목 옆 작은 글 (부제)',
   'title.artThe': '로고 위 작은 글',
