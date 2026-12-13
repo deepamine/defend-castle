@@ -1,5 +1,6 @@
 import { DT, Ragdoll, HIP, HEAD } from './physics';
 import { CARDS, Card } from './cards';
+import { SHOP, TREE } from './shop';
 
 // 논리 해상도 9:16
 export const W = 450, H = 800, GROUND = 690;
@@ -13,8 +14,7 @@ export const CASTLE_L = cx(150), CASTLE_R = cx(300);
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
 export const WAVE_COUNT = 5;
-const MAX_ACTIVE = 24;
-const MAX_ARCHERS = 8;
+const MAX_ACTIVE = 26;
 
 export interface Rect { l: number; r: number; t: number }
 // 성벽, 양쪽 탑, 가운데 망루
@@ -27,22 +27,23 @@ export const CASTLE_RECTS: Rect[] = [
 
 export type Kind = 'basic' | 'balloon' | 'heavy';
 export type EState = 'walk' | 'attack' | 'rag' | 'dead';
-export type Phase = 'title' | 'play' | 'pick' | 'over' | 'win';
+export type Phase = 'title' | 'play' | 'pick' | 'shop' | 'over' | 'win';
+export type Tower = 'L' | 'R' | 'M';
 
 interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
 export const KINDS: Record<Kind, KindDef> = {
-  basic: { hp: 100, speed: 24, dps: 3.5, s: 1, score: 10 },
-  balloon: { hp: 80, speed: 27, dps: 3, s: 0.95, score: 15 },
-  heavy: { hp: 200, speed: 15, dps: 6, s: 1.3, score: 30 },
+  basic: { hp: 100, speed: 25, dps: 5.5, s: 1, score: 10 },
+  balloon: { hp: 80, speed: 28, dps: 4.5, s: 0.95, score: 15 },
+  heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
 };
 
 interface WaveDef { count: number; interval: number; mix: Partial<Record<Kind, number>>; speedMul: number }
 const WAVES: WaveDef[] = [
-  { count: 10, interval: 1.5, mix: { basic: 1 }, speedMul: 1 },
-  { count: 20, interval: 1.0, mix: { basic: 0.7, balloon: 0.3 }, speedMul: 1.2 },
-  { count: 24, interval: 0.9, mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, speedMul: 1.25 },
-  { count: 32, interval: 0.75, mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, speedMul: 1.35 },
-  { count: 40, interval: 0.65, mix: { basic: 0.45, balloon: 0.3, heavy: 0.25 }, speedMul: 1.5 },
+  { count: 12, interval: 1.4, mix: { basic: 1 }, speedMul: 1 },
+  { count: 22, interval: 0.8, mix: { basic: 0.7, balloon: 0.3 }, speedMul: 1.3 },
+  { count: 30, interval: 0.6, mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, speedMul: 1.5 },
+  { count: 38, interval: 0.48, mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, speedMul: 1.7 },
+  { count: 48, interval: 0.4, mix: { basic: 0.45, balloon: 0.3, heavy: 0.25 }, speedMul: 1.85 },
 ];
 
 export interface Enemy {
@@ -64,6 +65,9 @@ export interface Enemy {
   floatT: number;
   charged: boolean;
   exploded: boolean;
+  quaked: boolean;
+  lastImpact: number;
+  fullMsg: boolean;
   hitCd: number;
   impCd: number;
   deadT: number;
@@ -76,8 +80,12 @@ export type Effect =
   | { kind: 'bolt'; pts: number[]; t: number }
   | { kind: 'spark'; x: number; y: number; t: number }
   | { kind: 'pop'; x: number; y: number; t: number }
-  | { kind: 'pillar'; x: number; y: number; t: number };
-export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1 };
+  | { kind: 'pillar'; x: number; y: number; t: number }
+  | { kind: 'magic'; x: number; y: number; t: number };
+export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45 };
+// 탑 위치 (성 좌표 기준 x를 줄인 값)
+export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTLE_X };
+const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
@@ -111,7 +119,11 @@ export class Game {
   shake = 0;
   time = 0;
   slow = 1;
-  archers = 0;
+  allies: Record<Tower, number> = { L: 0, R: 0, M: 0 };
+  gold = 0;
+  waveBonus = 0;
+  ups = new Map<string, number>(); // 상점 단계
+  skills = new Set<string>(); // 기술 트리
   bannerT = 0;
   private acc = 0;
   private spawnList: Kind[] = [];
@@ -119,6 +131,7 @@ export class Game {
   private spawnInterval = 1;
   private speedMul = 1;
   private archerT = 0;
+  private mageT = 0;
   private nextId = 1;
   private pairHits = new Map<number, number>(); // 같은 두 적이 계속 맞부딪혀 콤보가 부풀지 않게
   onPhase?: (p: Phase) => void;
@@ -133,9 +146,12 @@ export class Game {
     this.arrows = [];
     this.grabs.clear();
     this.cards.clear();
+    this.ups.clear();
+    this.skills.clear();
+    this.allies = { L: 0, R: 0, M: 0 };
     this.castleHp = MAX_HP;
     this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
-    this.shake = this.time = this.archers = 0;
+    this.shake = this.time = this.gold = this.waveBonus = 0;
     this.slow = 1;
     this.startWave(1);
   }
@@ -147,7 +163,68 @@ export class Game {
     return this.lvl(id) > 0;
   }
   fallMul() {
-    return 1 + 0.5 * this.lvl('heavy');
+    return 1 + 0.5 * this.lvl('heavy') + (this.sk('t1') ? 0.2 : 0);
+  }
+  upg(id: string) {
+    return this.ups.get(id) ?? 0;
+  }
+  sk(id: string) {
+    return this.skills.has(id);
+  }
+  get archers() {
+    return this.allies.L + this.allies.R;
+  }
+  maxHp() {
+    return MAX_HP + 25 * this.upg('wall') + (this.sk('d4') ? 40 : 0);
+  }
+  cap(t: Tower) {
+    if (t === 'M') return this.sk('a4') ? 2 : this.sk('a2') ? 1 : 0;
+    return 1 + this.upg('cap');
+  }
+  private castleDmgMul() {
+    return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1);
+  }
+
+  // ---- 상점과 기술 트리 ----
+  shopCost(id: string) {
+    const it = SHOP.find((i) => i.id === id)!;
+    const lv = this.upg(id);
+    if (it.max && lv >= it.max) return null;
+    if (id === 'repair' && this.castleHp >= this.maxHp()) return null;
+    return it.cost(lv);
+  }
+  buy(id: string) {
+    if (this.phase !== 'shop') return false;
+    const c = this.shopCost(id);
+    if (c === null || c > this.gold) return false;
+    this.gold -= c;
+    this.ups.set(id, this.upg(id) + 1);
+    if (id === 'repair') this.castleHp = Math.min(this.maxHp(), this.castleHp + 30);
+    if (id === 'wall') this.castleHp += 25;
+    this.sfx?.('card');
+    return true;
+  }
+  // 가지 안에서 아직 안 배운 첫 칸만 배울 수 있다
+  skillState(id: string): 'owned' | 'next' | 'locked' {
+    if (this.sk(id)) return 'owned';
+    for (const b of TREE) {
+      const i = b.nodes.findIndex((n) => n.id === id);
+      if (i >= 0) return i === 0 || this.sk(b.nodes[i - 1].id) ? 'next' : 'locked';
+    }
+    return 'locked';
+  }
+  learn(id: string) {
+    if (this.phase !== 'shop' || this.skillState(id) !== 'next') return false;
+    const node = TREE.flatMap((b) => b.nodes).find((n) => n.id === id)!;
+    if (node.cost > this.gold) return false;
+    this.gold -= node.cost;
+    this.skills.add(id);
+    if (id === 'd4') this.castleHp += 40;
+    this.sfx?.('convert');
+    return true;
+  }
+  nextWave() {
+    if (this.phase === 'shop') this.startWave(this.wave + 1);
   }
 
   private setPhase(p: Phase) {
@@ -176,10 +253,10 @@ export class Game {
 
   chooseCard(id: string) {
     if (this.phase !== 'pick') return;
-    if (id === 'repair') this.castleHp = Math.min(MAX_HP, this.castleHp + 40);
+    if (id === 'repair') this.castleHp = Math.min(this.maxHp(), this.castleHp + 40);
     this.cards.set(id, this.lvl(id) + 1);
     this.sfx?.('card');
-    this.startWave(this.wave + 1);
+    this.setPhase('shop');
   }
 
   private pickChoices() {
@@ -222,6 +299,8 @@ export class Game {
     for (const e of this.enemies) this.updateEnemy(e, dt);
     this.collideProjectiles();
     this.updateArchers(dt);
+    this.updateMages(dt);
+    if (this.sk('d2')) this.castleHp = Math.min(this.maxHp(), this.castleHp + 0.2 * dt);
     this.updateArrows(dt);
 
     for (const p of this.popups) p.t += dt;
@@ -244,6 +323,8 @@ export class Game {
       if (this.wave >= WAVE_COUNT) {
         this.setPhase('win');
       } else {
+        this.waveBonus = 10 + 5 * this.wave;
+        this.gold += this.waveBonus;
         this.pickChoices();
         this.setPhase('pick');
       }
@@ -259,7 +340,7 @@ export class Game {
       hp: d.hp, maxHp: d.hp, s: d.s, walkT: Math.random() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
-      hitCd: 0, impCd: 0, deadT: 0, hurtT: 0,
+      hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, deadT: 0, hurtT: 0,
     });
   }
 
@@ -286,8 +367,10 @@ export class Game {
           e.state = 'attack';
         }
       } else {
-        this.castleHp -= KINDS[e.kind].dps * dt;
-        this.castleHitAcc += KINDS[e.kind].dps * dt;
+        const d = KINDS[e.kind].dps * this.castleDmgMul() * dt;
+        this.castleHp -= d;
+        this.castleHitAcc += d;
+        if (this.sk('d3')) this.damage(e, 8 * dt);
         if (this.castleHitAcc >= 2) {
           this.castleHitAcc = 0;
           this.sfx?.('castle');
@@ -317,7 +400,7 @@ export class Game {
       r.pin = grab.idx;
       const p = r.pts[grab.idx];
       // 중갑병은 낮게만 들린다
-      const ty = e.kind === 'heavy' ? Math.max(grab.ty, GROUND - 70) : grab.ty;
+      const ty = e.kind === 'heavy' ? Math.max(grab.ty, GROUND - (this.sk('t3') ? 220 : 70)) : grab.ty;
       p.px = p.x;
       p.py = p.y;
       p.x += (grab.tx - p.x) * 0.35;
@@ -328,11 +411,18 @@ export class Game {
     r.integrate(g, damp);
     r.solve(3);
 
-    if (!e.held && e.state === 'rag' && e.kind !== 'heavy' && this.has('archer') && this.archers < MAX_ARCHERS) {
+    if (!e.held && e.state === 'rag' && e.kind !== 'heavy') {
       const c = r.center();
       if (c.x > CASTLE_L && c.x < CASTLE_R && c.y > cy(400) && c.y < GROUND) {
-        this.convert(e);
-        return;
+        const t = this.towerFor(c.x);
+        if (t) {
+          this.convert(e, t);
+          return;
+        }
+        if (!e.fullMsg) {
+          e.fullMsg = true;
+          this.popup(c.x, cy(400), '탑이 꽉 찼어요', '#ffb3a7', 15, 0.9);
+        }
       }
     }
 
@@ -393,7 +483,13 @@ export class Game {
       e.charged = false;
       this.lightning(e);
     }
-    let dmg = e.kind === 'heavy' ? 0 : Math.max(0, impact - 480) * 0.28 * this.fallMul();
+    e.lastImpact = impact;
+    const heavyMul = e.kind === 'heavy' ? (this.sk('t3') ? 0.5 : 0) : 1;
+    let dmg = Math.max(0, impact - 480) * 0.28 * this.fallMul() * heavyMul;
+    if (this.sk('t4') && !e.quaked && impact > 800) {
+      e.quaked = true;
+      this.quake(e);
+    }
     if (spike && impact > 200) dmg += 25;
     if (this.has('explode') && !e.exploded && impact > 650) {
       e.exploded = true;
@@ -439,10 +535,14 @@ export class Game {
     this.popBalloon(e);
     this.kills++;
     if (byThrow) this.bumpCombo();
-    const pts = KINDS[e.kind].score * Math.min(10, Math.max(1, this.combo));
-    this.score += pts;
+    const mul = Math.min(10, Math.max(1, this.combo));
+    this.score += KINDS[e.kind].score * mul;
+    // 금화: 종류별 기본 + 콤보 보너스 + 높이 떨어뜨린 보너스
+    const high = byThrow && e.lastImpact > 1100;
+    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1)) + Math.floor(mul / 2) + (high ? 2 : 0);
+    this.gold += g;
     const c = e.rag.center();
-    this.popup(c.x, c.y - 40, `+${pts}`, '#ffd23f', 18, 0.9);
+    this.popup(c.x, c.y - 40, `+${g}G${high ? ' 높이!' : ''}`, '#ffd23f', 17, 0.9);
   }
 
   private bumpCombo() {
@@ -459,15 +559,62 @@ export class Game {
     this.popup(c.x, c.y - 40, '펑!', '#ff8a7a', 16, 0.6);
   }
 
-  private convert(e: Enemy) {
-    const tx = e.rag!.center().x < CASTLE_X ? cx(172) : cx(278);
-    this.archers++;
+  // 떨어진 위치의 탑. 가운데 망루는 마법사 자리이고, 마법사가 없으면 가까운 쪽 탑으로 보낸다
+  private towerFor(x: number): Tower | null {
+    const free = (t: Tower) => this.allies[t] < this.cap(t);
+    if (x < cx(197.5)) return free('L') ? 'L' : null;
+    if (x > cx(252.5)) return free('R') ? 'R' : null;
+    if (this.cap('M') > 0) return free('M') ? 'M' : null;
+    const near: Tower = x < CASTLE_X ? 'L' : 'R', far: Tower = near === 'L' ? 'R' : 'L';
+    return free(near) ? near : free(far) ? far : null;
+  }
+
+  private convert(e: Enemy, t: Tower) {
+    this.allies[t]++;
     e.state = 'dead';
     e.deadT = 99;
     this.score += 20;
-    this.popup(tx, cy(400), '궁수 합류!', '#9dff8a', 18, 1.1);
-    this.effects.push({ kind: 'pillar', x: tx, y: cy(500), t: 0 });
+    const tx = TOWER_X[t];
+    this.popup(tx, cy(400), t === 'M' ? '마법사 합류!' : '궁수 합류!', t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
+    this.effects.push({ kind: 'pillar', x: tx, y: cy(t === 'M' ? 470 : 500), t: 0 });
     this.sfx?.('convert');
+  }
+
+  private quake(src: Enemy) {
+    const c = src.rag!.center();
+    this.effects.push({ kind: 'magic', x: c.x, y: GROUND - 6, t: 0 });
+    for (const b of this.enemies) {
+      if (b === src || b.state === 'dead' || b.held) continue;
+      if (Math.abs(this.center(b).x - c.x) < 60) this.damage(b, 20, true);
+    }
+  }
+
+  private updateMages(dt: number) {
+    const m = this.allies.M;
+    if (!m) return;
+    this.mageT -= dt;
+    if (this.mageT > 0) return;
+    this.mageT = 4.5 / m;
+    let target: Enemy | null = null, bd = 300;
+    for (const e of this.enemies) {
+      if (e.state === 'dead' || e.held) continue;
+      const d = Math.abs(this.center(e).x - CASTLE_X);
+      if (d < bd) {
+        bd = d;
+        target = e;
+      }
+    }
+    if (!target) return;
+    const c = this.center(target);
+    this.effects.push({ kind: 'bolt', pts: [CASTLE_X, cy(410), c.x, c.y], t: 0 });
+    this.effects.push({ kind: 'magic', x: c.x, y: c.y, t: 0 });
+    this.sfx?.('zap');
+    const dmg = 30 * (this.sk('a4') ? 1.5 : 1);
+    for (const e of this.enemies) {
+      if (e.state === 'dead' || e.held) continue;
+      const ce = this.center(e);
+      if (Math.hypot(ce.x - c.x, ce.y - c.y) < 55) this.damage(e, dmg);
+    }
   }
 
   private popup(x: number, y: number, text: string, color: string, size: number, life: number) {
@@ -520,7 +667,7 @@ export class Game {
     }
     if (b.kind === 'heavy') {
       // 중갑병은 쓰러지지 않고 위에서 떨어진 적에 크게 다친다
-      this.damage(b, rs * 0.16 * this.fallMul(), true);
+      this.damage(b, rs * 0.16 * this.fallMul() * (this.sk('t2') ? 1.5 : 1), true);
       a.rag!.addVel(-vx * 0.5, -vy * 0.5 - 200);
       return;
     }
@@ -532,7 +679,7 @@ export class Game {
     b.settle = 0;
     b.rag.addVel(vx * 0.7, vy * 0.7 - 180);
     a.rag!.addVel(-vx * 0.4, -vy * 0.4);
-    this.damage(b, rs * 0.03, true);
+    this.damage(b, rs * 0.03 * (this.sk('t2') ? 1.5 : 1), true);
   }
 
   private explode(c: { x: number; y: number }, src: Enemy) {
@@ -591,7 +738,7 @@ export class Game {
     if (!this.archers) return;
     this.archerT -= dt;
     if (this.archerT > 0) return;
-    this.archerT = Math.max(0.4, 3 / this.archers);
+    this.archerT = Math.max(0.35, (3 / this.archers) * (this.sk('a1') ? 0.7 : 1));
     let target: Enemy | null = null, bd = 260;
     for (const e of this.enemies) {
       if (e.state === 'dead' || e.held) continue;
@@ -603,7 +750,8 @@ export class Game {
     }
     if (!target) return;
     const c = this.center(target);
-    const fx = c.x < CASTLE_X ? cx(172) : cx(278), fy = cy(492);
+    const side: Tower = c.x < CASTLE_X ? (this.allies.L ? 'L' : 'R') : this.allies.R ? 'R' : 'L';
+    const fx = TOWER_X[side], fy = cy(492);
     const T = 0.55 + Math.abs(c.x - fx) / 900;
     const tx = target.state === 'walk' ? c.x + target.dir * target.speed * T : c.x;
     const g = GRAVITY * 0.5;
@@ -622,8 +770,16 @@ export class Game {
         if (e.state === 'dead' || e.held) continue;
         const c = this.center(e);
         if (Math.hypot(c.x - a.x, c.y - a.y) < 16 * e.s) {
-          this.damage(e, e.kind === 'heavy' ? 20 : 35);
+          this.damage(e, (e.kind === 'heavy' ? 16 : 28) * (1 + 0.3 * this.upg('arrow')));
           a.dead = true;
+          if (this.sk('a3')) {
+            this.effects.push({ kind: 'spark', x: a.x, y: a.y, t: 0 });
+            for (const o of this.enemies) {
+              if (o === e || o.state === 'dead' || o.held) continue;
+              const co = this.center(o);
+              if (Math.hypot(co.x - a.x, co.y - a.y) < 32) this.damage(o, 12);
+            }
+          }
           break;
         }
       }
@@ -712,7 +868,7 @@ export class Game {
       vx = (b.x - a.x) / span;
       vy = (b.y - a.y) / span;
     }
-    const max = e.kind === 'heavy' ? 400 : 2600;
+    const max = (e.kind === 'heavy' ? (this.sk('t3') ? 1100 : 400) : 2600) * (this.sk('t1') ? 1.15 : 1);
     const sp = Math.hypot(vx, vy);
     if (sp > max) {
       vx *= max / sp;

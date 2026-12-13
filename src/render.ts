@@ -392,29 +392,46 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   ctx.lineWidth = 2 / CASTLE_SCALE;
   ctx.stroke();
 
-  // 궁수와 탑 숫자
-  if (g.archers > 0) {
-    for (let i = 0; i < Math.min(g.archers, 4); i++) {
-      const x = i % 2 ? 278 + (i > 1 ? 9 : -9) : 172 + (i > 1 ? 9 : -9);
-      ctx.strokeStyle = STICK;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x, 498);
-      ctx.lineTo(x, 486);
-      ctx.moveTo(x, 489);
-      ctx.lineTo(x + 6, 486);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, 481, 4, 0, Math.PI * 2);
-      ctx.fillStyle = STICK;
-      ctx.fill();
-    }
+  // 탑 위 아군
+  const archer = (x: number) => {
+    ctx.strokeStyle = STICK;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 498);
+    ctx.lineTo(x, 486);
+    ctx.moveTo(x, 489);
+    ctx.lineTo(x + 6, 486);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, 481, 4, 0, Math.PI * 2);
+    ctx.fillStyle = STICK;
+    ctx.fill();
+  };
+  for (let i = 0; i < Math.min(g.allies.L, 2); i++) archer(172 + (i ? 9 : -9));
+  for (let i = 0; i < Math.min(g.allies.R, 2); i++) archer(278 + (i ? 9 : -9));
+  for (let i = 0; i < g.allies.M; i++) {
+    // 마법사: 망루 창가에 보라 모자
+    const x = 225 + (g.allies.M > 1 ? (i ? 9 : -9) : 0);
+    ctx.fillStyle = '#7d3cc8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 7, 498);
+    ctx.lineTo(x, 482);
+    ctx.lineTo(x + 7, 498);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, 502, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = STICK;
+    ctx.fill();
   }
   ctx.restore();
-  if (g.archers > 0) {
-    outlinedText(ctx, String(g.archers), cx(172), cy(580), 18, '#ffffff');
-    outlinedText(ctx, '🏹', cx(278), cy(580), 16, '#ffffff');
-  }
+  // 탑마다 현재/정원
+  outlinedText(ctx, `🏹${g.allies.L}/${g.cap('L')}`, cx(172), cy(590), 13, g.allies.L >= g.cap('L') ? '#ffb3a7' : '#ffffff');
+  outlinedText(ctx, `🏹${g.allies.R}/${g.cap('R')}`, cx(278), cy(590), 13, g.allies.R >= g.cap('R') ? '#ffb3a7' : '#ffffff');
+  if (g.cap('M') > 0) outlinedText(ctx, `🔮${g.allies.M}/${g.cap('M')}`, CASTLE_X, cy(535), 12, '#f0d8ff');
 
   // 가시
   if (g.has('spikes')) {
@@ -482,6 +499,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
         }
         ctx.stroke();
       }
+    } else if (f.kind === 'magic') {
+      const k = f.t / EFFECT_LIFE.magic;
+      ctx.globalAlpha = 1 - k;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 12 + 45 * k, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(190,120,255,0.45)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#8f4ae0';
+      ctx.stroke();
     } else if (f.kind === 'pillar') {
       drawPillar(ctx, f.x, f.y, f.t);
     } else {
