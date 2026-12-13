@@ -240,9 +240,9 @@ function walkPose(e: Enemy, time: number): Pt[] {
   return [head, neck, hip, lh, rh, p(x + sw, GROUND), p(x - sw, GROUND)];
 }
 
-function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: number) {
+function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: number, frozen = false) {
   const s = e.s;
-  const color = e.hurtT > 0 ? '#c62828' : STICK;
+  const color = e.hurtT > 0 ? '#c62828' : frozen && !e.rag ? '#3f8fe0' : STICK;
   const head = pts[HEAD];
 
   if (e.balloon) {
@@ -511,9 +511,29 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const fade = e.state === 'dead' ? Math.max(0, Math.min(1, 1 - (e.deadT - 1.6))) : 1;
     if (fade <= 0) continue;
     ctx.globalAlpha = fade;
-    drawStick(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time);
+    drawStick(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0);
   }
   ctx.globalAlpha = 1;
+
+  // 운석: 하늘에서 비스듬히 떨어진다
+  for (const m of g.meteors) {
+    const k = m.t / 0.45;
+    const x = m.x + (1 - k) * 160, y = -40 + (GROUND - 20 + 40) * k;
+    ctx.strokeStyle = 'rgba(255,170,60,0.6)';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 70, y - 120);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff7a2e';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
 
   // 화살
   ctx.strokeStyle = '#5a3b1c';
@@ -594,6 +614,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   for (const f of g.effects) {
     if (f.kind !== 'pillar' || f.t > 0.18) continue;
     ctx.fillStyle = `rgba(255,252,230,${0.4 * (1 - f.t / 0.18)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (g.freezeT > 0) {
+    ctx.fillStyle = `rgba(170,220,255,${0.18 * Math.min(1, g.freezeT)})`;
     ctx.fillRect(0, 0, W, H);
   }
   if (g.combo >= 2 && g.phase === 'play') {

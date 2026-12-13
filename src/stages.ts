@@ -15,6 +15,7 @@ export interface StageDef {
   boss: boolean;
   bossHp: number;
   clearGold: number;
+  daily?: boolean;
 }
 
 export interface Chapter { name: string; need: number; boss: string }
@@ -72,3 +73,22 @@ function make(n: number): StageDef {
 }
 
 export const STAGES: StageDef[] = Array.from({ length: STAGE_COUNT }, (_, k) => make(k + 1));
+
+// 일일 도전: 날짜 시드로 만든 한 판. 같은 날이면 누구나 같은 적 구성과 순서
+export function makeDaily(seed: number, rnd: () => number): StageDef {
+  const waves: WaveDef[] = [];
+  for (let w = 0; w < 4; w++) {
+    const th = THEMES[1 + Math.floor(rnd() * (THEMES.length - 1))];
+    waves.push({
+      count: Math.round((16 + 6 * w) * (th.count ?? 1)),
+      interval: Math.max(0.4, 0.95 * (1 - 0.07 * w) * (th.interval ?? 1)),
+      mix: th.mix,
+      speedMul: (1.3 + 0.06 * w) * (th.speed ?? 1),
+      boss: w === 3,
+    });
+  }
+  return {
+    n: 0, chapter: seed % CHAPTERS.length, boss: true, daily: true, waves,
+    name: '오늘의 도전', hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80,
+  };
+}
