@@ -14,8 +14,8 @@ export interface ShopItem {
 
 export const SHOP: ShopItem[] = [
   { id: 'wall', icon: 'shop-wall', name: t('shop.items.wall.name'), desc: t('shop.items.wall.desc'), max: 6, cost: (lv) => 80 + lv * 70 },
-  { id: 'cap', icon: 'shop-cap', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 3, cost: (lv) => 60 + lv * 70, army: true },
-  { id: 'capM', icon: 'shop-capM', name: t('shop.items.capM.name'), desc: t('shop.items.capM.desc'), max: 2, cost: (lv) => 80 + lv * 90, army: true },
+  { id: 'cap', icon: 'shop-cap', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 3, cost: (lv) => 90 + lv * 110, army: true },
+  { id: 'capM', icon: 'shop-capM', name: t('shop.items.capM.name'), desc: t('shop.items.capM.desc'), max: 2, cost: (lv) => 120 + lv * 140, army: true },
   { id: 'arrow', icon: 'shop-arrow', name: t('shop.items.arrow.name'), desc: t('shop.items.arrow.desc'), max: 5, cost: (lv) => 80 + lv * 70, army: true },
   { id: 'spell', icon: 'shop-spell', name: t('shop.items.spell.name'), desc: t('shop.items.spell.desc'), max: 4, cost: (lv) => 90 + lv * 80, army: true },
   { id: 'greedy', icon: 'shop-greedy', name: t('shop.items.greedy.name'), desc: t('shop.items.greedy.desc'), max: 5, cost: (lv) => 100 + lv * 90 },

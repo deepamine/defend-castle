@@ -21,10 +21,10 @@ const a = (id: AllyType, icon: string, home: AllyDef['home'], max: number, cost:
 });
 
 export const ALLIES: AllyDef[] = [
-  a('archer', 'nailgun', 'side', 4, (lv) => 40 + lv * 40),
-  a('crossbow', 'harpoon', 'side', 3, (lv) => 70 + lv * 70),
-  a('wizard', 'arc', 'mid', 2, (lv) => 60 + lv * 70),
-  a('pyro', 'torch', 'mid', 2, (lv) => 110 + lv * 90),
-  a('frost', 'cool', 'mid', 2, (lv) => 90 + lv * 80),
+  a('archer', 'nailgun', 'side', 4, (lv) => 60 + lv * 60),
+  a('crossbow', 'harpoon', 'side', 3, (lv) => 110 + lv * 100),
+  a('wizard', 'arc', 'mid', 2, (lv) => 90 + lv * 100),
+  a('pyro', 'torch', 'mid', 2, (lv) => 160 + lv * 130),
+  a('frost', 'cool', 'mid', 2, (lv) => 130 + lv * 120),
 ];
 export const allyDef = (id: AllyType) => ALLIES.find((d) => d.id === id)!;

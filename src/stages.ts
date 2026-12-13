@@ -16,6 +16,9 @@ export interface StageDef {
   boss: boolean;
   bossHp: number;
   clearGold: number;
+  killGold: number; // 처치 금화 배수
+  hpMul?: number; // 보스 말고 기체 체력 배수
+  dmgMul?: number; // 기체가 집을 때리는 힘 배수
   daily?: boolean;
 }
 
@@ -56,6 +59,18 @@ function withSpecial(mix: Partial<Record<Kind, number>>, sp: Partial<Record<Kind
   return { ...out, ...sp };
 }
 
+// 스테이지별 압력: 자동 플레이 봇(scripts/sim)으로 승률 목표에 맞춘 값 (docs/qa/stage-balance.md).
+// 압력 p: 적 수와 나오는 빠르기에 p^0.8, 기체와 보스 체력에 p^0.2, 집을 때리는 힘에 p^0.4 를 곱한다.
+// 주인 뜻대로 체력보다 수를 늘린다 (높이 들어 내려찍으면 졸개가 한 번에 죽는 손맛은 지킨다)
+const PRESSURE: number[] = [
+  1, 1, 1, 1.15, 1.76, 2.21, 1.53, 1.85, 1.74, 2.31,
+  3.11, 3.42, 3.09, 2.7, 1.95, 2.8, 1.9, 1.96, 1.6, 2.01,
+  3.74, 4.7, 4, 2.27, 2.87, 3.3, 2.05, 1.65, 1.8, 2.35,
+];
+const KILL_GOLD = 0.45; // 처치 금화 기본 배수
+const EXP = [0.8, 0.2, 0.4]; // 압력 지수: 적 수, 체력, 집 때리는 힘
+// __stagePressure 는 봇이 값을 바꿔 볼 때만 쓰는 자리 (게임에서는 비어 있다)
+const pressure = (n: number) => ((globalThis as { __stagePressure?: number[] }).__stagePressure ?? PRESSURE)[n - 1] ?? 1;
 function make(n: number): StageDef {
   const chapter = Math.floor((n - 1) / PER_CHAPTER);
   const i = (n - 1) % PER_CHAPTER;
@@ -73,13 +88,14 @@ function make(n: number): StageDef {
     const add = Math.min(mix.basic ?? 0, 0.05 + 0.03 * d);
     mix = { ...mix, basic: (mix.basic ?? 0) - add, heavy: (mix.heavy ?? 0) + add };
   }
-  const dense = early ? 1 : 1.3 + 0.2 * d;
+  const p = pressure(n);
+  const dense = (early ? 1 : 1.3 + 0.2 * d) * p ** EXP[0];
   const count = boss ? 3 : 2 + (i >= 3 ? 1 : 0) + (i >= 7 ? 1 : 0);
   const waves: WaveDef[] = [];
   for (let w = 0; w < count; w++) {
     waves.push({
       count: Math.round((9 + 26 * d) * (1 + 0.2 * w) * (th.count ?? 1) * dense),
-      interval: Math.max(0.32, (1.4 - 0.95 * d) * (1 - 0.06 * w) * (th.interval ?? 1) * (early ? 1 : 0.88)),
+      interval: Math.max(0.2, ((1.4 - 0.95 * d) * (1 - 0.06 * w) * (th.interval ?? 1) * (early ? 1 : 0.88)) / p ** EXP[0]),
       mix,
       speedMul: (1 + 0.8 * d + 0.05 * w) * (th.speed ?? 1),
       boss: boss && w === count - 1,
@@ -90,8 +106,12 @@ function make(n: number): StageDef {
     name: boss ? CHAPTERS[chapter].boss : t(`stages.c${chapter + 1}.s${i + 1}`),
     hpGoal: chapter === 0 ? 0.6 : 0.5,
     comboGoal: 3 + Math.floor((n - 1) / 4),
-    bossHp: 900 + 600 * chapter,
+    bossHp: Math.round((900 + 600 * chapter) * p ** EXP[1]),
     clearGold: 20 + 4 * n + (boss ? 60 : 0),
+    // 압력으로 늘린 적 수만큼 처치 금화를 나눠 판마다 버는 금화가 압력에 따라 크게 흔들리지 않게 한다
+    killGold: KILL_GOLD / (1 + 0.08 * (n - 1)) / p ** EXP[0],
+    hpMul: (1 + 0.8 * d) * p ** EXP[1],
+    dmgMul: p ** EXP[2],
   };
 }
 
@@ -113,6 +133,6 @@ export function makeDaily(seed: number, rnd: () => number): StageDef {
   }
   return {
     n: 0, chapter: seed % CHAPTERS.length, boss: true, daily: true, waves,
-    name: t('daily.stageName'), hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80,
+    name: t('daily.stageName'), hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80, killGold: 0.6,
   };
 }

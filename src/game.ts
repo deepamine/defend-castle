@@ -179,6 +179,7 @@ export class Game {
   allies: Record<Tower, Ally[]> = { L: [], R: [], M: [] };
   bonusCap = 0; // 선발 궁수 부스터: 이번 판만 양쪽 탑 정원 +1
   gold = 0; // 이번 스테이지에서 번 금화. 끝나면 저장된 금화에 더한다
+  private goldAcc = 0; // 아직 한 닢이 안 된 처치 금화
   bannerT = 0;
   bossBannerT = 0;
   // 일일 도전은 시드 난수로 적 순서와 카드를 고정한다
@@ -236,7 +237,7 @@ export class Game {
     this.castleHp = this.maxHp();
     this.bossBannerT = 0;
     this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
-    this.shake = this.time = this.gold = 0;
+    this.shake = this.time = this.gold = this.goldAcc = 0;
     this.slow = 1;
     this.startWave(1);
   }
@@ -293,7 +294,7 @@ export class Game {
     return t === 'M' ? c.mid : c.side + this.bonusCap;
   }
   arrowMul() {
-    return 1 + 0.25 * this.upg('arrow');
+    return 1 + 0.2 * this.upg('arrow');
   }
   spellMul() {
     return 1 + 0.2 * this.upg('spell');
@@ -451,7 +452,9 @@ export class Game {
   private step() {
     const dt = DT;
     this.time += dt;
-    this.stallT += dt;
+    // 집을 때리는 적이 있으면 웨이브는 멈춘 게 아니다 (안전장치가 공격 중인 방패 기체를 공짜로 없애지 않게)
+    if (this.enemies.some((e) => e.state === 'attack')) this.stallT = 0;
+    else this.stallT += dt;
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.bossBannerT = Math.max(0, this.bossBannerT - dt);
     this.freezeT = Math.max(0, this.freezeT - dt);
@@ -520,7 +523,7 @@ export class Game {
 
   private spawn(kind: Kind) {
     const d = KINDS[kind];
-    const hp = kind === 'giant' ? this.stage!.bossHp : d.hp;
+    const hp = kind === 'giant' ? this.stage!.bossHp : Math.round(d.hp * (this.stage!.hpMul ?? 1));
     if (kind === 'giant') {
       this.bossBannerT = 2.6;
       this.shake = 8;
@@ -592,7 +595,7 @@ export class Game {
       } else if (e.kind === 'hook' && this.stealAlly(e, dt)) {
         // 옥상에 올라 일꾼을 밀어내는 중
       } else {
-        const d = KINDS[e.kind].dps * this.castleDmgMul() * (e.slowT > 0 ? 0.5 : 1) * dt;
+        const d = KINDS[e.kind].dps * (this.stage!.dmgMul ?? 1) * this.castleDmgMul() * (e.slowT > 0 ? 0.5 : 1) * dt;
         this.castleHp -= d;
         this.castleHitAcc += d;
         if (this.sk('d3')) this.damage(e, 8 * dt);
@@ -824,10 +827,15 @@ export class Game {
       this.popup(CASTLE_X, 250, tr('play.bossDown'), '#ffd23f', 36, 1.6);
       this.bossKills++;
     }
-    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy')) * this.goldMul) + Math.floor(mul / 2) + (high ? 2 : 0);
+    // 뒤 스테이지일수록, 적이 많은 스테이지일수록 처치 금화를 줄인다 (stages.ts 의 killGold). 상점을 다 사는 때가 3막 끝 무렵이 되게
+    // 소수점까지 쌓아 두고 한 닢이 모이면 준다 (적이 많은 판에서 한 마리 1닢 바닥에 막히지 않게)
+    const kg = this.stage?.killGold ?? 1;
+    this.goldAcc += (GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy')) + 0.25 * (mul - 1) + (high ? 2 : 0)) * kg * this.goldMul;
+    const g = Math.floor(this.goldAcc);
+    this.goldAcc -= g;
     this.gold += g;
     const c = e.rag.center();
-    this.popup(c.x, c.y - 40, tr(high ? 'play.goldHigh' : 'play.gold', { g }), '#ffd23f', 17, 0.9);
+    if (g > 0) this.popup(c.x, c.y - 40, tr(high ? 'play.goldHigh' : 'play.gold', { g }), '#ffd23f', 17, 0.9);
   }
 
   // 자폭: 둘레의 기체를 날리고, 파란집 가까이면 집도 다친다
@@ -838,7 +846,7 @@ export class Game {
     this.sfx?.('boom');
     this.shake = Math.min(12, this.shake + 8);
     if (c.x > CASTLE_L - 30 && c.x < CASTLE_R + 30 && c.y > HOUSE.deck - 40) {
-      this.castleHp -= 12 * this.castleDmgMul();
+      this.castleHp -= 12 * (this.stage!.dmgMul ?? 1) * this.castleDmgMul();
       this.sfx?.('castle');
     }
     for (const b of this.enemies) {
@@ -886,10 +894,10 @@ export class Game {
     return true;
   }
 
-  // 연막 속에 있는지 (일꾼이 못 본다)
-  inSmoke(p: { x: number; y: number }) {
+  // 연막 속에 있는지 (일꾼이 못 본다). 연막 기체 자신은 연막을 뿜는 게 보이니 가리지 않는다 (self)
+  inSmoke(p: { x: number; y: number }, self?: Enemy) {
     for (const s of this.enemies) {
-      if (s.kind !== 'smoke' || s.state === 'dead') continue;
+      if (s.kind !== 'smoke' || s.state === 'dead' || s === self) continue;
       const c = this.center(s);
       if (Math.hypot(c.x - p.x, c.y - p.y) < SMOKE_R) return true;
     }
@@ -1072,7 +1080,7 @@ export class Game {
           return;
         }
         const cd = ALLY_STATS[u.type].cd * (u.type === 'archer' && this.sk('a1') ? 0.7 : 1);
-        u.t = cd * (0.9 + Math.random() * 0.2);
+        u.t = cd * (0.9 + this.rand() * 0.2); // 일일 도전이 시드대로 같게 Math.random 대신
       });
     }
   }
@@ -1092,7 +1100,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.state === 'dead' || !this.onGround(e) || (e.shieldUp && !e.rag)) continue;
       const c = this.center(e);
-      if (this.inSmoke(c)) continue;
+      if (this.inSmoke(c, e)) continue;
       const d = Math.abs(c.x - CASTLE_X);
       if (d > range) continue;
       const v = score(e, d);
