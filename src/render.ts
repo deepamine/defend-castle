@@ -1,5 +1,5 @@
 import type { AllyType } from './allies';
-import { Game, Enemy, Kind, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, SPIKE_W, EFFECT_LIFE, HOUSE, TOWER_X, TOWER_Y, SMOKE_R, allyOffset } from './game';
+import { Game, Enemy, Kind, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, SPIKE_W, EFFECT_LIFE, HOUSE, TOWER_X, SMOKE_R, allySlot } from './game';
 import { NECK, HIP } from './physics';
 import { t as tr } from './content/texts';
 import { C2, PAL, seed, rr, rgba, mix, surface, mk, glow, line, carve, place, Carved, CarveOpt, KR, BONE, GOLD, fontVer, onFonts } from './art';
@@ -21,6 +21,7 @@ function themeOf(chapter: number) {
 // ---------------- 배경과 파란집 ----------------
 // 배경 그림(752x1344)에서 걷는 바닥이 있는 높이. 이 줄이 게임 땅(GROUND)에 오게 늘려 화면을 덮는다
 const BG_GROUND = [900, 1000, 1010];
+const BG_K = 1; // 배경 배율 (땅 위쪽이 길게 보이게 크게 잘라 하늘을 줄인다)
 // 파란집 그림(house.webp, 411x720 기준)의 자리: 벽 왼쪽과 오른쪽, 영어 간판, 옥탑 문 창
 const HOUSE_ART = { w: 411, h: 720, bodyL: 10, bodyR: 400, sign: [167, 557, 210, 612], win: [272, 58, 308, 118] };
 const HS = (HOUSE.r - HOUSE.l) / (HOUSE_ART.bodyR - HOUSE_ART.bodyL); // 집 그림 1px 이 게임에서 몇 px 인지
@@ -34,7 +35,7 @@ function drawBg(g: C2, chapter: number, w = W, h = H, ground = GROUND) {
     g.fillRect(0, 0, w, h);
     return;
   }
-  const k = Math.max(ground / BG_GROUND[chapter], w / bg.naturalWidth, h / bg.naturalHeight);
+  const k = Math.max(BG_K * (ground / GROUND), w / bg.naturalWidth, h / bg.naturalHeight);
   const dw = bg.naturalWidth * k;
   g.drawImage(bg, (w - dw) / 2, ground - BG_GROUND[chapter] * k, dw, bg.naturalHeight * k);
 }
@@ -134,19 +135,19 @@ export function drawSceneAt(ctx: C2, chapter: number, w: number, h: number, grou
 // ---------------- 기체와 일꾼 그림 ----------------
 // 그림은 모두 왼쪽을 본다(기체) / 오른쪽을 본다(일꾼). h 는 화면에서의 키(px)
 const ENEMY_ART: Record<Kind, { name: SpriteName; h: number }> = {
-  basic: { name: 'enemy-basic', h: 46 },
-  balloon: { name: 'enemy-drone', h: 58 },
-  heavy: { name: 'enemy-heavy', h: 66 },
-  giant: { name: 'enemy-boss', h: 132 },
-  crab: { name: 'enemy-crab', h: 40 },
-  shield: { name: 'enemy-shield', h: 56 },
-  bomber: { name: 'enemy-bomber', h: 36 },
-  hook: { name: 'enemy-hook', h: 58 },
-  smoke: { name: 'enemy-smoke', h: 60 },
+  basic: { name: 'enemy-basic', h: 92 },
+  balloon: { name: 'enemy-drone', h: 112 },
+  heavy: { name: 'enemy-heavy', h: 124 },
+  giant: { name: 'enemy-boss', h: 210 },
+  crab: { name: 'enemy-crab', h: 80 },
+  shield: { name: 'enemy-shield', h: 108 },
+  bomber: { name: 'enemy-bomber', h: 70 },
+  hook: { name: 'enemy-hook', h: 112 },
+  smoke: { name: 'enemy-smoke', h: 118 },
 };
-const ALLY_H = 34;
+const ALLY_H = 64;
 const FROST = '#cfe9ff';
-const FREED_H = 30;
+const FREED_H = 56;
 
 // 맞았을 때(빨강), 얼었을 때(파랑), 풀려난 기체(아이다의 파란 신호) 색을 입힌 그림
 const tints = new Map<string, HTMLCanvasElement>();
@@ -211,7 +212,7 @@ function drawFoot(ctx: C2, src: CanvasImageSource, iw: number, ih: number, x: nu
 function enemyArt(e: Enemy, g: Game) {
   const a = ENEMY_ART[e.kind];
   // 1막 보스는 징발 크레인 기체에 탄 선봉대장
-  if (e.kind === 'giant' && (g.stage?.chapter ?? 0) === 0) return { name: 'enemy-giant' as SpriteName, h: 150 };
+  if (e.kind === 'giant' && (g.stage?.chapter ?? 0) === 0) return { name: 'enemy-giant' as SpriteName, h: 215 };
   return a;
 }
 
@@ -281,11 +282,13 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
 
   if (e.state !== 'dead' && e.hp < e.maxHp && e.kind !== 'giant') {
     const c = g.center(e);
-    const bw = 24 * e.s, y = c.y - h * 0.62;
-    ctx.fillStyle = 'rgba(12,16,32,0.75)';
-    ctx.fillRect(c.x - bw / 2 - 1, y - 1, bw + 2, 6);
-    ctx.fillStyle = e.hp / e.maxHp > 0.4 ? PAL.brass : '#ff6a3a';
-    ctx.fillRect(c.x - bw / 2, y, (bw * Math.max(0, e.hp)) / e.maxHp, 4);
+    const bw = Math.min(64, 22 * e.s), y = c.y - h * 0.6 - 6;
+    ctx.fillStyle = 'rgba(8,10,20,0.85)';
+    ctx.fillRect(c.x - bw / 2 - 2, y - 2, bw + 4, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(c.x - bw / 2, y, bw, 6);
+    ctx.fillStyle = e.hp / e.maxHp > 0.4 ? '#ffd23f' : '#ff5a3a';
+    ctx.fillRect(c.x - bw / 2, y, (bw * Math.max(0, e.hp)) / e.maxHp, 6);
   }
 }
 
@@ -500,17 +503,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   if (back) ctx.drawImage(back, 0, 0, W, H);
   drawFinn(ctx, g, time);
 
-  // 옥상 일꾼: 자리 폭 안에 나란히 서고, 하나 걸러 조금 뒤에 서서 겹치지 않게 (쏘는 자리와 같은 간격)
+  // 옥상 일꾼: 자리마다 하나씩 (난간 위, 처마, 옥탑방 지붕, 물탱크 위). 위에 선 일꾼부터 그린다
+  const spots: [number, number, { type: AllyType; freed?: boolean }, boolean][] = [];
   for (const tw of ['M', 'L', 'R'] as const) {
-    const list = g.allies[tw], n = list.length;
-    for (const backRow of [1, 0]) {
-      list.forEach((u, i) => {
-        if (i % 2 !== backRow) return;
-        const face = tw === 'L' ? true : tw === 'R' ? false : i % 2 === 0;
-        drawAlly(ctx, u, TOWER_X[tw] + allyOffset(i, n), TOWER_Y[tw] - backRow * 3, face, time);
-      });
-    }
+    g.allies[tw].forEach((u, i) => {
+      const [x, y] = allySlot(tw, i);
+      spots.push([x, y, u, tw === 'L' ? true : tw === 'R' ? false : i % 2 === 1]);
+    });
   }
+  spots.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, u, face] of spots) drawAlly(ctx, u, x, y, face, time);
   // 옥상마다 현재/정원: 안전모 그림과 숫자
   const count = (n: number, cap: number, x: number, y: number) => {
     const s = `${n}/${cap}`;
@@ -528,9 +530,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     outlinedText(ctx, s, x + 6, y + 0.5, 12, n >= cap ? '#ffb3a7' : PAL.bone);
   };
   if (g.phase !== 'title') {
-    count(g.allies.L.length, g.cap('L'), TOWER_X.L, HOUSE.deck + 16);
-    count(g.allies.R.length, g.cap('R'), TOWER_X.R, HOUSE.deck + 16);
-    count(g.allies.M.length, g.cap('M'), TOWER_X.M, HOUSE.room.t - 50);
+    count(g.allies.L.length, g.cap('L'), TOWER_X.L - 10, HOUSE.deck + 18);
+    count(g.allies.R.length, g.cap('R'), TOWER_X.R + 6, HOUSE.deck + 18);
+    count(g.allies.M.length, g.cap('M'), TOWER_X.M, HOUSE.room.t - 76);
   }
 
   // 가시

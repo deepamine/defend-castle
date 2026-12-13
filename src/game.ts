@@ -7,19 +7,27 @@ import type { AllyType } from './allies';
 import { ALLIES } from './allies';
 
 // 논리 해상도 9:16
-export const W = 450, H = 800, GROUND = 690;
+export const W = 450, H = 800, GROUND = 600; // 땅(길)을 올려 화면 아래 3분의 1이 놀이 공간
 export const GRAVITY = 1500;
 export const CASTLE_X = 225;
 // 파란집 자리 (논리 좌표). 파란집 그림(sprites/house.webp)의 벽, 옥상 바닥, 옥탑방에 맞춘 값이다.
 // 그림을 바꾸면 이 숫자와 render.ts 의 HOUSE_ART 를 같이 맞춘다
 export const HOUSE = {
-  l: 155, r: 295, // 벽 왼쪽, 오른쪽
-  deck: 483, // 옥상 바닥 (양쪽 옥상 일꾼이 서는 높이)
-  room: { l: 227, r: 282, t: 441 }, // 옥탑방 (지붕 위에 옥탑 일꾼)
+  l: 144, r: 306, // 벽 왼쪽, 오른쪽 (집 높이는 화면의 약 37%)
+  deck: 361, // 옥상 바닥 (난간 뒤 일꾼이 서는 높이)
+  eave: 496, // 2층과 가게 사이 처마 (자리가 많을 때 일꾼이 선다)
+  room: { l: 227, r: 291, t: 313 }, // 옥탑방 (지붕 위에 옥탑 일꾼)
+  tank: 301, // 물탱크 위
 };
 export const CASTLE_L = HOUSE.l, CASTLE_R = HOUSE.r;
-// 옥상 위 일꾼이 서는 자리: 자리 가운데에서 떨어진 거리(px). 그림과 쏘는 자리가 같이 쓴다
-export const allyOffset = (i: number, n: number) => (n <= 1 ? 0 : (i - (n - 1) / 2) * Math.min(15, 42 / (n - 1)));
+// 옥상 일꾼이 서는 자리(발). 들어온 순서대로 채운다: 난간 위, 처마 둘, 난간 끝 둘.
+// 옥탑은 옥탑방 지붕 둘, 물탱크 위, 옥탑방 문 앞, 오른쪽 처마 끝. 그림과 쏘는 자리가 같이 쓴다
+const SLOTS: Record<'L' | 'R' | 'M', [number, number][]> = {
+  L: [[180, HOUSE.deck], [158, HOUSE.eave], [202, HOUSE.eave], [150, HOUSE.deck], [212, HOUSE.deck]],
+  R: [[298, HOUSE.deck], [292, HOUSE.eave], [250, HOUSE.eave], [308, HOUSE.eave], [240, HOUSE.deck]],
+  M: [[246, HOUSE.room.t], [280, HOUSE.room.t], [197, HOUSE.tank], [230, HOUSE.deck], [314, HOUSE.eave]],
+};
+export const allySlot = (t: 'L' | 'R' | 'M', i: number) => SLOTS[t][Math.min(i, SLOTS[t].length - 1)];
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
 const MAX_ACTIVE = 32;
@@ -40,19 +48,19 @@ export type Tower = 'L' | 'R' | 'M';
 
 interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
 export const KINDS: Record<Kind, KindDef> = {
-  basic: { hp: 100, speed: 25, dps: 5.5, s: 1, score: 10 },
-  balloon: { hp: 80, speed: 28, dps: 4.5, s: 0.95, score: 15 },
-  heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
+  basic: { hp: 100, speed: 25, dps: 5.5, s: 2, score: 10 },
+  balloon: { hp: 80, speed: 28, dps: 4.5, s: 1.9, score: 15 },
+  heavy: { hp: 200, speed: 16, dps: 9, s: 2.6, score: 30 },
   // 보스: 들 수 없다. 다른 적을 던져 부딪히거나 화살, 마법으로 잡는다. 체력은 스테이지마다 정한다
-  giant: { hp: 1000, speed: 9, dps: 10, s: 2.2, score: 500 },
-  crab: { hp: 120, speed: 21, dps: 6, s: 1.05, score: 15 },
-  shield: { hp: 150, speed: 17, dps: 6, s: 1.1, score: 20 },
-  bomber: { hp: 60, speed: 34, dps: 0, s: 0.9, score: 15 },
-  hook: { hp: 90, speed: 29, dps: 4, s: 1, score: 20 },
-  smoke: { hp: 120, speed: 19, dps: 5, s: 1.1, score: 20 },
+  giant: { hp: 1000, speed: 9, dps: 10, s: 4.4, score: 500 },
+  crab: { hp: 120, speed: 21, dps: 6, s: 2.1, score: 15 },
+  shield: { hp: 150, speed: 17, dps: 6, s: 2.2, score: 20 },
+  bomber: { hp: 60, speed: 34, dps: 0, s: 1.8, score: 15 },
+  hook: { hp: 90, speed: 29, dps: 4, s: 2, score: 20 },
+  smoke: { hp: 120, speed: 19, dps: 5, s: 2.2, score: 20 },
 };
-export const SMOKE_R = 78; // 연막 반지름
-const BOMB_R = 95; // 자폭 반지름
+export const SMOKE_R = 100; // 연막 반지름
+const BOMB_R = 115; // 자폭 반지름
 
 export interface Enemy {
   id: number;
@@ -107,7 +115,7 @@ export type Effect =
   | { kind: 'splash'; x: number; y: number; t: number };
 export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45, flame: 0.5, frost: 0.5, splash: 0.7 };
 // 일꾼 자리: 왼쪽 옥상, 오른쪽 옥상(옥탑방 앞), 옥탑방 지붕. y는 일꾼 발
-export const TOWER_X: Record<Tower, number> = { L: 190, R: 268, M: 255 };
+export const TOWER_X: Record<Tower, number> = { L: 183, R: 280, M: 262 };
 export const TOWER_Y: Record<Tower, number> = { L: HOUSE.deck, R: HOUSE.deck, M: HOUSE.room.t };
 const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80, crab: 4, shield: 6, bomber: 4, hook: 5, smoke: 5 };
 
@@ -514,7 +522,7 @@ export class Game {
     }
     const dir: 1 | -1 = this.rand() < 0.5 ? 1 : -1;
     // 수중 기체는 골목 한가운데 물가에서 올라온다
-    const x = kind === 'crab' ? (dir > 0 ? 40 + this.rand() * (CASTLE_L - 110) : CASTLE_R + 70 + this.rand() * (W - CASTLE_R - 110)) : dir > 0 ? -18 : W + 18;
+    const x = kind === 'crab' ? (dir > 0 ? 40 + this.rand() * (CASTLE_L - 110) : CASTLE_R + 70 + this.rand() * (W - CASTLE_R - 110)) : dir > 0 ? -12 * d.s : W + 12 * d.s;
     if (kind === 'crab') this.effects.push({ kind: 'splash', x, y: GROUND, t: 0 });
     this.enemies.push({
       id: this.nextId++, kind, state: 'walk', x, dir,
@@ -618,7 +626,7 @@ export class Game {
       r.pin = grab.idx;
       const p = r.pts[grab.idx];
       // 중갑병은 낮게만 들린다
-      const ty = e.kind === 'heavy' ? Math.max(grab.ty, GROUND - (this.sk('t3') ? 220 : 70)) : grab.ty;
+      const ty = e.kind === 'heavy' ? Math.max(grab.ty, GROUND - (this.sk('t3') ? 260 : 110)) : grab.ty;
       p.px = p.x;
       p.py = p.y;
       p.x += (grab.tx - p.x) * 0.35;
@@ -775,7 +783,7 @@ export class Game {
     e.hurtT = 0.2;
     if (d >= 5) {
       const c = this.center(e);
-      this.popup(c.x, c.y - 24, String(Math.round(d)), '#ffffff', 15, 0.7);
+      this.popup(c.x, c.y - 30 * e.s, String(Math.round(d)), '#ffffff', 20, 0.8);
     }
     if (e.hp <= 0) this.kill(e, byThrow);
   }
@@ -802,7 +810,7 @@ export class Game {
     const high = byThrow && e.lastImpact > 1100;
     if (e.kind === 'giant') {
       this.shake = 14;
-      this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 50, t: 0 });
+      this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 25 * e.s, t: 0 });
       this.sfx?.('boom', 1);
       this.popup(CASTLE_X, 250, tr('play.bossDown'), '#ffd23f', 36, 1.6);
       this.bossKills++;
@@ -862,8 +870,9 @@ export class Game {
     if (e.stealT > 0) return true;
     e.stealT = 3;
     this.allies[t].pop();
-    this.effects.push({ kind: 'pop', x: TOWER_X[t], y: TOWER_Y[t] - 20, t: 0 });
-    this.popup(TOWER_X[t], TOWER_Y[t] - 50, tr('play.hookSteal'), '#ffb3a7', 15, 1.1);
+    const [px, py] = allySlot(t, this.allies[t].length);
+    this.effects.push({ kind: 'pop', x: px, y: py - 30, t: 0 });
+    this.popup(px, py - 70, tr('play.hookSteal'), '#ffb3a7', 15, 1.1);
     this.sfx?.('death');
     return true;
   }
@@ -895,8 +904,8 @@ export class Game {
   // 떨어진 위치의 탑. 가운데 망루는 마법사 자리이고, 마법사가 없으면 가까운 쪽 탑으로 보낸다
   private towerFor(x: number): Tower | null {
     const free = (t: Tower) => this.allies[t].length < this.cap(t);
-    if (x < 212) return free('L') ? 'L' : null;
-    if (x > 250) return free('R') ? 'R' : null;
+    if (x < 222) return free('L') ? 'L' : null;
+    if (x > 262) return free('R') ? 'R' : null;
     if (this.cap('M') > 0) return free('M') ? 'M' : null;
     const near: Tower = x < CASTLE_X ? 'L' : 'R', far: Tower = near === 'L' ? 'R' : 'L';
     return free(near) ? near : free(far) ? far : null;
@@ -908,9 +917,9 @@ export class Game {
     e.state = 'dead';
     e.deadT = 99;
     this.score += 20;
-    const tx = TOWER_X[t];
-    this.popup(tx, TOWER_Y[t] - 70, t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#9cc8ff' : '#ffd08a', 18, 1.1);
-    this.effects.push({ kind: 'pillar', x: tx, y: TOWER_Y[t], t: 0 });
+    const [tx, ty] = allySlot(t, this.allies[t].length - 1);
+    this.popup(tx, ty - 90, t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#9cc8ff' : '#ffd08a', 18, 1.1);
+    this.effects.push({ kind: 'pillar', x: tx, y: ty, t: 0 });
     this.sfx?.('convert');
   }
 
@@ -1047,7 +1056,8 @@ export class Game {
       list.forEach((u, i) => {
         u.t -= dt;
         if (u.t > 0) return;
-        const fx = TOWER_X[tw] + allyOffset(i, list.length), fy = TOWER_Y[tw] - 22;
+        const [sx, sy] = allySlot(tw, i);
+        const fx = sx, fy = sy - 40;
         if (!this.shoot(u.type, fx, fy)) {
           u.t = 0.3; // 사거리 안에 적이 없으면 곧 다시 본다
           return;
@@ -1064,7 +1074,7 @@ export class Game {
     if (e.state === 'walk' || e.state === 'attack') return true;
     if (e.state !== 'rag' || e.held || !e.rag) return false;
     const v = e.rag.vel(HIP);
-    return e.rag.center().y > GROUND - 45 && Math.hypot(v.x, v.y) < 150;
+    return e.rag.center().y > GROUND - 22 * e.s && Math.hypot(v.x, v.y) < 150;
   }
 
   // 사거리 안에서 점수가 가장 낮은 땅 위 적. 점수는 성 가운데에서 떨어진 거리에 종류별 가산
