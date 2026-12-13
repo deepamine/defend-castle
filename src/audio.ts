@@ -141,11 +141,19 @@ export function unlockAudio() {
     // 화면을 떠나면 소리를 멈춘다 (휴대폰 배터리, 다른 앱 소리)
     document.addEventListener('visibilitychange', () => {
       if (!ac) return;
-      if (document.hidden) void ac.suspend();
-      else void ac.resume();
+      if (document.hidden) ac.suspend().catch(() => {});
+      else ac.resume().catch(() => {}); // 터치 없이 막히면 다음 터치에서 다시 켠다 (아래)
     });
   }
-  if (ac.state === 'suspended') void ac.resume();
+  // 터치마다 확인한다: iOS 는 전화, 시리, 앱 전환 뒤 'interrupted' 로 멈추고, 첫 터치가 손가락을 대는 순간이면 막히기도 한다
+  if (ac.state !== 'running' && ac.state !== 'closed') {
+    ac.resume().catch(() => {});
+    // iOS Safari 는 터치 안에서 소리를 하나 내야 확실히 풀린다 (들리지 않는 한 샘플)
+    const b = ac.createBufferSource();
+    b.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+    b.connect(ac.destination);
+    b.start(0);
+  }
 }
 
 function env(g: GainNode, t: number, vol: number, attack: number, dur: number) {

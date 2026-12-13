@@ -14,7 +14,7 @@ import { CARDS } from '../../src/cards';
 let clock = 0;
 (globalThis as any).performance = { now: () => clock };
 
-function mulberry(seed: number) {
+export function mulberry(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -49,9 +49,9 @@ type Act =
   | { k: 'lift'; e: Enemy; path: { x: number; y: number }[]; i: number; then: 'slam' | 'yard' | 'hit'; target?: Enemy }
   | null;
 
-// def 를 주면 그 판(선단 습격 같은 STAGES 밖의 판)을 돈다
-export function playStage(n: number, rnd: () => number, skill = NORMAL, def?: StageDef): StageResult {
-  const g = new Game();
+// def 를 주면 그 판(선단 습격 같은 STAGES 밖의 판)을 돈다. game 을 주면 그 Game 을 다시 쓴다
+export function playStage(n: number, rnd: () => number, skill = NORMAL, def?: StageDef, game?: Game): StageResult {
+  const g = game ?? new Game(); // game 을 주면 앱처럼 한 판을 계속 다시 쓴다 (heap.ts)
   const st = def ?? STAGES[n - 1];
   const anomalies = new Set<string>();
   let error: string | undefined, stuck: string | undefined;

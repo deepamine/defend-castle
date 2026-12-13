@@ -110,10 +110,6 @@ export function startTutorial(force = false) {
   return true;
 }
 
-export function tutorialActive() {
-  return idx >= 0;
-}
-
 // 놀이 이벤트: 지금 기다리는 단계면 칭찬하고 다음으로
 export function tutorialEvent(ev: PlayEv) {
   if (idx < 0 || ev === 'land') return;
