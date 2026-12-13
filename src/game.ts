@@ -65,6 +65,7 @@ export interface Enemy {
   exploded: boolean;
   quaked: boolean;
   lastImpact: number;
+  topY: number; // 놓은 뒤 가장 높이 올라간 허리 높이. 낙하 피해는 여기서 떨어진 높이로 잰다
   fullMsg: boolean;
   hitCd: number;
   impCd: number;
@@ -498,7 +499,7 @@ export class Game {
       hp, maxHp: hp, s: d.s, walkT: this.rand() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
-      hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
+      hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, topY: GROUND, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
       slowT: 0, burnT: 0, burnDps: 0,
     });
   }
@@ -587,6 +588,9 @@ export class Game {
     }
     r.integrate(g, damp);
     r.solve(3);
+    // 잡고 있는 동안은 놓는 자리부터, 날아가는 동안은 가장 높았던 자리를 기억한다
+    const hipY = r.pts[HIP].y;
+    e.topY = e.held ? hipY : Math.min(e.topY, hipY);
 
     if (!e.held && e.state === 'rag' && e.kind !== 'heavy') {
       const c = r.center();
@@ -631,6 +635,8 @@ export class Game {
       }
     }
     if (impact > 0 && e.thrown && e.state === 'rag') this.onImpact(e, impact, spike);
+    // 땅에 닿으면 높이를 다시 잰다 (튀어 오른 뒤 떨어지는 높이만 센다)
+    if (impact > 0) e.topY = r.pts[HIP].y;
 
     if (e.held) {
       e.settle = 0;
@@ -654,11 +660,21 @@ export class Game {
     return vy / DT;
   }
 
-  private onImpact(e: Enemy, impact: number, spike: boolean) {
-    if (impact < 150 || e.impCd > 0) return;
+  // 낙하 세기: 떨어진 높이에서 나오는 속도에, 아래로 내리꽂은 힘을 높이에 따라 조금만 더한다.
+  // 땅 가까이에서 놓거나 아래로 내리면 0에 가깝고, 높이 들어 던질수록 커진다
+  private fallSpeed(e: Enemy, impact: number) {
+    const h = Math.max(0, e.rag!.pts[HIP].y - e.topY);
+    const vh = Math.sqrt(2 * GRAVITY * h);
+    const k = Math.min(1, h / 300);
+    return Math.min(impact, vh + Math.max(0, impact - vh) * 0.6 * k * k);
+  }
+
+  private onImpact(e: Enemy, raw: number, spike: boolean) {
+    if (raw < 150 || e.impCd > 0) return;
     e.impCd = 0.15;
     if (e.balloon) this.popBalloon(e);
-    if (impact > 300) this.sfx?.('impact', impact);
+    if (raw > 300) this.sfx?.('impact', raw);
+    const impact = this.fallSpeed(e, raw);
     if (impact > 600) this.shake = Math.min(10, this.shake + impact / 350);
     if (e.charged) {
       e.charged = false;
@@ -671,7 +687,7 @@ export class Game {
       e.quaked = true;
       this.quake(e);
     }
-    if (spike && impact > 200) dmg += 25;
+    if (spike && raw > 200) dmg += 25; // 가시는 살짝 떨어져도 찔린다
     if (this.has('explode') && !e.exploded && impact > 650) {
       e.exploded = true;
       this.explode(e.rag!.center(), e);
@@ -689,6 +705,7 @@ export class Game {
     e.state = 'walk';
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
+    e.topY = GROUND;
   }
 
   damage(e: Enemy, d: number, byThrow = false) {
