@@ -14,7 +14,7 @@ import * as share from './share';
 import type { ShareInfo } from './share';
 import * as save from './save';
 import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
-import { play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
+import { play, unlockAudio, isMuted, setMuted, setMusic, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
 
 fillStatic();
@@ -714,6 +714,7 @@ new MutationObserver(() => (modalOpen = modal.className === 'open')).observe(mod
 $('gear').addEventListener('click', openSettings);
 
 game.onPhase = (p) => {
+  setMusic(p === 'play' || p === 'pick');
   if (p === 'pick') play('clear');
   else if (p === 'over' || p === 'win') play(p);
   showOverlay(p);
