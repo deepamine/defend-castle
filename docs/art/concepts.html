@@ -3,684 +3,500 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lazy King 아트 시안</title>
-<meta name="description" content="집어던져 성 지키기 모바일 게임의 아트 방향 시안 다섯 가지">
+<title>Lazy King 아트 방향</title>
+<meta name="description" content="The Lazy King: 성지키기 아트 방향 v2, 이끼 안개 폐허">
 <style>
-:root{
-  --bg:#f6f5f2; --card:#ffffff; --text:#24221f; --sub:#6d6862; --line:#e4e1db; --accent:#2f5d8a;
-  --top:104px;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){--bg:#17171a;--card:#202024;--text:#ecebe8;--sub:#a3a09a;--line:#34343a;--accent:#8fb6e0}
-}
-:root[data-theme="dark"]{--bg:#17171a;--card:#202024;--text:#ecebe8;--sub:#a3a09a;--line:#34343a;--accent:#8fb6e0}
+:root{--bg:#f4f4ef;--card:#fff;--text:#22241f;--sub:#6a6d63;--line:#e2e3dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15170f;--card:#1e2118;--text:#e9eadf;--sub:#a3a796;--line:#30342a}}
+:root[data-theme="dark"]{--bg:#15170f;--card:#1e2118;--text:#e9eadf;--sub:#a3a796;--line:#30342a}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-  font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;font-weight:400;-webkit-text-size-adjust:100%}
-body{overflow:hidden}
-header{position:fixed;inset:0 0 auto 0;height:var(--top);background:var(--bg);border-bottom:1px solid var(--line);z-index:5;padding:10px 16px 0}
-.hrow{display:flex;align-items:center;gap:10px}
-.hrow h1{font-size:16px;font-weight:600;margin:0;flex:1;letter-spacing:-.01em}
-.hrow h1 small{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
-.btn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding-bottom:10px}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:6px 12px 6px 8px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
-.tab b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--text);font-size:11px;font-weight:600}
-.tab i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.tab.on{color:var(--text);border-color:var(--text)}
-.tab.on b{background:var(--text);color:var(--bg)}
-#deck{position:fixed;inset:var(--top) 0 0 0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-#deck::-webkit-scrollbar{display:none}
-.panel{flex:0 0 100%;min-width:0;width:100%;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:16px 16px 48px}
-.inner{max-width:1100px;margin:0 auto}
-.phead .num{font-size:12px;color:var(--sub);letter-spacing:.08em}
-.phead h2{font-size:24px;font-weight:600;margin:2px 0 6px;letter-spacing:-.02em}
-.phead p{margin:0;color:var(--sub);font-size:14px;line-height:1.6}
-.mock{margin:16px auto 0;max-width:390px;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.08);background:#000;line-height:0}
-.mock svg{width:100%;height:auto;display:block}
-.sec{margin-top:26px}
-.sec h3{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.06em;margin:0 0 10px}
-.logo{background:var(--card);border:1px solid var(--line);border-radius:14px;line-height:0;overflow:hidden}
-.logo svg{width:100%;height:auto;display:block}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 0}
+header h1{font-size:16px;font-weight:600;margin:0}
+header h1 small{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:0 16px 60px}
+section{padding-top:28px;scroll-margin-top:90px}
+h2{font-size:20px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+.lead{color:var(--sub);font-size:14px;line-height:1.65;margin:0 0 14px}
+.games{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.games::-webkit-scrollbar{display:none}
+.game{flex:0 0 min(390px,86vw);scroll-snap-align:center}
+.game canvas{width:100%;aspect-ratio:390/844;display:block;border-radius:22px;background:#2b3424;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.cap{font-size:13px;color:var(--sub);margin-top:8px}
+.cap b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--text);color:var(--bg);font-size:11px;margin-right:6px}
+.logo canvas{width:100%;max-width:720px;aspect-ratio:640/300;display:block;border-radius:16px;background:#1b2316}
+.strip{margin-bottom:22px}
+.strip h3{font-size:15px;font-weight:600;margin:0 0 4px}
+.strip p{font-size:13px;color:var(--sub);margin:0 0 8px;line-height:1.5}
+.strip canvas{width:100%;aspect-ratio:900/300;display:block;border-radius:12px;background:#9db37c;touch-action:pan-y;cursor:grab}
+.ctl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--sub)}
+.ctl input{flex:1;accent-color:#6f8a4a}
+.ctl button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+.foes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.foe{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.foe canvas{width:100%;aspect-ratio:220/250;display:block;background:#9db37c}
+.foe div{padding:8px 10px 10px;font-size:12px;color:var(--sub);line-height:1.45}
+.foe b{display:block;color:var(--text);font-size:14px;font-weight:600}
 .pal{display:flex;gap:6px;flex-wrap:wrap}
-.sw{flex:1 1 56px;min-width:56px}
-.sw div{height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
+.sw{flex:1 1 70px;min-width:70px}
+.sw div{height:46px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
 .sw span{display:block;font-size:11px;color:var(--sub);margin-top:4px;line-height:1.3}
-.lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.foe{background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:center;padding:6px 4px 8px;font-size:12px;color:var(--sub)}
-.foe svg{width:100%;height:auto;display:block}
-.foe b{display:block;color:var(--text);font-weight:600;font-size:13px}
-.pc{display:grid;gap:8px;font-size:14px;line-height:1.55}
-.pc div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.pc b{font-weight:600;margin-right:6px}
-dl.notes{margin:0;display:grid;gap:10px;font-size:14px;line-height:1.6}
-dl.notes dt{font-weight:600;font-size:13px}
-dl.notes dd{margin:0;color:var(--sub)}
-.cost{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.cost div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--sub);line-height:1.5}
-.cost div strong{display:block;color:var(--text);font-size:15px;font-weight:600}
-.refs{font-size:13px;color:var(--sub);line-height:1.7}
-.nav{position:fixed;top:50%;z-index:4;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px;cursor:pointer;display:none}
-#prev{left:12px}#next{right:12px}
-#cmp{position:fixed;inset:var(--top) 0 0 0;background:var(--bg);z-index:6;overflow-y:auto;padding:16px;display:none}
-#cmp.open{display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:1100px;margin:0 auto}
-.thumb{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px;cursor:pointer;text-align:left;font:inherit;color:var(--text)}
-.thumb svg{width:100%;height:auto;display:block;border-radius:9px}
-.thumb span{display:block;font-size:13px;padding:6px 2px 2px}
-.thumb span b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--text);color:var(--bg);font-size:11px;margin-right:6px}
-.cmpnote{max-width:1100px;margin:0 auto 14px;font-size:13px;color:var(--sub);line-height:1.6}
-.rec{max-width:1100px;margin:18px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px;line-height:1.65}
-.rec b{font-weight:600}
-@media (min-width:920px){
-  .nav{display:block}
-  .panel{padding:24px 72px 60px}
-  .inner{display:grid;grid-template-columns:400px minmax(0,1fr);gap:40px;align-items:start}
-  .left{position:sticky;top:0}
-  .mock{margin-top:0}
-  .phead{grid-column:1/-1}
-  .lineup{grid-template-columns:repeat(6,minmax(0,1fr))}
+.cards{display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.65}
+.card b{font-weight:600}
+.card ol,.card ul{margin:6px 0 0;padding-left:20px}
+.meter{display:flex;gap:4px;margin:6px 0 2px}
+.meter i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.meter i.on{background:#6f8a4a}
+@media (min-width:900px){
+  .games{overflow:visible}
+  .game{flex:1 1 0}
+  .foes{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cards.two{grid-template-columns:1fr 1fr}
 }
 </style>
 </head>
 <body>
 <header>
-  <div class="hrow">
-    <h1>The Lazy King 아트 시안<small>번호로 골라 주세요</small></h1>
-    <button class="btn" id="cmpBtn" aria-pressed="false">한눈에 비교</button>
-  </div>
-  <nav class="tabs" id="tabs"></nav>
+  <h1>The Lazy King 아트 방향 v2<small>이끼 안개 폐허</small></h1>
+  <nav>
+    <a href="#game">인게임 화면</a><a href="#logo">타이틀 로고</a><a href="#stages">챕터 배경</a><a href="#foes">적 라인업</a><a href="#palette">팔레트와 연출</a><a href="#honest">솔직한 평가</a>
+  </nav>
 </header>
-<main id="deck"></main>
-<button class="nav" id="prev" aria-label="이전 시안">‹</button>
-<button class="nav" id="next" aria-label="다음 시안">›</button>
-<section id="cmp" aria-label="다섯 시안 비교">
-  <p class="cmpnote">같은 장면(보스 웨이브, 집어 던진 적, 연타, 아군 빛기둥)을 다섯 가지 스타일로 그렸습니다. 누르면 해당 시안으로 갑니다.</p>
-  <div class="grid" id="grid"></div>
-  <div class="rec" id="rec"></div>
+<main>
+<section id="game">
+  <h2>인게임 화면</h2>
+  <p class="lead">무너진 마을 한가운데, 삐뚤어진 성의 발코니에 누운 게으른 왕이 손가락 하나로 적을 집어 던집니다. 안개 단계를 여섯 겹으로 나눠 먼 곳일수록 옅고 흐리게, 가까운 곳은 어둡고 자세하게 그렸습니다. 두 가지 변형을 비교해 주세요.</p>
+  <div class="games">
+    <div class="game"><canvas id="g1" aria-label="낮 안개 인게임 화면"></canvas><div class="cap"><b>1</b>낮 안개: 올리브 안개, 따뜻한 창문 불빛</div></div>
+    <div class="game"><canvas id="g2" aria-label="밤 독불 인게임 화면"></canvas><div class="cap"><b>2</b>밤 독불: 짙은 청록 밤, 독성 초록 하늘</div></div>
+  </div>
 </section>
 
+<section id="logo">
+  <h2>타이틀 로고</h2>
+  <p class="lead">돌을 깎은 글자에 이끼와 독성 진액이 흘러내리고, 아래에 주황 불빛 간판으로 성지키기를 답니다.</p>
+  <div class="logo"><canvas id="logoC" aria-label="The Lazy King 성지키기 로고"></canvas></div>
+</section>
+
+<section id="stages">
+  <h2>챕터 배경 5종</h2>
+  <p class="lead">챕터마다 5~6장의 레이어로 따로 그렸습니다. 슬라이더를 움직이거나 그림을 좌우로 끌면 레이어마다 다른 속도로 움직여 패럴랙스가 어떻게 보이는지 확인할 수 있습니다.</p>
+  <div id="strips"></div>
+</section>
+
+<section id="foes">
+  <h2>적 라인업</h2>
+  <p class="lead">어두운 실루엣에 왼쪽 위 테두리만 밝게 남겨, 옅은 안개 앞에서 모양으로 바로 구별되게 했습니다.</p>
+  <div class="foes" id="foeGrid"></div>
+</section>
+
+<section id="palette">
+  <h2>팔레트와 연출</h2>
+  <div class="pal" id="pal"></div>
+  <div class="cards two" style="margin-top:14px">
+    <div class="card"><b>던지기</b><br>잡힌 적 둘레로 독성 초록 테두리가 켜지고, 날아가는 동안 회녹색 연기와 초록 줄기가 궤적을 남깁니다.</div>
+    <div class="card"><b>충돌과 콤보</b><br>초록과 흰빛이 터지며 돌 부스러기가 튑니다. 콤보 숫자는 뼈빛 글자에 초록 번짐을 줍니다.</div>
+    <div class="card"><b>아군 빛기둥</b><br>독성 초록 불기둥이 탑 위로 내려꽂히고, 불꽃 혀와 불티가 흩어집니다. 바닥에 초록 고리가 퍼집니다.</div>
+    <div class="card"><b>게으른 왕</b><br>성문 위 발코니 방석에 누워 손가락 하나만 세웁니다. 손끝의 초록 빛이 던지기 힘의 출처입니다.</div>
+  </div>
+</section>
+
+<section id="honest">
+  <h2>솔직한 평가와 다음 단계</h2>
+  <div class="cards">
+    <div class="card"><b>코드로 그린 그림이 레퍼런스에 얼마나 가까운가</b>
+      <div class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      대략 60% 정도라고 봅니다. 색 체계, 안개 단계, 실루엣 대비, 벽돌과 이끼 진액 같은 반복 디테일은 코드로도 레퍼런스 분위기에 꽤 가깝게 갑니다. 반면 붓 자국의 방향감, 일부러 비튼 건물 형태, 캐릭터의 자세와 표정, 한 장면 안에서의 시선 유도는 사람이 그린 그림을 따라가기 어렵습니다. 특히 캐릭터는 코드로 만든 모양이라 실루엣은 읽히지만 매력이 부족합니다.</div>
+    <div class="card"><b>더 가려면 고를 수 있는 길</b>
+      <ol>
+        <li><b>일러스트레이터 외주</b>: 이 페이지를 방향 문서로 넘기고 챕터 배경 5장(레이어 분리)과 캐릭터 8종 스프라이트를 의뢰합니다. 품질은 가장 높고, 비용과 일정은 견적을 받아 봐야 합니다.</li>
+        <li><b>AI 이미지 생성 후 노아 검수</b>: 배경 레이어와 캐릭터 시안을 빠르게 많이 뽑을 수 있습니다. 특정 작가 이름으로 화풍을 지시하지 않고, 결과물의 저작권과 스토어 정책을 확인해야 합니다. 레이어 분리와 캐릭터 일관성은 손으로 다듬는 시간이 듭니다.</li>
+        <li><b>혼합 (추천)</b>: 배경과 캐릭터는 그림 에셋으로 바꾸고, 안개, 빛기둥, 충돌, 궤적, 그레인 같은 효과는 지금 코드를 게임에 그대로 씁니다. 효과는 코드가 더 가볍고 움직임도 자유롭습니다.</li>
+      </ol></div>
+    <div class="card"><b>지금 코드로 게임에 넣는다면</b><br>제작 난이도는 중간입니다. 배경 레이어와 캐릭터를 시작할 때 한 번 오프스크린 캔버스에 그려 두고, 매 프레임에는 이미지를 옮겨 그리기만 하면 중급 폰에서도 60fps를 지킬 수 있습니다. 매 프레임 shadowBlur와 큰 그라디언트를 쓰는 것만 피하면 됩니다. 이 페이지도 같은 방식으로, 처음 한 번만 그리고 이후에는 다시 그리지 않습니다.</div>
+    <div class="card" style="font-size:12px;color:var(--sub)">분위기 참고: 일러스트레이터 Ev Ganin의 작품 세 장(색감, 안개 단계, 질감만 참고했고 구도, 건물, 캐릭터는 따라 그리지 않았습니다). 이 페이지의 모든 그림은 코드로 직접 그렸고 외부 이미지와 AI 생성 이미지는 쓰지 않았습니다.</div>
+  </div>
+</section>
+</main>
+
 <script>
-// ---------- 공통 도구 ----------
-const F="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
-const FS="'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif";
-function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function mix(a,b,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')}
-const lt=(h,k)=>mix(h,'#ffffff',k), dk=(h,k)=>mix(h,'#000000',k);
-const f1=n=>(+n).toFixed(1);
-function star(cx,cy,r1,r2,n,rot=0){const p=[];for(let i=0;i<n*2;i++){const r=i%2?r2:r1,a=rot+Math.PI*i/n;p.push(f1(cx+r*Math.sin(a))+' '+f1(cy-r*Math.cos(a)))}return'M'+p.join('L')+'Z'}
-function blob(cx,cy,r,n,j,seed){const R=rng(seed),p=[];for(let i=0;i<n;i++){const a=Math.PI*2*i/n,rr=r*(1-j+R()*j*2);p.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)])}
-  let d='M'+f1((p[0][0]+p[n-1][0])/2)+' '+f1((p[0][1]+p[n-1][1])/2);for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n];d+='Q'+f1(a[0])+' '+f1(a[1])+' '+f1((a[0]+b[0])/2)+' '+f1((a[1]+b[1])/2)}return d+'Z'}
-const g=(x,y,s,r,inner)=>`<g transform="translate(${x} ${y})${r?` rotate(${r})`:''}${s!==1?` scale(${s})`:''}">${inner}</g>`;
-const txt=(x,y,s,fill,str,extra='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${fill}" font-family="${F}" ${extra}>${str}</text>`;
-const heart=`M0 4C0 -2 8 -2 8 4C8 -2 16 -2 16 4C16 10 8 14 8 17C8 14 0 10 0 4Z`;
+// ================= 기본 도구 =================
+const FONT="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif";
+const LAT="Impact,'Haettenschweiler','Arial Black','Apple SD Gothic Neo',sans-serif";
+let _s=1;function seed(s){_s=(s>>>0)||1}
+function rnd(){_s|=0;_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const rr=(a,b)=>a+(b-a)*rnd(),ri=(a,b)=>Math.floor(rr(a,b+1)),pick=a=>a[Math.floor(rnd()*a.length)];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function mix(a,b,k){const A=hx(a),B=hx(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')}
+function rgba(h,a){const[r,g,b]=hx(h);return`rgba(${r},${g},${b},${a})`}
+function mk(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+const DPR=Math.min(2,window.devicePixelRatio||1);
 
-// 장면 배치 (모든 시안 공통). 같은 장면이어야 비교가 된다
-const TR={x0:330,y0:600,x1:345,y1:440,x2:236,y2:366};
-const TRAIL=`M${TR.x0} ${TR.y0}Q${TR.x1} ${TR.y1} ${TR.x2} ${TR.y2}`;
+// 가장자리를 잘게 나눠 흔든 다각형 (붓 자국처럼 고르지 않은 테두리)
+function jag(g,pts,amp=1.5,step=7){g.beginPath();const n=pts.length;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/step));
+  for(let j=0;j<k;j++){const t=j/k,jx=j?(rnd()-.5)*amp*2:0,jy=j?(rnd()-.5)*amp*2:0,x=a[0]+(b[0]-a[0])*t+jx,y=a[1]+(b[1]-a[1])*t+jy;(i||j)?g.lineTo(x,y):g.moveTo(x,y)}}g.closePath()}
+function fillJag(g,pts,col,amp=1.2,step=6){jag(g,pts,amp,step);g.fillStyle=col;g.fill()}
+function blobPts(cx,cy,rx,ry,n=18,j=.12){const p=[];for(let i=0;i<n;i++){const a=Math.PI*2*i/n,k=1+(rnd()-.5)*2*j;p.push([cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k])}return p}
+function blob(g,cx,cy,rx,ry,col,j=.12,n=18){fillJag(g,blobPts(cx,cy,rx,ry,n,j),col,.7,5)}
+function quad(g,x0,y0,x1,y1,j,col){g.beginPath();g.moveTo(x0+rr(-j,j),y0+rr(-j,j));g.lineTo(x1+rr(-j,j),y0+rr(-j,j));g.lineTo(x1+rr(-j,j),y1+rr(-j,j));g.lineTo(x0+rr(-j,j),y1+rr(-j,j));g.closePath();g.fillStyle=col;g.fill()}
+function glow(g,x,y,r,col,a=.6){g.save();g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,rgba(col,a));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
+function line(g,x0,y0,x1,y1){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+
+function bricks(g,x,y,w,h,base,bw,bh,cv=.12,miss=.05){g.fillStyle=mix(base,'#000000',.4);g.fillRect(x,y,w,h);
+  for(let r=0,yy=y;yy<y+h;r++,yy+=bh){let xx=x-(r%2?bw*.5:0)-rr(0,bw*.3);while(xx<x+w){const ww=bw*rr(.7,1.35);
+    if(rnd()>miss){const k=rr(-cv,cv);quad(g,xx+.9,yy+.9,xx+ww-.9,yy+bh-.9,.45,k>0?mix(base,'#ffffff',k):mix(base,'#000000',-k));
+      if(rnd()<.3){g.fillStyle=mix(base,'#ffffff',cv+.1);g.fillRect(xx+1.6,yy+1.1,ww-3.2,.9)}}xx+=ww}}}
+function drips(g,x0,x1,y,col,n,maxL,wMax=4){g.fillStyle=col;for(let i=0;i<n;i++){const x=rr(x0,x1),L=rr(maxL*.2,maxL),w=rr(1.2,wMax);
+  g.beginPath();g.moveTo(x-w,y-1);g.quadraticCurveTo(x-w*.3,y+L*.5,x-w*.4,y+L);g.arc(x,y+L,w*.42,Math.PI,0,true);g.quadraticCurveTo(x+w*.3,y+L*.5,x+w,y-1);g.closePath();g.fill()}}
+function mossLip(g,x0,x1,y,col,th=3){g.beginPath();g.moveTo(x0,y);for(let x=x0;x<=x1;x+=4)g.lineTo(x,y-th*.4-rnd()*th*.6);for(let x=x1;x>=x0;x-=4)g.lineTo(x,y+rnd()*th);g.closePath();g.fillStyle=col;g.fill()}
+function fog(g,y,h,W,col,a){const gr=g.createLinearGradient(0,y-h,0,y+h);gr.addColorStop(0,rgba(col,0));gr.addColorStop(.5,rgba(col,a));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(0,y-h,W,h*2);
+  for(let x=-30;x<W+30;x+=rr(26,60)){const r=rr(h*.6,h*1.5),py=y+rr(-h*.5,h*.2),pg=g.createRadialGradient(x,py,0,x,py,r);pg.addColorStop(0,rgba(col,a*.55));pg.addColorStop(1,rgba(col,0));g.fillStyle=pg;g.fillRect(x-r,py-r,r*2,r*2)}}
+function branch(g,x,y,ang,len,w,d,col){const x2=x+Math.cos(ang)*len,y2=y+Math.sin(ang)*len,w2=w*.62,nx=-Math.sin(ang),ny=Math.cos(ang),b=rr(-.22,.22)*len,mx=(x+x2)/2+nx*b,my=(y+y2)/2+ny*b;
+  g.beginPath();g.moveTo(x+nx*w,y+ny*w);g.quadraticCurveTo(mx+nx*w*.8,my+ny*w*.8,x2+nx*w2,y2+ny*w2);g.lineTo(x2-nx*w2,y2-ny*w2);g.quadraticCurveTo(mx-nx*w*.8,my-ny*w*.8,x-nx*w,y-ny*w);g.closePath();g.fillStyle=col;g.fill();
+  if(d<=0||w2<.5)return;const k=ri(1,3);for(let i=0;i<k;i++)branch(g,x2,y2,ang+(i===0?rr(-.25,.25):rr(-1,1)),len*rr(.55,.82),w2*(i===0?1:rr(.45,.7)),d-1,col)}
+function tree(g,x,y,h,w,col,d=5){for(let i=0;i<3;i++)branch(g,x,y-2,[Math.PI*.95,Math.PI*.05,Math.PI*.6][i]+rr(-.1,.1),w*rr(1.6,2.6),w*.55,0,col);branch(g,x,y,-Math.PI/2+rr(-.07,.07),h*.42,w,d,col)}
+function trunk(g,x,base,top,w,col,br=3){const lean=rr(-6,6);fillJag(g,[[x-w/2-2,base],[x+w/2+2,base],[x+w*.32+lean,top],[x-w*.32+lean,top]],col,1.2,9);
+  for(let i=0;i<br;i++){const yy=rr(top,base-(base-top)*.35),s=rnd()<.5?-1:1;branch(g,x+s*w*.3+lean*(base-yy)/(base-top),yy,(s>0?-.45:-2.7)+rr(-.3,.3),rr(18,48),w*.16,2,col)}}
+
+function house(g,x,by,w,h,o){g.save();g.translate(x,by);g.transform(1,0,o.lean||0,1,0,0);
+  const pts=[[0,0],[w,0],[w+rr(-1.5,1.5),-h],[rr(-1.5,1.5),-h]];jag(g,pts,1,7);g.fillStyle=o.col;g.fill();
+  if(o.det>.5){g.save();jag(g,pts,0,999);g.clip();bricks(g,0,-h,w,h,o.col,o.bw||11,o.bh||6.5,.09,.05);
+    if(o.timber){g.fillStyle=mix(o.col,'#000000',.5);g.fillRect(0,-h*.52,w,3);g.fillRect(w*.3,-h,2.6,h);g.fillRect(w*.7,-h,2.6,h);g.beginPath();g.moveTo(w*.3,-h*.5);g.lineTo(w*.7,-h);g.lineTo(w*.72,-h+3);g.lineTo(w*.32,-h*.5+3);g.fill()}
+    const sg=g.createLinearGradient(0,0,w,0);sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=sg;g.fillRect(0,-h,w,h);g.restore()}
+  const rc=o.roofCol||mix(o.col,'#000000',.22);
+  if(o.roof==='peak'){const rh=h*rr(.45,.75),ov=w*.14,tip=w/2+rr(-w*.15,w*.15);fillJag(g,[[-ov,-h+2],[tip,-h-rh],[w+ov,-h+2]],rc,1.4,6);
+    if(o.roofCol){g.save();jag(g,[[-ov,-h+2],[tip,-h-rh],[w+ov,-h+2]],0,999);g.clip();for(let i=0;i<14;i++)blob(g,rr(-ov,w+ov),-h-rr(0,rh),rr(3,8),rr(2,5),mix(rc,'#ffffff',rr(.05,.2)));g.restore()}
+    if(o.moss)drips(g,-ov,w+ov,-h+2,o.moss,Math.max(2,Math.round(w/7)),h*.22,2.4);
+    if(rnd()<.45){const hx2=tip+rr(-w*.25,w*.1),hy=-h-rh*.45;fillJag(g,[[hx2,hy],[hx2+w*.18,hy+rh*.12],[hx2+w*.08,hy+rh*.38]],mix(rc,'#000000',.55),1.4,4)}
+    if(o.chim&&rnd()<.6){const cx=tip+w*.16;fillJag(g,[[cx,-h-rh*.3],[cx+w*.11,-h-rh*.36],[cx+w*.11,-h-rh*.95],[cx,-h-rh*.95]],rc,.8,5)}}
+  else{const p=[[w,-h+1],[0,-h+1]];const n=ri(3,6);for(let i=0;i<=n;i++)p.push([w*i/n,-h-rr(0,h*.16)]);fillJag(g,p,o.col,1,5);if(o.moss)drips(g,0,w,-h+1,o.moss,Math.round(w/9),h*.18,2.2)}
+  for(let i=0;i<(o.win||0);i++){const ww=rr(3,5.2)*(o.ws||1),wh=ww*rr(1.3,1.8),wx=rr(.12,.8)*w,wy=-rr(.32,.86)*h,lit=rnd()<(o.lit??.35);
+    quad(g,wx,wy,wx+ww,wy+wh,.4,lit?o.orange:mix(o.col,'#000000',.62));if(lit)glow(g,wx+ww/2,wy+wh/2,ww*3.4,o.orange,.32)}
+  if(o.sign){const sx=w*rr(.45,.7),sy=-h*rr(.55,.75),sw=Math.max(14,w*.5),sh=sw*.55,dc=mix(o.col,'#000000',.5);g.fillStyle=dc;g.fillRect(sx-4,sy-3,sw*.4,2);
+    fillJag(g,[[sx,sy],[sx+sw,sy+rr(-2,2)],[sx+sw,sy+sh],[sx,sy+sh]],dc,.9,6);g.strokeStyle=rgba(o.bone,.5);g.lineWidth=Math.max(.8,sw/22);g.beginPath();
+    for(let k=0;k<3;k++){const gx=sx+sw*(.2+k*.27);g.moveTo(gx,sy+sh*.25);g.lineTo(gx+rr(-2,2),sy+sh*.78);g.moveTo(gx-sw*.06,sy+sh*.45);g.lineTo(gx+sw*.08,sy+sh*.4)}g.stroke()}
+  if(o.banner){const bx=w*rr(.15,.55),bw=Math.max(7,w*.2),bh=h*rr(.35,.6),y0=-h+3,p=[[bx,y0],[bx+bw,y0],[bx+bw,y0+bh*.9]];for(let k=1;k<5;k++)p.push([bx+bw*(1-k/5),y0+bh*(k%2?.72:1)+rr(-2,2)]);p.push([bx,y0+bh*.85]);fillJag(g,p,o.banner,.7,6);
+    if(rnd()<.6)blob(g,bx+bw*.5,y0+bh*.45,bw*.12,bw*.12,mix(o.col,'#000000',.5))}
+  g.restore()}
+function tower(g,x,by,w,h,o){g.save();g.translate(x,by);g.transform(1,0,o.lean||0,1,0,0);
+  const tw=w*.86,pts=[[-w/2,0],[w/2,0],[tw/2,-h],[-tw/2,-h]];jag(g,pts,1.1,8);g.fillStyle=o.col;g.fill();
+  if(o.det>.5){g.save();jag(g,pts,0,999);g.clip();bricks(g,-w/2,-h,w,h,o.col,o.bw||13,o.bh||7.5,.12,.06);
+    const sg=g.createLinearGradient(-w/2,0,w/2,0);sg.addColorStop(0,'rgba(255,255,255,.07)');sg.addColorStop(.55,'rgba(0,0,0,0)');sg.addColorStop(1,'rgba(0,0,0,.38)');g.fillStyle=sg;g.fillRect(-w/2,-h,w,h);g.restore()}
+  const lw=w*1.1,ly=-h;fillJag(g,[[-lw/2,ly+6],[lw/2,ly+6],[lw/2,ly-4],[-lw/2,ly-4]],mix(o.col,'#000000',.18),1,6);
+  const n=o.cren||4;for(let i=0;i<n;i++){if(rnd()<.22)continue;const cw=lw/(n*2-1),cx=-lw/2+i*cw*2,ch=rr(6,13)*(o.cs||1);fillJag(g,[[cx,ly-3],[cx+cw,ly-3],[cx+cw,ly-3-ch*rr(.6,1)],[cx,ly-3-ch]],o.col,.8,5)}
+  if(o.moss)drips(g,-lw/2,lw/2,ly+6,o.moss,ri(4,9),Math.min(40,h*.22),3);
+  if(o.spire){const sh=h*rr(.35,.55);fillJag(g,[[-lw/2+2,ly-3],[rr(-5,5),ly-3-sh],[lw/2-2,ly-3]],mix(o.col,'#000000',.28),1.4,6);if(rnd()<.6)fillJag(g,[[2,ly-3-sh*.5],[lw*.3,ly-3-sh*.25],[lw*.15,ly-3-sh*.1]],mix(o.col,'#000000',.6),1,4)}
+  for(let i=0;i<(o.win||0);i++){const wy=-h*rr(.18,.85),wx=rr(-.26,.2)*w,ws=o.ws||1,lit=rnd()<(o.lit??.5);quad(g,wx,wy,wx+2.6*ws,wy+8*ws,.3,lit?o.orange:'#0b0f08');if(lit)glow(g,wx+1.3*ws,wy+4*ws,10*ws,o.orange,.35)}
+  g.restore();return{topX:x-(o.lean||0)*h,topY:by-h}}
+function ropes(g,x0,y0,x1,y1,P,col){const c=col||P.dark;g.strokeStyle=c;g.lineWidth=.8;const mx=(x0+x1)/2,my=Math.max(y0,y1)+rr(6,14);g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(mx,my,x1,y1);g.stroke();
+  for(let t=.15;t<.9;t+=rr(.1,.18)){const u=1-t,x=u*u*x0+2*u*t*mx+t*t*x1,y=u*u*y0+2*u*t*my+t*t*y1;fillJag(g,[[x-2.2,y],[x+2.2,y],[x+rr(-1,1),y+rr(5,8)]],rnd()<.4?mix(P.banner,c,.3):c,.4,20)}}
+function rock(g,x,y,s,P,dk){blob(g,x,y,s*1.2,s*.75,dk||P.dark,.18,12);blob(g,x-s*.2,y-s*.25,s*.85,s*.45,mix(dk||P.dark,P.fog,.25),.2,10)}
+function tuft(g,x,y,s,col){g.strokeStyle=col;g.lineWidth=1;g.beginPath();for(let i=0;i<5;i++){g.moveTo(x+i*1.2-2,y);g.lineTo(x+i*1.2-2+rr(-3,3),y-rr(3,7)*s)}g.stroke()}
+function bone(g,x,y,s,col,a=0){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col;g.fillRect(-5*s,-.8*s,10*s,1.6*s);[-5,5].forEach(e=>{g.beginPath();g.arc(e*s,-1*s,1.3*s,0,7);g.arc(e*s,1*s,1.3*s,0,7);g.fill()});g.restore()}
+function skull(g,x,y,s,col,dk){blob(g,x,y,4*s,3.6*s,col,.06,12);g.fillStyle=dk;g.beginPath();g.arc(x-1.4*s,y,1*s,0,7);g.arc(x+1.4*s,y,1*s,0,7);g.fill();g.fillStyle=col;g.fillRect(x-2*s,y+2.4*s,4*s,1.6*s)}
+
+let NT;function noiseTile(){if(NT)return NT;NT=mk(160,160);const x=NT.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return NT}
+function grain(g,W,H,a=.13){g.save();g.globalAlpha=a;g.globalCompositeOperation='overlay';g.fillStyle=g.createPattern(noiseTile(),'repeat');g.fillRect(0,0,W,H);g.restore()}
+function vignette(g,W,H,a=.35){const v=g.createRadialGradient(W/2,H*.45,Math.min(W,H)*.35,W/2,H*.5,Math.max(W,H)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,`rgba(0,0,0,${a})`);g.fillStyle=v;g.fillRect(0,0,W,H)}
+// 레이어 하나를 따로 그린 뒤 안개색을 덮어 대기원근을 준다
+function lay(W,H,S,fn,haze,hcol,fade){const c=mk(W*S,H*S),x=c.getContext('2d');x.scale(S,S);fn(x,W,H);x.globalCompositeOperation='source-atop';
+  if(haze){x.fillStyle=rgba(hcol,haze);x.fillRect(0,0,W,H)}if(fade){const gr=x.createLinearGradient(0,fade[0],0,fade[1]);gr.addColorStop(0,rgba(hcol,0));gr.addColorStop(1,rgba(hcol,fade[2]));x.fillStyle=gr;x.fillRect(0,0,W,H)}
+  x.globalCompositeOperation='source-over';return c}
+
+// ================= 팔레트 =================
+const PAL={
+ day:{sky0:'#c4d4a2',sky1:'#9fb57e',far:'#91a875',mid:'#6f8858',near:'#4a5d3c',dark:'#313e29',black:'#1a2215',ground:'#63794c',ground2:'#4f6339',fog:'#cadaab',toxic:'#b8f53c',orange:'#f2a046',bone:'#ebe8cc',moss:'#8fbd3c',
+  cb:'#2b3521',ca:'#7a7238',cd:'#1b2216',rim:'#aec289',eye:'#f2a046',bladder:'#a9a87a',banner:'#5e3528',sand:'#c4ab74',stone:'#56684a'},
+ night:{sky0:'#2f6352',sky1:'#132a23',far:'#2a5848',mid:'#1f4538',near:'#15302a',dark:'#0f231d',black:'#07110d',ground:'#1c392d',ground2:'#132a21',fog:'#5ea283',toxic:'#a6ff3c',orange:'#ffae4a',bone:'#d9e6cf',moss:'#78c83c',
+  cb:'#0e1c17',ca:'#3e4c2a',cd:'#07100c',rim:'#86d872',eye:'#b8ff4a',bladder:'#4d6a4f',banner:'#4a2620',sand:'#4f5a3c',stone:'#23392f'}};
+
+// ================= 캐릭터 =================
+// 각 캐릭터는 두 번 그린다: 밝은 테두리색으로 왼쪽 위로 조금 밀어서 한 번, 본래 색으로 한 번. 그러면 왼쪽 위에만 빛 테두리가 남는다
+function eye(g,x,y,col,r=1.4){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();glow(g,x,y,r*4.5,col,.55)}
+const CH={
+goblin(g,c){fillJag(g,[[-8,0],[-3,0],[-2,-13],[-7,-14]],c.d,.6,5);fillJag(g,[[2,0],[8,0],[6,-14],[1,-13]],c.d,.6,5);
+  blob(g,0,-22,12,11,c.b,.1);fillJag(g,[[-11,-17],[11,-17],[9,-8],[4,-12],[0,-6],[-4,-11],[-9,-7]],c.a,.5,4);
+  fillJag(g,[[7,-27],[11,-25],[18,-15],[14,-13]],c.b,.5,4);if(!c.rim)fillJag(g,[[15,-16],[18,-14],[30,-32],[28,-33]],c.bone,.2,40);
+  fillJag(g,[[-9,-27],[-13,-24],[-14,-14],[-10,-15]],c.b,.5,4);
+  blob(g,7,-35,9,8,c.b,.1);fillJag(g,[[1,-38],[-18,-48],[-3,-32]],c.b,.5,5);fillJag(g,[[11,-40],[23,-51],[15,-34]],c.b,.5,5);fillJag(g,[[14,-36],[21,-32],[14,-31]],c.b,.2,40);
+  if(!c.rim){eye(g,9,-37,c.eye);eye(g,13.5,-36,c.eye)}},
+brute(g,c){fillJag(g,[[-14,0],[-4,0],[-4,-20],[-14,-20]],c.d,.8,5);fillJag(g,[[4,0],[15,0],[14,-20],[4,-20]],c.d,.8,5);
+  fillJag(g,[[-16,0],[-3,0],[-3,-5],[-16,-5]],c.a,.5,6);fillJag(g,[[3,0],[17,0],[16,-5],[3,-5]],c.a,.5,6);
+  fillJag(g,[[-16,-18],[16,-18],[20,-50],[-20,-50]],c.b,1,6);fillJag(g,[[-17,-22],[17,-22],[17,-28],[-17,-28]],c.a,.6,6);
+  fillJag(g,[[17,-46],[25,-40],[27,-24],[21,-24]],c.b,.6,5);fillJag(g,[[-18,-46],[-26,-40],[-25,-22],[-19,-24]],c.b,.6,5);
+  g.strokeStyle=c.d;g.lineWidth=2.6;line(g,24,-22,32,-50);const sp=[];for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r=i%2?8:5;sp.push([33+Math.cos(a)*r,-54+Math.sin(a)*r])}fillJag(g,sp,c.d,.3,40);
+  blob(g,-20,-48,12,9,c.a,.1);blob(g,20,-48,12,9,c.a,.1);blob(g,0,-58,8.5,8.5,c.a,.08);
+  fillJag(g,[[-6,-63],[-15,-74],[-3,-66]],c.bone,.4,5);fillJag(g,[[6,-63],[15,-74],[3,-66]],c.bone,.4,5);
+  if(!c.rim){g.fillStyle=c.d;g.fillRect(-6,-59,12,2.6);eye(g,-2.5,-57.7,c.eye,1.1);eye(g,2.5,-57.7,c.eye,1.1);
+    g.strokeStyle=rgba(c.bone,.5);g.lineWidth=1.2;g.beginPath();g.arc(-20,-48,8,3.6,4.8);g.stroke();g.beginPath();g.arc(20,-48,8,3.6,4.8);g.stroke();
+    g.fillStyle=rgba(c.bone,.6);[-10,-4,4,10].forEach(x=>{g.beginPath();g.arc(x,-25,.9,0,7);g.fill()})}},
+cultist(g,c){g.strokeStyle=c.d;g.lineWidth=2.2;line(g,13,2,18,-64);
+  fillJag(g,[[-14,0],[-9,-4],[-5,0],[0,-3],[5,0],[10,-3],[14,0],[8,-38],[2,-56],[-8,-40]],c.b,.8,5);fillJag(g,[[4,-36],[16,-30],[17,-26],[6,-29]],c.b,.5,5);
+  fillJag(g,[[-9,-24],[9,-24],[9,-21],[-9,-21]],c.a,.4,6);
+  if(!c.rim){blob(g,1,-43,4.6,5.4,c.d,.1);eye(g,-.5,-43,c.tox,1);eye(g,3,-43,c.tox,1);
+    g.fillStyle=c.d;g.fillRect(15,-70,6,7);glow(g,18,-66,22,c.tox,.6);g.fillStyle=c.tox;g.fillRect(16.5,-68.5,3,4);
+    for(let i=0;i<4;i++){const y=-60+i*7;glow(g,18+rr(-3,3),y,4,c.tox,.4)}}},
+slime(g,c){const body=c.rim?c.b:mix(c.tox,'#0b1408',.5);const p=[];for(let i=0;i<=18;i++){const a=Math.PI+Math.PI*i/18;p.push([Math.cos(a)*22*(1+rr(-.08,.08)),-1+Math.sin(a)*24*(1+rr(-.12,.12))])}
+  fillJag(g,p,body,.8,5);if(c.rim)return;
+  blob(g,-3,-12,13,9,rgba(c.tox,.35),.2);skull(g,4,-9,1.2,rgba(c.bone,.55),body);bone(g,-8,-4,.8,rgba(c.bone,.45),.5);
+  blob(g,-10,-17,3,2,rgba(c.bone,.75));drips(g,-18,18,-1,body,6,9,3);eye(g,-6,-15,c.bone,1.5);eye(g,3,-16,c.bone,1.5);glow(g,0,-10,44,c.tox,.28)},
+flier(g,c){g.strokeStyle=c.d;g.lineWidth=1;line(g,-13,-56,-7,-30);line(g,13,-56,7,-30);
+  blob(g,0,-76,25,23,c.rim?c.b:c.P.bladder,.07,22);
+  if(!c.rim){g.save();blob(g,0,-76,25,23,'rgba(0,0,0,0)',0,22);g.clip();blob(g,6,-64,26,14,'rgba(0,0,0,.25)',.1);g.restore();
+    quad(g,-12,-86,-5,-80,.5,rgba(c.d,.6));g.strokeStyle=rgba(c.d,.7);g.lineWidth=.8;g.beginPath();for(let i=0;i<5;i++){g.moveTo(4+i*3,-90);g.lineTo(6+i*3,-86)}g.moveTo(3,-88);g.lineTo(18,-88);g.stroke();blob(g,-9,-88,5,3,rgba(c.bone,.35))}
+  g.strokeStyle=c.b;g.lineWidth=3;g.lineCap='round';line(g,-4,-17,-7,-30);line(g,4,-17,7,-30);
+  blob(g,0,-10,7,9,c.b,.1);g.lineWidth=2.6;line(g,-3,-2,-5,6);line(g,3,-2,4,6);
+  blob(g,0,-22,6,5.5,c.b,.1);fillJag(g,[[-4,-23],[-14,-29],[-4,-19]],c.b,.4,6);fillJag(g,[[4,-23],[14,-29],[4,-19]],c.b,.4,6);
+  if(!c.rim){eye(g,-2,-22,c.eye,1);eye(g,2,-22,c.eye,1);blob(g,11,10,4.5,4.5,c.d);glow(g,13,5,5,c.P.orange,.7)}},
+beetle(g,c){g.strokeStyle=c.d;g.lineWidth=2.4;g.lineCap='round';[[-14,-3,-21,1],[-4,-2,-7,2],[8,-2,11,2],[18,-3,25,1]].forEach(l=>line(g,...l));
+  const p=[];for(let i=0;i<=18;i++){const a=Math.PI+Math.PI*i/18;p.push([2+Math.cos(a)*27,-3+Math.sin(a)*21*(1+rr(-.05,.05))])}fillJag(g,p,c.b,.7,5);
+  if(!c.rim){g.strokeStyle=rgba(c.d,.9);g.lineWidth=1.2;g.beginPath();g.moveTo(2,-24);g.lineTo(2,-3);g.moveTo(-14,-16);g.quadraticCurveTo(2,-12,20,-16);g.stroke();
+    mossLip(g,-18,20,-20,mix(c.P.moss,c.b,.35),5);drips(g,-14,18,-18,mix(c.P.moss,c.b,.35),5,9,2)}
+  blob(g,-26,-8,8,7,c.d,.1);fillJag(g,[[-30,-12],[-42,-26],[-28,-15]],c.bone,.4,5);
+  fillJag(g,[[-40,-22],[-31,-27],[-29,2],[-38,4]],c.a,.6,5);
+  if(!c.rim){g.fillStyle=rgba(c.bone,.6);[[-35,-18],[-34,-6],[-35,0]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,.9,0,7);g.fill()});eye(g,-25,-9,c.eye,1.1)}},
+skeleton(g,c){if(c.rim)return;const B=c.bone,D=c.d;g.lineCap='round';
+  g.strokeStyle=D;g.lineWidth=2;line(g,15,4,22,-72);fillJag(g,[[20,-72],[24,-72],[22.5,-84]],B,.2,20);fillJag(g,[[21,-70],[34,-66],[29,-60],[35,-54],[21,-58]],mix(c.P.banner,D,.3),.6,4);
+  g.strokeStyle=B;g.lineWidth=2.6;line(g,-5,0,-3,-18);line(g,5,0,3,-18);blob(g,0,-19,6,3,B,.1);g.lineWidth=2.2;line(g,0,-19,0,-38);
+  g.lineWidth=1.5;for(let i=0;i<4;i++){g.beginPath();g.ellipse(0,-34+i*4,7-i*.7,2,0,0,Math.PI*2);g.stroke()}
+  fillJag(g,[[-8,-22],[8,-22],[9,-10],[5,-14],[2,-8],[-2,-13],[-6,-9],[-9,-14]],D,.6,4);
+  g.lineWidth=2;line(g,-7,-38,-12,-24);line(g,7,-38,17,-42);
+  skull(g,1,-46,1.7,B,D);fillJag(g,[[-7,-49],[9,-49],[7,-55],[-5,-55]],mix(D,c.P.stone,.3),.5,5);eye(g,-1.4,-46,c.eye,.8);eye(g,3.4,-46,c.eye,.8)},
+giant(g,c){fillJag(g,[[-32,0],[-12,0],[-14,-36],[-32,-36]],c.d,1,6);fillJag(g,[[12,0],[32,0],[30,-36],[12,-36]],c.d,1,6);
+  blob(g,0,-68,46,44,c.b,.07,26);for(let i=0;i<5;i++){const a=-2.6+i*.35,x=Math.cos(a)*44,y=-72+Math.sin(a)*42;fillJag(g,[[x-6,y+4],[x+6,y+4],[x+rr(-4,4),y-rr(10,16)]],c.d,.5,5)}
+  fillJag(g,[[-38,-90],[-54,-44],[-50,-8],[-38,-12],[-36,-54]],c.b,1,6);blob(g,-45,-8,10,9,c.b,.1);
+  fillJag(g,[[36,-92],[52,-58],[46,-22],[34,-26],[34,-60]],c.b,1,6);
+  branch(g,40,-14,-1.25,112,8.5,0,c.d);blob(g,44,-20,9,8,c.b,.1);
+  blob(g,20,-106,14,12,c.b,.08);fillJag(g,[[-30,-100],[0,-112],[14,-96],[-20,-88]],c.a,1,6);
+  if(!c.rim){eye(g,15,-108,c.eye,1.8);eye(g,25,-107,c.eye,1.8);fillJag(g,[[12,-98],[30,-98],[28,-94],[14,-94]],c.d,.4,6);
+    g.fillStyle=c.bone;[[15,-98],[25,-98]].forEach(([x,y])=>fillJag(g,[[x,y],[x+3,y],[x+1.5,y-5]],c.bone,.2,20));
+    mossLip(g,-40,30,-104,mix(c.P.moss,c.b,.4),6);drips(g,-42,34,-102,mix(c.P.moss,c.b,.4),14,34,3);
+    g.strokeStyle=rgba(c.bone,.45);g.lineWidth=1.6;g.setLineDash([3,2]);g.beginPath();g.moveTo(-30,-90);g.quadraticCurveTo(0,-50,34,-80);g.stroke();g.setLineDash([]);
+    g.strokeStyle=rgba(c.bone,.35);g.lineWidth=1.2;g.beginPath();g.arc(-14,-100,10,3.5,4.9);g.stroke()}},
+archer(g,c){fillJag(g,[[-8,0],[8,0],[5,-22],[0,-31],[-5,-22]],c.b,.6,5);fillJag(g,[[-2,-30],[-8,-36],[0,-34]],c.b,.4,5);
+  g.strokeStyle=c.a;g.lineWidth=1.8;g.beginPath();g.arc(6,-16,11,-1.2,1.2);g.stroke();
+  if(!c.rim){blob(g,1,-24,3,3.4,c.d);eye(g,2,-24,c.eye,.8);g.fillStyle=c.d;g.fillRect(-12,-16,4,5);glow(g,-10,-13,14,c.P.orange,.6);g.fillStyle=c.P.orange;g.fillRect(-11,-15,2,3)}}
+};
+function figure(g,fn,x,y,s,P,o={}){const k=o.haze||0,sd=o.seed||((x*7+y*13)|0),f=h=>mix(h,P.fog,k);g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);g.scale(s*(o.flip?-1:1),s);
+  if(!o.air){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(0,0,o.sw||16,3.6,0,0,7);g.fill()}
+  const rc=f(P.rim);seed(sd);g.save();g.translate(-1.4,-1.6);fn(g,{b:rc,a:rc,d:rc,bone:rc,eye:rc,tox:rc,rim:true,P});g.restore();
+  seed(sd);fn(g,{b:f(P.cb),a:f(P.ca),d:f(P.cd),bone:f(P.bone),eye:P.eye,tox:P.toxic,rim:false,P});g.restore()}
+function king(g,x,y,s,P){g.save();g.translate(x,y);g.scale(s,s);seed(99);const robe=mix(P.banner,'#000000',.05),skin=mix('#cfa07c',P.fog,.15);
+  blob(g,0,-5,30,7.5,mix(P.banner,P.orange,.22),.08);
+  fillJag(g,[[18,-8],[26,-10],[27,-4],[18,-3]],P.cd,.5,5);
+  blob(g,4,-13,19,10,robe,.08);blob(g,6,-17,10,7,mix(robe,P.orange,.2),.1);fillJag(g,[[-14,-12],[24,-12],[22,-7],[-14,-7]],mix(P.bone,P.fog,.3),.7,6);
+  g.strokeStyle=robe;g.lineWidth=4.5;g.lineCap='round';g.beginPath();g.moveTo(-6,-18);g.quadraticCurveTo(-2,-30,3,-36);g.stroke();g.strokeStyle=skin;g.lineWidth=2.2;line(g,3,-36,3.5,-43);
+  glow(g,3.5,-44,18,P.toxic,.7);g.strokeStyle=rgba(P.toxic,.8);g.lineWidth=1;g.beginPath();g.arc(3.5,-44,6,0,7);g.stroke();
+  blob(g,-20,-17,8,7.5,skin,.06);fillJag(g,[[-27,-14],[-14,-14],[-19,-4]],mix(P.bone,P.fog,.2),.6,4);
+  fillJag(g,[[-28,-21],[-27,-31],[-23,-25],[-20,-33],[-17,-25],[-13,-31],[-12,-21]],'#d4b55a',.5,4);glow(g,-20,-27,12,'#f2d27a',.25);
+  g.strokeStyle='#2a1d14';g.lineWidth=1.2;line(g,-25,-18,-22,-18);line(g,-18,-18,-15,-18);
+  g.fillStyle=rgba(P.bone,.7);g.font=`700 8px ${FONT}`;g.fillText('z',-38,-28);g.font=`700 6px ${FONT}`;g.fillText('z',-44,-35);g.restore()}
+
+// ================= 인게임 화면 =================
+const TR={x0:330,y0:660,x1:352,y1:500,x2:240,y2:425};
 function qp(t){const u=1-t;return[u*u*TR.x0+2*u*t*TR.x1+t*t*TR.x2,u*u*TR.y0+2*u*t*TR.y1+t*t*TR.y2]}
-function qd(t){const u=1-t;return[2*u*(TR.x1-TR.x0)+2*t*(TR.x2-TR.x1),2*u*(TR.y1-TR.y0)+2*t*(TR.y2-TR.y1)]}
-function taper(w0,w1,t0=0,t1=1,n=30,off=0){const L=[],Rr=[];for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,[x,y]=qp(t),[dx,dy]=qd(t),l=Math.hypot(dx,dy),w=(w0+(w1-w0)*i/n)/2,nx=-dy/l,ny=dx/l;
-  L.push([x+nx*(w+off),y+ny*(w+off)]);Rr.push([x-nx*(w-off),y-ny*(w-off)])}return'M'+L.concat(Rr.reverse()).map(p=>f1(p[0])+' '+f1(p[1])).join('L')+'Z'}
-function along(n,fn){let s='';for(let i=0;i<n;i++){const t=(i+.5)/n,[x,y]=qp(t);s+=fn(x,y,t,i)}return s}
-const SPOTS=[['balloon',82,168,1],['boss',240,250,1],['beetle',62,412,1],['slime',346,398,1],['knight',292,480,1],['grunt',120,505,1],['slime',205,578,.9],['grunt',54,604,.9]];
-const THROWN={x:226,y:370,r:-42}, IMP={x:162,y:300}, ALLY=[[42,630],[348,630]], PIL=348;
-const KINDS=['grunt','knight','slime','balloon','beetle','boss'];
+function drawGame(cv,P,night){const W=390,H=844,S=DPR;cv.width=W*S;cv.height=H*S;const g=cv.getContext('2d');g.scale(S,S);seed(night?77:41);
+  // 하늘
+  const sk=g.createLinearGradient(0,0,0,470);sk.addColorStop(0,P.sky1);sk.addColorStop(1,P.sky0);g.fillStyle=sk;g.fillRect(0,0,W,H);
+  if(night){glow(g,180,110,260,P.toxic,.25);for(let i=0;i<46;i++)blob(g,rr(-40,W+40),rr(30,300),rr(30,90),rr(10,28),rgba(i%3?P.sky1:P.far,rr(.25,.55)),.22,14);
+    g.save();g.globalCompositeOperation='lighter';g.lineCap='round';for(let i=0;i<9;i++){let x=rr(40,340),y=rr(50,170);g.strokeStyle=rgba(P.toxic,rr(.2,.45));g.lineWidth=rr(1,2.4);g.beginPath();g.moveTo(x,y);for(let k=0;k<7;k++){x+=rr(-26,26);y+=rr(-16,18);g.lineTo(x,y)}g.stroke()}g.restore();
+    for(let i=0;i<14;i++)blob(g,rr(60,320),rr(60,170),rr(20,50),rr(8,18),rgba(P.toxic,rr(.06,.14)),.3,12)}
+  else{glow(g,292,175,160,'#f7f8dd',.4);for(let i=0;i<16;i++)blob(g,rr(-40,W+40),rr(80,270),rr(40,100),rr(5,13),rgba(P.fog,rr(.15,.35)),.2,14)}
+  // 1 먼 첨탑
+  g.drawImage(lay(W,H,S,x=>{let xx=-14;while(xx<W+10){const w=rr(16,38),h=rr(70,200);if(rnd()<.55)tower(x,xx+w/2,305,w,h,{col:P.far,det:0,lean:rr(-.09,.09),cren:3,spire:rnd()<.45,win:2,lit:.45,orange:P.orange,ws:.55});
+    else house(x,xx,305,w*1.5,h*.45,{col:P.far,det:0,lean:rr(-.06,.06),roof:pick(['peak','flat']),win:2,lit:.3,orange:P.orange,ws:.6,sign:rnd()<.25,bone:P.bone});xx+=w*rr(.8,1.3)}},.3,P.fog,[200,305,.55]),0,0,W,H);
+  fog(g,300,28,W,P.fog,.6);
+  // 2 중간 마을
+  g.drawImage(lay(W,H,S,x=>{tower(x,300,370,34,175,{col:P.mid,det:.6,lean:.1,cren:3,win:3,lit:.6,orange:P.orange,moss:mix(P.moss,P.mid,.45),ws:.8,spire:true});
+    let xx=-20;const tops=[];while(xx<W+20){const w=rr(36,68),h=rr(45,100);house(x,xx,372,w,h,{col:P.mid,det:.6,bw:9,bh:5.5,lean:rr(-.1,.1),roof:pick(['peak','peak','flat']),win:ri(2,4),lit:.45,orange:P.orange,sign:rnd()<.35,bone:P.bone,banner:rnd()<.3?mix(P.banner,P.mid,.35):0,moss:rnd()<.4?mix(P.moss,P.mid,.5):0,chim:1});tops.push([xx+w*.5,372-h*.85]);xx+=w*rr(.78,1.05)}
+    for(let i=0;i<tops.length-1;i++)if(rnd()<.5)ropes(x,tops[i][0],tops[i][1],tops[i+1][0],tops[i+1][1],P,mix(P.dark,P.mid,.4))},.12,P.fog,[300,372,.5]),0,0,W,H);
+  fog(g,368,24,W,P.fog,.55);
+  // 3 가까운 폐허와 죽은 나무
+  g.drawImage(lay(W,H,S,x=>{seed(night?5:6);
+    const wl=[[-6,452],[70,446],[66,404],[52,412],[44,380],[28,392],[14,370],[-6,378]];fillJag(x,wl,P.near,1.2,6);x.save();jag(x,wl,0,999);x.clip();bricks(x,-6,360,80,96,P.near,12,7,.12,.1);x.restore();drips(x,10,60,392,mix(P.moss,P.near,.3),6,18,2.4);
+    const wr=[[316,450],[396,450],[396,360],[380,350],[372,392],[350,398],[344,420],[322,424]];fillJag(x,wr,P.near,1.2,6);x.save();jag(x,wr,0,999);x.clip();bricks(x,316,345,82,110,P.near,12,7,.12,.1);x.restore();
+    x.fillStyle=mix(P.near,P.dark,.3);x.beginPath();x.moveTo(350,450);x.lineTo(350,430);x.arc(365,430,15,Math.PI,0);x.lineTo(380,450);x.fill();
+    tree(x,22,458,330,10,mix(P.near,P.dark,.5),6);tree(x,372,462,290,9,mix(P.near,P.dark,.5),6);
+    for(let i=0;i<9;i++){const sx=rr(0,90),sy=rr(160,320);drips(x,sx,sx+6,sy,mix(P.near,P.dark,.5),1,rr(20,50),1.4)}},.05,P.fog,[400,460,.35]),0,0,W,H);
+  // 바닥
+  const gg=g.createLinearGradient(0,385,0,H);gg.addColorStop(0,mix(P.ground,P.fog,.45));gg.addColorStop(.3,P.ground);gg.addColorStop(1,P.ground2);fillJag(g,[[0,396],[W,390],[W,H],[0,H]],gg,2,10);
+  for(let i=0;i<70;i++){const y=rr(400,760),k=(y-400)/360;blob(g,rr(-20,W+20),y,rr(14,46)*(.5+k),rr(3,9)*(.5+k),rgba(rnd()<.5?P.dark:P.fog,rr(.06,.16)),.3,12)}
+  for(let i=0;i<30;i++){const t=i/30,pts=[195+Math.sin(t*5)*30,730-t*335];const w=(1-t)*62+18;for(let k=0;k<3;k++){const sx=pts[0]-w/2+k*w/3+rr(1,3),sy=pts[1];quad(g,sx,sy-3*(1-t*.6),sx+w/3-rr(2,4),sy+5*(1-t*.6),.8,mix(P.ground,P.fog,.15+rr(-.05,.08)))}}
+  const pz=(x,y,rx,ry,tox)=>{blob(g,x,y,rx,ry,tox?mix(P.toxic,P.ground2,.45):mix(P.fog,P.ground2,.35),.12,16);g.fillStyle=rgba(P.bone,tox?.35:.6);for(let i=0;i<6;i++)g.fillRect(x-rx*.7+rr(0,rx),y-ry*.5+rr(0,ry),rr(6,18),1.2);if(tox)glow(g,x,y,rx*1.4,P.toxic,.3)};
+  pz(74,612,34,8,true);pz(312,700,40,9,false);pz(250,470,22,5,false);
+  for(let i=0;i<34;i++){const y=rr(405,725),k=.4+(y-400)/330;rock(g,rr(0,W),y,rr(2.5,6)*k,P,mix(P.dark,P.ground,.3))}
+  for(let i=0;i<40;i++){const y=rr(405,730);tuft(g,rr(0,W),y,.6+(y-400)/400,rgba(P.dark,.7))}
+  for(let i=0;i<5;i++)bone(g,rr(20,370),rr(480,710),1,rgba(P.bone,.55),rr(0,3));skull(g,150,690,1.3,rgba(P.bone,.65),P.dark);skull(g,280,520,1,rgba(P.bone,.5),P.dark);
+  g.strokeStyle=P.dark;g.lineWidth=2.2;line(g,262,640,272,606);g.lineWidth=1.6;line(g,262,616,276,621);
+  fog(g,402,20,W,P.fog,.5);
+  // 적
+  const F=[['flier',88,228,.95,{air:true}],['giant',248,352,1.15,{sw:46,haze:.06}],['cultist',332,450,.95,{flip:true}],['beetle',68,478,1,{sw:26}],['brute',134,530,1.05,{sw:20}],['goblin',212,574,1,{}],['skeleton',304,604,1,{}],['slime',96,660,.95,{sw:22}],['goblin',40,706,.9,{flip:true}]];
+  F.sort((a,b)=>a[2]-b[2]).forEach(([k,x,y,s,o])=>figure(g,CH[k],x,y,s,P,{...o,haze:o.haze??Math.max(0,Math.min(.45,(470-y)/300))}));
+  // 궤적과 던져진 적
+  for(let i=0;i<34;i++){const t=i/34,[x,y]=qp(t);blob(g,x+rr(-4,4),y+rr(-4,4),3+t*10,2+t*7,rgba(P.fog,.06+t*.22),.3,10)}
+  g.save();g.globalCompositeOperation='lighter';g.shadowColor=P.toxic;g.shadowBlur=14;g.strokeStyle=rgba(P.toxic,.75);g.lineCap='round';
+  for(let k=0;k<3;k++){g.lineWidth=[3,1.6,1][k];g.beginPath();for(let i=8;i<=30;i++){const t=i/30,[x,y]=qp(t);const o=(k-1)*5*(1-t);i===8?g.moveTo(x+o,y-o):g.lineTo(x+o,y-o)}g.stroke()}g.restore();
+  figure(g,CH.goblin,TR.x2,TR.y2,1.05,P,{rot:-.9,air:true,seed:301});glow(g,TR.x2,TR.y2-20,36,P.toxic,.3);
+  // 충돌
+  const IX=178,IY=302;glow(g,IX,IY,70,P.toxic,.45);glow(g,IX,IY,26,'#ffffff',.6);
+  g.save();g.globalCompositeOperation='lighter';g.strokeStyle=rgba(P.toxic,.6);g.lineWidth=2;g.beginPath();g.ellipse(IX,IY,46,40,0,0,7);g.stroke();
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2+rr(-.2,.2),r0=14,r1=rr(34,58);g.strokeStyle=rgba('#f4ffd8',.7);g.lineWidth=rr(1,2.4);line(g,IX+Math.cos(a)*r0,IY+Math.sin(a)*r0,IX+Math.cos(a)*r1,IY+Math.sin(a)*r1)}g.restore();
+  for(let i=0;i<14;i++){const a=rr(0,7),r=rr(30,70);const x=IX+Math.cos(a)*r,y=IY+Math.sin(a)*r;quad(g,x,y,x+rr(3,7),y+rr(3,6),1.2,mix(P.stone,P.fog,.2))}
+  g.save();g.font=`900 26px ${FONT}`;g.textAlign='center';g.lineJoin='round';g.translate(IX-10,IY-64);g.rotate(-.08);g.lineWidth=6;g.strokeStyle=P.black;g.strokeText('콤보 ×5',0,0);g.shadowColor=P.toxic;g.shadowBlur=16;g.fillStyle=P.bone;g.fillText('콤보 ×5',0,0);g.restore();
+  // 놓은 자리
+  g.strokeStyle=rgba(P.toxic,.6);g.lineWidth=1.4;g.setLineDash([3,4]);g.beginPath();g.arc(TR.x0,TR.y0,16,0,7);g.stroke();g.setLineDash([]);
+  // 성
+  seed(night?13:14);const cs=mix(P.near,P.dark,.35);
+  const kp=tower(g,200,746,62,112,{col:mix(cs,P.fog,.08),det:1,lean:-.05,cren:4,spire:true,win:3,lit:.8,orange:P.orange,moss:P.moss,ws:1});
+  fillJag(g,[[kp.topX-2,kp.topY-70],[kp.topX+2,kp.topY-70],[kp.topX+2,kp.topY-30],[kp.topX-2,kp.topY-30]],P.dark,.3,99);
+  fillJag(g,[[kp.topX+2,kp.topY-70],[kp.topX+30,kp.topY-64],[kp.topX+22,kp.topY-58],[kp.topX+32,kp.topY-50],[kp.topX+2,kp.topY-54]],P.banner,.7,5);
+  const wp=[[0,752],[W,746],[W,H],[0,H]];fillJag(g,wp,cs,1.2,8);g.save();jag(g,wp,0,999);g.clip();bricks(g,0,740,W,110,cs,16,9,.14,.06);g.restore();
+  for(let x=4;x<W;x+=27){if(rnd()<.18)continue;const h=rr(9,17);fillJag(g,[[x,750],[x+17,750],[x+17,750-h*rr(.6,1)],[x,750-h]],cs,.8,5)}
+  mossLip(g,0,W,752,mix(P.moss,cs,.2),4);drips(g,0,W,752,mix(P.moss,cs,.25),18,24,3);
+  g.fillStyle=P.black;g.beginPath();g.moveTo(161,H);g.lineTo(161,806);g.arc(195,806,34,Math.PI,0);g.lineTo(229,H);g.fill();
+  for(let i=0;i<10;i++){const a0=Math.PI+i*Math.PI/10,a1=a0+Math.PI/10-.03;g.beginPath();g.arc(195,806,44,a0,a1);g.arc(195,806,34,a1,a0,true);g.closePath();g.fillStyle=mix(cs,P.fog,rr(.05,.2));g.fill()}
+  g.strokeStyle=rgba(P.bone,.25);g.lineWidth=2;for(let x=168;x<226;x+=8)line(g,x,790,x,H);for(let y=800;y<H;y+=10)line(g,162,y,228,y);glow(g,195,H,60,P.toxic,.25);
+  fillJag(g,[[144,738],[246,734],[246,744],[144,746]],mix(cs,P.fog,.15),1,8);[154,236].forEach(x=>fillJag(g,[[x-5,744],[x+5,744],[x+2,760],[x-2,760]],cs,.6,5));
+  king(g,195,737,1.3,P);
+  const lt=tower(g,44,862,84,252,{col:cs,det:1,lean:.035,cren:4,win:4,lit:.6,orange:P.orange,moss:P.moss,bw:15,bh:8.5});
+  const rt=tower(g,346,862,80,238,{col:cs,det:1,lean:-.045,cren:4,win:4,lit:.6,orange:P.orange,moss:P.moss,bw:15,bh:8.5});
+  [[lt,18],[rt,-18]].forEach(([t,dx])=>{const bx=t.topX+dx-9,by=t.topY+12,p=[[bx,by],[bx+18,by],[bx+18,by+64],[bx+13,by+56],[bx+9,by+70],[bx+4,by+58],[bx,by+66]];fillJag(g,p,P.banner,.7,5);
+    fillJag(g,[[bx+4,by+22],[bx+5,by+14],[bx+7,by+18],[bx+9,by+12],[bx+11,by+18],[bx+13,by+14],[bx+14,by+22]],rgba(P.bone,.5),.3,9)});
+  figure(g,CH.archer,lt.topX,lt.topY-3,1.2,P,{seed:5});figure(g,CH.archer,rt.topX,rt.topY-3,1.2,P,{seed:6,flip:true});
+  // 빛기둥
+  const px=rt.topX,pt=rt.topY-8;g.save();g.globalCompositeOperation='lighter';const bg=g.createLinearGradient(px-34,0,px+34,0);bg.addColorStop(0,rgba(P.toxic,0));bg.addColorStop(.5,rgba(P.toxic,.42));bg.addColorStop(1,rgba(P.toxic,0));g.fillStyle=bg;g.fillRect(px-34,0,68,pt);
+  g.shadowColor=P.toxic;g.shadowBlur=18;g.fillStyle=rgba('#f2ffd6',.75);g.fillRect(px-3,0,6,pt);g.shadowBlur=0;
+  seed(71);for(let i=0;i<34;i++){const y=rr(40,pt),x=px+rr(-22,22);fillJag(g,[[x-rr(2,5),y],[x+rr(2,5),y],[x+rr(-3,3),y-rr(14,34)]],rgba(P.toxic,rr(.12,.32)),1.2,5)}
+  for(let i=0;i<30;i++){g.fillStyle=rgba('#eaffb0',rr(.4,.9));g.fillRect(px+rr(-40,40),rr(60,pt),rr(1,2.2),rr(1,3))}
+  g.strokeStyle=rgba(P.toxic,.7);g.lineWidth=2;g.beginPath();g.ellipse(px,pt+8,36,8,0,0,7);g.stroke();g.restore();glow(g,px,pt,60,P.toxic,.4);
+  // 앞쪽 덩굴
+  seed(3);for(let i=0;i<14;i++){const x=rr(0,70),L=rr(40,120);drips(g,x,x+2,56,mix(P.black,P.near,.3),1,L,2)}for(let i=0;i<10;i++){const x=rr(330,390),L=rr(30,100);drips(g,x,x+2,56,mix(P.black,P.near,.3),1,L,2)}
+  vignette(g,W,H,night?.45:.3);grain(g,W,H,.14);
+  // HUD
+  const hg=g.createLinearGradient(0,0,0,80);hg.addColorStop(0,rgba(P.black,.75));hg.addColorStop(1,rgba(P.black,0));g.fillStyle=hg;g.fillRect(0,0,W,80);
+  seed(8);const plate=(x,y,w,h)=>{fillJag(g,[[x,y],[x+w,y+rr(-1,1)],[x+w+rr(-1,1),y+h],[x,y+h]],rgba(P.black,.85),1.2,8);g.strokeStyle=rgba(P.bone,.16);g.lineWidth=1;g.stroke()};
+  plate(10,12,164,34);g.save();g.translate(20,20);g.fillStyle=P.orange;g.beginPath();g.moveTo(8,17);g.bezierCurveTo(0,10,0,2,4,1);g.bezierCurveTo(7,0,8,3,8,4);g.bezierCurveTo(8,3,9,0,12,1);g.bezierCurveTo(16,2,16,10,8,17);g.fill();g.restore();glow(g,28,28,14,P.orange,.3);
+  g.fillStyle=rgba(P.bone,.12);g.fillRect(44,24,96,10);const hb=g.createLinearGradient(44,0,114,0);hb.addColorStop(0,'#c9502c');hb.addColorStop(1,P.orange);g.fillStyle=hb;fillJag(g,[[44,24],[113,24],[115,29],[113,34],[44,34]],hb,.6,6);
+  g.fillStyle=P.bone;g.font=`800 12px ${FONT}`;g.fillText('72',146,34);
+  plate(184,12,94,34);g.fillStyle='#d4b55a';g.beginPath();g.arc(202,29,10,0,7);g.fill();g.fillStyle=mix('#d4b55a','#000000',.4);fillJag(g,[[197,32],[197,25],[199.5,28],[202,23],[204.5,28],[207,25],[207,32]],mix('#d4b55a','#000000',.45),.2,20);
+  g.fillStyle=P.bone;g.font=`900 16px ${FONT}`;g.fillText('1,240',218,35);
+  g.strokeStyle=rgba(P.bone,.35);g.lineWidth=1;line(g,300,0,296,12);line(g,368,0,372,12);fillJag(g,[[288,10],[380,12],[378,48],[290,46]],mix(P.banner,'#2a1a10',.45),1,7);g.strokeStyle=rgba(P.bone,.2);g.stroke();
+  g.fillStyle=P.bone;g.font=`800 13px ${FONT}`;g.textAlign='center';g.fillText('웨이브 7/10',334,34);g.textAlign='left'}
 
-function scene(c){
-  const foes=SPOTS.map(([k,x,y,s])=>g(x,y,s,0,c.foe[k])).join('');
-  const thrown=c.thrown?c.thrown():g(THROWN.x,THROWN.y,1,THROWN.r,c.foe.grunt);
-  return `<svg viewBox="0 0 390 844" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${c.name} 게임 화면 시안"><defs>${c.defs()}</defs>${c.bg()}${c.castle()}${king(c.king)}${c.pillar()}${foes}${c.trail()}${thrown}${c.impact()}${c.touch()}${c.over?c.over():''}${c.hud()}</svg>`;
-}
-function foeSvg(c,k){
-  const vb=k==='boss'?'-100 -110 200 180':k==='balloon'?'-50 -86 100 108':'-50 -58 100 96';
-  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><defs>${c.defs()}</defs><rect x="-120" y="-120" width="240" height="240" fill="${c.chip}"/>${c.foe[k]}</svg>`;
-}
-// 게으른 왕: 성벽 위 방석에 누워 손가락 하나만 세운다. 시안마다 채우기와 선만 바꾼다
-const KING={x:195,y:688};
-function king(o){return g(KING.x,KING.y,1.15,0,`<ellipse cx="0" cy="8" rx="27" ry="8" fill="${o.cush}" ${o.s}/><path d="M-12 4Q-6 -15 15 -7Q22 0 17 7Z" fill="${o.robe}" ${o.s}/>
-<path d="M-2 -6Q10 -18 15 -28" fill="none" stroke="${o.skin}" stroke-width="4.4" stroke-linecap="round"/><path d="M15.5 -28V-37" stroke="${o.skin}" stroke-width="2.6" stroke-linecap="round"/>
-<circle cx="-17" cy="-4" r="9" fill="${o.skin}" ${o.s}/><path d="M-25 -11L-24 -21L-20 -15L-17 -23L-14 -15L-10 -21L-9 -11Z" fill="${o.crown}" ${o.s}/>
-<path d="M-23 -4h4M-15 -4h4" stroke="${o.ink}" stroke-width="1.4" stroke-linecap="round"/><path d="M-21 2Q-17 6 -12 2" fill="none" stroke="${o.ink}" stroke-width="1.2"/>
-<text x="-36" y="-14" font-size="9" font-weight="700" fill="${o.ink}" font-family="${F}" opacity=".7">z</text><text x="-43" y="-22" font-size="7" font-weight="700" fill="${o.ink}" font-family="${F}" opacity=".5">z</text>`)}
-const ring=(col)=>`<circle cx="${TR.x0}" cy="${TR.y0}" r="17" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 4" opacity=".6"/><circle cx="${TR.x0}" cy="${TR.y0}" r="6" fill="${col}" opacity=".3"/>`;
+// ================= 로고 =================
+function drawLogo(cv,P){const W=640,H=300,S=DPR;cv.width=W*S;cv.height=H*S;const g=cv.getContext('2d');g.scale(S,S);seed(5);
+  const bgr=g.createLinearGradient(0,0,0,H);bgr.addColorStop(0,'#24301f');bgr.addColorStop(1,'#10160c');g.fillStyle=bgr;g.fillRect(0,0,W,H);glow(g,320,130,260,P.toxic,.22);
+  g.drawImage(lay(W,H,S,x=>{let xx=-10;while(xx<W){const w=rr(20,44),h=rr(80,200);tower(x,xx+w/2,260,w,h,{col:'#3d4d33',det:0,lean:rr(-.08,.08),cren:3,spire:rnd()<.5,win:2,lit:.5,orange:P.orange,ws:.6});xx+=w*rr(1,1.6)}},.25,'#6f8a5a'),0,0,W,H);
+  fog(g,250,40,W,'#7d9866',.5);
+  const T=mk(W*S,H*S),t=T.getContext('2d');t.scale(S,S);t.textBaseline='alphabetic';
+  const word=(str,cx,y,size,stone)=>{t.font=`900 ${size}px ${LAT}`;const ws=[...str].map(ch=>t.measureText(ch).width+size*.04),tot=ws.reduce((a,b)=>a+b,0);let x=cx-tot/2;
+    [...str].forEach((ch,i)=>{const w=ws[i];if(ch!==' '){t.save();t.translate(x+w/2,y+rr(-3,3));t.rotate(rr(-.07,.07));t.textAlign='center';t.fillStyle='#070a05';t.fillText(ch,3,5);t.fillStyle=P.rim;t.fillText(ch,-2,-2);t.fillStyle=stone;t.fillText(ch,0,0);t.restore()}x+=w})};
+  word('THE',320,76,30,'#76885f');word('LAZY KING',320,178,104,'#6a7c56');
+  t.globalCompositeOperation='source-atop';t.globalAlpha=.5;t.globalCompositeOperation='source-atop';
+  t.strokeStyle='#1c2416';t.lineWidth=1.1;for(let i=0;i<16;i++){let x=rr(60,580),y=rr(80,180);t.beginPath();t.moveTo(x,y);for(let k=0;k<4;k++){x+=rr(-10,10);y+=rr(-2,14);t.lineTo(x,y)}t.stroke()}
+  t.globalAlpha=.25;t.fillStyle='#000';for(let y=92;y<180;y+=13)t.fillRect(0,y,W,1.4);t.globalAlpha=1;
+  const grd=t.createLinearGradient(0,90,0,180);grd.addColorStop(0,'rgba(255,255,240,.12)');grd.addColorStop(1,'rgba(0,0,0,.35)');t.fillStyle=grd;t.fillRect(0,0,W,H);
+  t.globalAlpha=.07;t.globalCompositeOperation='source-atop';t.fillStyle=t.createPattern(noiseTile(),'repeat');t.fillRect(0,0,W,H);t.globalAlpha=1;t.globalCompositeOperation='source-over';
+  const id=t.getImageData(0,0,T.width,T.height).data,TW=T.width,TH=T.height;
+  for(let px=Math.round(60*S);px<580*S;px+=Math.round(3*S)){let top=-1,bot=-1;for(let py=Math.round(90*S);py<190*S;py++){if(id[(py*TW+px)*4+3]>140){if(top<0)top=py;bot=py}}
+    if(top>=0&&rnd()<.5)blob(t,px/S,top/S+1,rr(3,6),rr(2,3.5),mix(P.moss,'#2c3a1c',rr(.2,.5)),.2,10);
+    if(bot>=0&&rnd()<.18)drips(t,px/S-1,px/S+1,bot/S-2,mix(P.toxic,'#2c3a1c',.25),1,rr(10,34),2.6)}
+  g.drawImage(T,0,0,W,H);glow(g,320,140,200,P.toxic,.08);
+  fillJag(g,[[300,28],[302,10],[309,20],[320,4],[331,20],[338,10],[340,28]],'#d4b55a',.6,5);glow(g,320,20,30,'#f2d27a',.3);
+  g.strokeStyle='#2a1d10';g.lineWidth=2;line(g,250,196,256,214);line(g,390,196,384,214);fillJag(g,[[226,212],[414,214],[410,262],[230,260]],'#3b2618',1.2,8);
+  g.save();g.font=`800 30px ${FONT}`;g.textAlign='center';g.shadowColor=P.orange;g.shadowBlur=14;g.fillStyle=P.orange;g.fillText('성 지 키 기',320,248);g.restore();
+  vignette(g,W,H,.4);grain(g,W,H,.12)}
 
-// =====================================================================
-// 1. 종이 인형극
-// =====================================================================
-const paper=(()=>{
-const c={kraft:'#c9a46b',cream:'#f3e6c8',ver:'#d9472b',ind:'#2d3e6b',mus:'#e3a92b',leaf:'#6f8f3a',ink:'#2a2320',sky:'#f6d9a8',gob:'#8aa84a',steel:'#b9bec6'};
-const S='filter="url(#pa-sh)"', O=`stroke="${c.ink}" stroke-width="1.6" stroke-linejoin="round"`;
-const brad=(x,y)=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${c.mus}" stroke="${c.ink}" stroke-width=".8"/>`;
-const eye=(x,y,r=3.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff8e6" ${O}/><circle cx="${f1(x+.6)}" cy="${f1(y+.6)}" r="${f1(r*.45)}" fill="${c.ink}"/>`;
-const cloud=(x,y,s)=>g(x,y,s,0,`<path d="M-30 10Q-34 -6 -18 -6Q-14 -20 2 -16Q12 -26 22 -12Q36 -12 32 10Z" fill="${c.cream}" ${O} ${S}/>`);
-const tree=(x,y,s,col)=>g(x,y,s,0,`<g ${S}><rect x="-2.5" y="0" width="5" height="18" fill="${c.kraft}" ${O}/><circle cy="-6" r="13" fill="${col}" ${O}/></g>`);
-const archer=(col)=>`<g ${S}><path d="M-8 0H8L7 14H-7Z" fill="${col}" ${O}/><circle cy="-7" r="7" fill="${c.cream}" ${O}/><path d="M-9 -6Q-9 -19 0 -19Q9 -19 9 -6L6 -9Q0 -14 -6 -9Z" fill="${col}" ${O}/><circle cx="-2.5" cy="-6" r="1.2" fill="${c.ink}"/><circle cx="2.5" cy="-6" r="1.2" fill="${c.ink}"/><path d="M10 -15Q21 -4 10 8" fill="none" stroke="${c.kraft}" stroke-width="2.6"/><path d="M10 -15V8" stroke="${c.ink}" stroke-width=".7"/></g>`;
-const foe={
-grunt:`<g ${S}><path d="M-9 16L-13 31H-3L-2 16Z" fill="${c.leaf}" ${O}/><path d="M3 16L4 31H14L10 16Z" fill="${c.leaf}" ${O}/>
-<path d="M13 2L26 -16" stroke="${c.gob}" stroke-width="5" stroke-linecap="round"/><ellipse cx="29" cy="-23" rx="6" ry="12" transform="rotate(35 29 -23)" fill="${c.kraft}" ${O}/>
-<path d="M-14 -1Q0 -7 14 -1L12 20H-12Z" fill="${c.kraft}" ${O}/><path d="M-12.5 12H12.5" stroke="${c.ver}" stroke-width="3.2"/>
-<path d="M-15 -22L-33 -30L-17 -12Z" fill="${c.gob}" ${O}/><path d="M15 -22L33 -30L17 -12Z" fill="${c.gob}" ${O}/>
-<path d="M-17 -18Q-16 -34 0 -34Q16 -34 17 -18Q16 -3 0 -3Q-16 -3 -17 -18Z" fill="${c.gob}" ${O}/></g>
-${eye(-6,-20)}${eye(6,-20)}<path d="M-7 -10Q0 -5 7 -10" fill="none" ${O}/><path d="M-3.5 -8.6L-2 -5.5L-.5 -8Z" fill="#fff"/>${brad(-12,1)}${brad(12,1)}`,
-knight:`<g ${S}><path d="M-10 14h7v17h-8zM3 14h7l1 17h-8z" fill="#8b909a" ${O}/>
-<path d="M17 4L19 -28L23 -28L21 4Z" fill="#efe9dc" ${O}/><rect x="13" y="2" width="12" height="4" fill="${c.kraft}" ${O}/>
-<path d="M-15 -6H15L13 16H-13Z" fill="${c.steel}" ${O}/><rect x="-13" y="9" width="26" height="4" fill="${c.mus}" ${O}/>
-<path d="M0 -38Q5 -54 18 -55Q9 -46 7 -37Z" fill="${c.ver}" ${O}/>
-<path d="M-13 -8V-26Q-13 -38 0 -38Q13 -38 13 -26V-8Z" fill="${c.steel}" ${O}/><rect x="-10" y="-25" width="20" height="4.5" rx="1" fill="${c.ink}"/>
-<path d="M-27 -10H-8V6Q-8 18 -17.5 25Q-27 18 -27 6Z" fill="${c.ind}" ${O}/><path d="M-17.5 -7V21M-24.5 2H-10.5" stroke="${c.mus}" stroke-width="2.6"/></g>
-<circle cx="-4" cy="-15" r=".9" fill="${c.ink}"/><circle cx="0" cy="-15" r=".9" fill="${c.ink}"/><circle cx="4" cy="-15" r=".9" fill="${c.ink}"/>${brad(-11,-4)}${brad(11,-4)}`,
-slime:(()=>{let p='M-25 30';for(let i=0;i<=18;i++){const a=Math.PI+Math.PI*i/18,j=i%2?1.6:-1.2;p+=`L${f1(Math.cos(a)*(24+j))} ${f1(22+Math.sin(a)*(30+j))}`}
-  return `<g ${S}><path d="${p}L25 30Z" fill="${c.mus}" ${O}/><path d="M-6 -6L4 -14L8 -4Z" fill="${c.leaf}" ${O}/></g><path d="M-16 12Q-14 0 -6 -2" fill="none" stroke="${c.cream}" stroke-width="3" stroke-linecap="round" opacity=".8"/>${eye(-7,12,4.2)}${eye(7,12,4.2)}<ellipse cx="0" cy="22" rx="3" ry="3.6" fill="${c.ink}"/>`})(),
-balloon:`<path d="M-15 -28L-9 0M15 -28L9 0" stroke="${c.ink}" stroke-width="1"/><g ${S}><ellipse cx="0" cy="-50" rx="25" ry="28" fill="${c.ver}" ${O}/>
-<path d="M0 -78Q-13 -50 0 -22Q13 -50 0 -78Z" fill="${c.cream}" ${O}/><rect x="-6" y="-24" width="12" height="5" fill="${c.kraft}" ${O}/>
-<path d="M-9 0Q-9 -12 0 -12Q9 -12 9 0Z" fill="${c.gob}" ${O}/><path d="M-8 -6L-17 -12L-9 -1ZM8 -6L17 -12L9 -1Z" fill="${c.gob}" ${O}/>
-<path d="M-13 0H13L10 17H-10Z" fill="${c.kraft}" ${O}/><circle cx="17" cy="12" r="6" fill="${c.ink}"/></g><path d="M-12 6H12M-11 11H11" stroke="${c.ink}" stroke-width=".7" opacity=".6"/>
-<path d="M19 6Q22 1 26 2" fill="none" stroke="${c.ink}" stroke-width="1.2"/>${star(27,1,2,4.5,5)?`<path d="${star(27,1,2,4.5,5)}" fill="${c.mus}"/>`:''}<circle cx="-3" cy="-5" r="1.5" fill="${c.ink}"/><circle cx="3" cy="-5" r="1.5" fill="${c.ink}"/>`,
-beetle:`<g ${S}><path d="M-16 20l-6 10M-4 22l-3 10M8 22l3 10M19 20l6 9" stroke="${c.ink}" stroke-width="2.2" stroke-linecap="round"/>
-<path d="M-24 23Q-24 -13 5 -13Q32 -11 32 23Z" fill="${c.ind}" ${O}/><circle cx="-27" cy="13" r="9" fill="${c.ink}"/><path d="M-32 8L-44 -6L-28 4Z" fill="${c.kraft}" ${O}/>
-<rect x="-50" y="-2" width="13" height="32" rx="3" fill="${c.kraft}" ${O}/></g>
-<path d="M5 -13V23M-12 -5Q-7 8 -9 23M20 -7Q15 8 17 23" fill="none" stroke="${lt(c.ind,.35)}" stroke-width="1.4"/><circle cx="-3" cy="2" r="3" fill="${c.mus}"/><circle cx="13" cy="8" r="3" fill="${c.mus}"/><circle cx="24" cy="-1" r="2.4" fill="${c.mus}"/>
-<circle cx="-29" cy="11" r="1.8" fill="#fff"/>${brad(-43.5,3)}${brad(-43.5,24)}`,
-boss:`<g ${S}><path d="M-30 36h20v26h-24zM10 36h20l4 26h-24z" fill="${dk(c.gob,.25)}" ${O}/>
-<path d="M40 -12Q62 -20 64 -42" fill="none" stroke="${c.gob}" stroke-width="13" stroke-linecap="round"/><path d="M53 -42L62 -100L86 -95L74 -38Z" fill="${c.kraft}" ${O}/>
-<path d="M-44 -20Q-50 40 -30 44H30Q50 40 44 -20Q0 -34 -44 -20Z" fill="#7d9a3e" ${O}/><path d="M-44 -10Q-62 10 -54 34" fill="none" stroke="${c.gob}" stroke-width="12" stroke-linecap="round"/>
-<ellipse cy="14" rx="26" ry="24" fill="${c.cream}" ${O}/><path d="M-42 -14L40 34" stroke="${c.ver}" stroke-width="9"/>
-<path d="M-30 -30Q-32 -70 0 -70Q32 -70 30 -30Q28 -14 0 -14Q-28 -14 -30 -30Z" fill="${c.gob}" ${O}/>
-<path d="M-22 -66L-22 -88L-12 -77L0 -94L12 -77L22 -88L22 -66Z" fill="${c.mus}" ${O}/></g>
-<circle cy="-78" r="3.2" fill="${c.ver}" stroke="${c.ink}" stroke-width=".8"/>${eye(-11,-46,6.5)}${eye(11,-46,6.5)}
-<path d="M-19 -56L-5 -51M19 -56L5 -51" stroke="${c.ink}" stroke-width="3" stroke-linecap="round"/><path d="M-14 -28Q0 -20 14 -28" fill="none" ${O}/>
-<path d="M-11 -27L-9 -37L-6 -25ZM11 -27L9 -37L6 -25Z" fill="#fff" ${O}/><path d="M70 -86L78 -84M66 -66L74 -64" stroke="${c.ink}" stroke-width="1.4"/>${brad(-38,-16)}${brad(38,-16)}${brad(-20,40)}${brad(20,40)}`
-};
-let scal='M0 0H390V58';for(let x=390;x>0;x-=26)scal+=`q-13 15 -26 0`;scal+='Z';
-const curtL=`<path d="M0 60H24Q12 330 28 844H0Z" fill="${c.ver}" ${S}/><path d="M8 70Q2 400 12 844" stroke="${dk(c.ver,.25)}" stroke-width="2" fill="none"/>`;
-return {key:'paper',name:'종이 인형극',dot:c.ver,chip:'#f7ead2',foe,
-king:{cush:c.ver,robe:c.ind,skin:c.cream,crown:c.mus,ink:c.ink,s:`${O} ${S}`},
-defs:()=>`<filter id="pa-sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2.5" dy="3.5" stdDeviation=".3" flood-color="#2a2320" flood-opacity=".3"/></filter>
-<filter id="pa-gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .5 -.18"/></filter>`,
-bg:()=>{const R=rng(7);let tufts='';for(let i=0;i<26;i++){const x=20+R()*350,y=420+R()*240;tufts+=`<path d="M${f1(x)} ${f1(y)}l-3 -7l3 3l2 -8l2 8l3 -4l-2 8z" fill="${c.leaf}" opacity=".85"/>`}
- return `<rect width="390" height="844" fill="${c.sky}"/><path d="${star(312,128,40,53,14)}" fill="${c.mus}" ${O} ${S}/><circle cx="312" cy="128" r="31" fill="#f2c14e" ${O}/>
-<circle cx="302" cy="124" r="2.4" fill="${c.ink}"/><circle cx="322" cy="124" r="2.4" fill="${c.ink}"/><path d="M302 136Q312 144 322 136" fill="none" ${O}/>
-<path d="M96 58V104M168 58V96M250 58V150" stroke="${c.ink}" stroke-width=".9" opacity=".45"/>${cloud(96,116,1)}${cloud(168,104,.8)}${cloud(250,162,.9)}
-<path d="M0 300Q60 248 120 280T240 268T390 258V430H0Z" fill="#e2b382" ${O} ${S}/>
-<path d="M0 362Q80 312 170 346T390 322V470H0Z" fill="#b5b86a" ${O} ${S}/>${tree(40,326,1,c.leaf)}${tree(330,318,1.15,'#8fa64a')}${tree(368,330,.8,c.leaf)}${tree(150,338,.7,'#8fa64a')}
-<path d="M0 404Q100 384 200 398T390 392V844H0Z" fill="#dcbd86" ${O} ${S}/>
-<path d="M195 720C180 610 262 528 202 446S118 366 214 334" fill="none" stroke="#caa267" stroke-width="44" stroke-linecap="round"/>
-<path d="M195 720C180 610 262 528 202 446S118 366 214 334" fill="none" stroke="${c.ink}" stroke-width="1.2" stroke-dasharray="5 6" opacity=".45"/>${tufts}${curtL}${g(390,0,1,0,`<g transform="scale(-1 1)">${curtL}</g>`)}`},
-castle:()=>{let m='',st='';for(let x=4;x<390;x+=30)m+=`<rect x="${x}" y="694" width="18" height="16" fill="${c.cream}" ${O}/>`;
- for(let y=730,r=0;y<844;y+=22,r++)for(let x=(r%2)*18-18;x<390;x+=36)st+=`<rect x="${x}" y="${y}" width="36" height="22" fill="none" stroke="${c.kraft}" stroke-width="1"/>`;
- const tower=(x)=>`<g ${S}><path d="M${x} 844V652H${x+68}V844Z" fill="#efdcb8" ${O}/><rect x="${x-3}" y="640" width="16" height="14" fill="#efdcb8" ${O}/><rect x="${x+26}" y="640" width="16" height="14" fill="#efdcb8" ${O}/><rect x="${x+55}" y="640" width="16" height="14" fill="#efdcb8" ${O}/></g>
-<rect x="${x+30}" y="676" width="8" height="22" rx="4" fill="${c.ink}"/><path d="M${x+14} 714H${x+54}V770L${x+34} 784L${x+14} 770Z" fill="${c.ver}" ${O}/><path d="${star(x+34,742,6,13,5)}" fill="${c.mus}"/>`;
- return `<g ${S}><path d="M140 702V664H250V702Z" fill="${c.cream}" ${O}/><path d="M130 666L195 618L260 666Z" fill="${c.ver}" ${O}/></g><path d="M195 618V588" stroke="${c.ink}" stroke-width="1.6"/><path d="M195 588L216 594L195 601Z" fill="${c.ind}" ${O}/>
-<rect x="178" y="672" width="12" height="16" rx="6" fill="${c.ind}"/><rect x="200" y="672" width="12" height="16" rx="6" fill="${c.ind}"/>
-<g ${S}><path d="M0 708H390V844H0Z" fill="${c.cream}" ${O}/>${m}</g>${st}
-<path d="M163 844V772Q163 742 195 742Q227 742 227 772V844Z" fill="${c.ind}" ${O}/><path d="M179 750V844M195 742V844M211 750V844" stroke="${dk(c.ind,.35)}" stroke-width="1.4"/>${brad(172,790)}${brad(218,790)}${brad(172,820)}${brad(218,820)}
-${tower(8)}${tower(314)}${g(ALLY[0][0],ALLY[0][1],1.15,0,archer(c.ind))}${g(ALLY[1][0],ALLY[1][1],1.15,0,archer(c.leaf))}`},
-pillar:()=>{const R=rng(11);let l=`M${PIL-22} 0`,r='';for(let y=0;y<=640;y+=14){l+=`L${f1(PIL-22+R()*4-2)} ${y}`}for(let y=640;y>=0;y-=14){r+=`L${f1(PIL+22+R()*4-2)} ${y}`}
- let conf='';for(let i=0;i<9;i++){conf+=`<path d="${star(PIL-34+R()*68,60+R()*540,2,5,5,R())}" fill="${i%2?c.ver:c.mus}"/>`}
- return `<path d="${l}${r}Z" fill="${c.mus}" opacity=".38"/><rect x="${PIL-8}" y="0" width="16" height="640" fill="#fff6d8" opacity=".55"/>${conf}<path d="${star(PIL,628,16,34,10)}" fill="${c.mus}" opacity=".75" ${S}/>`},
-trail:()=>{const cols=[c.ver,c.mus,c.ind,c.cream,c.leaf];return `<path d="${TRAIL}" fill="none" stroke="#fff6d8" stroke-width="16" stroke-linecap="round" opacity=".45"/><path d="${TRAIL}" fill="none" stroke="${c.ink}" stroke-width="1.4" stroke-dasharray="2 7" opacity=".55"/>`+
- along(14,(x,y,t,i)=>`<rect x="${f1(x-5+(i%3-1)*9)}" y="${f1(y-2)}" width="${f1(5+t*6)}" height="3.2" fill="${cols[i%5]}" opacity="${f1(.3+t*.7)}" transform="rotate(${i*47%180} ${f1(x)} ${f1(y)})" ${O.replace('1.6','.5')}/>`)},
-impact:()=>`<g ${S}><path d="${star(IMP.x,IMP.y,26,50,12,.12)}" fill="${c.mus}" ${O}/><path d="${star(IMP.x,IMP.y,13,28,9)}" fill="${c.ver}" ${O}/></g>`+
- g(IMP.x-8,IMP.y-62,1,-8,`<g ${S}><rect x="-44" y="-16" width="88" height="32" fill="${c.cream}" ${O}/></g>${txt(0,7,19,c.ver,'콤보 ×5','text-anchor="middle" font-weight="900"')}`)+txt(IMP.x-58,IMP.y+40,16,c.ink,'탁!','font-weight="900" transform="rotate(-14 '+(IMP.x-58)+' '+(IMP.y+40)+')"'),
-touch:()=>ring(c.ink),
-over:()=>`<rect width="390" height="844" filter="url(#pa-gr)" opacity=".8"/>`,
-hud:()=>`<g ${S}><path d="${scal}" fill="${c.ver}" ${O}/></g><path d="M0 50H390" stroke="${c.mus}" stroke-width="2" stroke-dasharray="1 5"/>
-<g ${S}><rect x="12" y="10" width="148" height="34" rx="3" fill="${c.cream}" ${O}/></g><path d="${heart}" transform="translate(20 16) scale(1.05)" fill="${c.ver}" ${O}/>
-<rect x="42" y="22" width="80" height="10" fill="${c.kraft}" ${O}/><rect x="42" y="22" width="58" height="10" fill="${c.ver}"/>${txt(128,32,12,c.ink,'72%','font-weight="700"')}
-<g ${S}><circle cx="184" cy="27" r="13" fill="${c.mus}" ${O}/></g><path d="${star(184,27,4,8,5)}" fill="${c.cream}"/>${txt(202,33,17,c.cream,'1,240','font-weight="900"')}
-<path d="M292 0V12M366 0V12" stroke="${c.ink}" stroke-width="1"/><g ${S}><rect x="282" y="10" width="96" height="36" rx="3" fill="${c.ind}" ${O}/></g>${txt(330,33,14,c.cream,'웨이브 7/10','text-anchor="middle" font-weight="700"')}`,
-logo:()=>{const cols=[c.ver,c.mus,c.ind,c.leaf];let s='',x=22;['LAZY','KING'].forEach((w,wi)=>{[...w].forEach((k,i)=>{s+=g(x,70,1,((i+wi)%2?6:-5),`<g ${S}><rect x="-15" y="-19" width="30" height="36" fill="${cols[(i+wi*2)%4]}" ${O}/></g>${txt(0,10,26,c.cream,k,'text-anchor="middle" font-weight="900"')}`);x+=34});x+=12});
- return `<svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg"><defs>${paper.defs()}</defs><rect width="320" height="130" fill="${c.sky}"/><path d="M0 116H320V130H0Z" fill="${c.kraft}"/>
-${g(46,30,1,-6,`<g ${S}><rect x="-26" y="-11" width="52" height="22" fill="${c.cream}" ${O}/></g>${txt(0,6,15,c.ink,'THE','text-anchor="middle" font-weight="900" letter-spacing="2"')}`)}
-<path d="M84 20L86 8L91 15L95 4L99 15L104 8L106 20Z" fill="${c.mus}" ${O} ${S}/>${s}
-${g(160,108,1,2,`<g ${S}><path d="M-58 -11H58L50 0L58 11H-58L-50 0Z" fill="${c.ver}" ${O}/></g>${txt(0,6,15,c.cream,'성지키기','text-anchor="middle" font-weight="900" letter-spacing="3"')}`)}</svg>`}
-};})();
+// ================= 챕터 배경 =================
+const VW=900,VH=300,PAN=700;
+function skyL(x,w,h,P,warm){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,P.sky1);gr.addColorStop(.8,warm?mix(P.sky0,P.sand,.3):P.sky0);x.fillStyle=gr;x.fillRect(0,0,w,h);glow(x,w*.7,h*.45,160,'#f7f8dd',.3);
+  for(let i=0;i<10;i++)blob(x,rr(0,w),rr(30,160),rr(60,140),rr(5,12),rgba(P.fog,rr(.12,.3)),.2,14)}
+function groundL(x,w,y0,h,P,col1,col2,moss=true){const gr=x.createLinearGradient(0,y0,0,h);gr.addColorStop(0,col1||P.ground);gr.addColorStop(1,col2||P.ground2);fillJag(x,[[-5,y0],[w+5,y0],[w+5,h],[-5,h]],gr,1.6,10);
+  if(moss){mossLip(x,0,w,y0+1,mix(P.moss,P.ground,.2),3);}for(let i=0;i<w/14;i++){const y=rr(y0+4,h);blob(x,rr(0,w),y,rr(6,22),rr(1.5,4),rgba(rnd()<.5?P.dark:P.fog,rr(.08,.2)),.3,10)}
+  for(let i=0;i<w/30;i++)rock(x,rr(0,w),rr(y0+4,h-2),rr(2,5),P,mix(P.dark,P.ground,.3));for(let i=0;i<w/24;i++)tuft(x,rr(0,w),rr(y0+3,h),1,rgba(P.dark,.7))}
+function pillar(x,cx,base,w,h,col){let y=base;while(y>base-h){const bh=rr(10,18),off=rr(-3,3);quad(x,cx-w/2+off,y-bh,cx+w/2+off,y,1.2,mix(col,'#ffffff',rr(-.05,.08)>0?rr(0,.08):0));x.fillStyle=mix(col,'#000000',.35);x.fillRect(cx-w/2+off,y-1.4,w,1.4);y-=bh;cx+=rr(-2,2)}
+  fillJag(x,[[cx-w/2,y],[cx+w/2,y],[cx+w/2-rr(0,w*.4),y-rr(6,14)],[cx-w/2+rr(0,w*.3),y-rr(2,8)]],col,1,5);if(rnd()<.6)quad(x,cx+w/2+rr(4,14),base-rr(6,10),cx+w/2+rr(18,28),base,1.5,col)}
+const THEMES=[
+{name:'1장 무너진 마을',desc:'기울어진 집들과 간판, 빨랫줄에 걸린 넝마. 창마다 주황 불빛이 남아 있습니다.',build(add,P){
+  add(.1,(x,w)=>{let xx=-10;while(xx<w){const bw=rr(16,36),h=rr(60,150);if(rnd()<.5)tower(x,xx+bw/2,212,bw,h,{col:P.far,det:0,lean:rr(-.08,.08),cren:3,spire:rnd()<.5,win:2,lit:.45,orange:P.orange,ws:.6});else house(x,xx,212,bw*1.6,h*.45,{col:P.far,det:0,lean:rr(-.05,.05),roof:pick(['peak','flat']),win:2,lit:.3,orange:P.orange,ws:.6,sign:rnd()<.3,bone:P.bone});xx+=bw*rr(.9,1.5)}},.3,[140,212,.45],x=>fog(x,210,22,x.canvas.width,P.fog,.6));
+  add(.3,(x,w)=>{let xx=-10,tops=[];while(xx<w){const bw=rr(40,78),h=rr(50,110);house(x,xx,250,bw,h,{col:P.mid,det:.6,bw:9,bh:5.5,lean:rr(-.1,.1),roof:pick(['peak','peak','flat']),win:ri(2,4),lit:.45,orange:P.orange,sign:rnd()<.35,bone:P.bone,banner:rnd()<.3?mix(P.banner,P.mid,.35):0,chim:1,moss:rnd()<.3?mix(P.moss,P.mid,.5):0});tops.push([xx+bw*.5,250-h*.85]);xx+=bw*rr(.8,1.08)}
+    for(let i=0;i<tops.length-1;i++)if(rnd()<.45)ropes(x,tops[i][0],tops[i][1],tops[i+1][0],tops[i+1][1],P,mix(P.dark,P.mid,.4))},.12,[200,250,.4],x=>fog(x,248,18,x.canvas.width,P.fog,.5));
+  add(.62,(x,w)=>{let xx=rr(0,60);while(xx<w){const bw=rr(60,110),h=rr(120,200);house(x,xx,290,bw,h,{col:P.near,det:1,bw:12,bh:7,lean:rr(-.08,.08),roof:pick(['peak','flat']),win:ri(3,5),lit:.5,orange:P.orange,sign:rnd()<.5,bone:P.bone,banner:rnd()<.4?P.banner:0,moss:P.moss,timber:rnd()<.5,chim:1});xx+=bw+rr(90,190)}},0,[240,292,.25]);
+  add(1,(x,w)=>{groundL(x,w,282,300,P);for(let i=0;i<w/260;i++){const px=rr(0,w);x.fillStyle=P.black;x.fillRect(px,236,5,60);fillJag(x,[[px-3,236],[px+34,240],[px+32,262],[px-2,258]],P.black,1,6)}},0)}},
+{name:'2장 황무지',desc:'모래 바다 위에 쓰러진 돌기둥과 뼈. 멀리 부서진 성채가 안개에 잠겨 있습니다.',warm:true,build(add,P){
+  add(.08,(x,w)=>{fillJag(x,[[-5,200],[w*.2,186],[w*.35,196],[w*.6,180],[w*.8,192],[w+5,184],[w+5,212],[-5,212]],mix(P.far,P.sand,.25),2,12);let xx=0;while(xx<w){if(rnd()<.5)pillar(x,xx,206,rr(8,16),rr(20,60),mix(P.far,P.sand,.15));xx+=rr(40,120)}},.25,0,x=>fog(x,204,16,x.canvas.width,P.fog,.5));
+  add(.3,(x,w)=>{let xx=rr(0,80);while(xx<w){const n=ri(1,4);for(let i=0;i<n;i++)pillar(x,xx+i*rr(14,24),232,rr(12,22),rr(30,95),P.mid);for(let i=0;i<3;i++)branch(x,xx+rr(-20,40),232,-Math.PI/2+rr(-1,1),rr(14,30),2.2,2,P.mid);xx+=rr(140,260)}},.1,[180,232,.35],x=>fog(x,232,12,x.canvas.width,P.fog,.35));
+  add(.6,(x,w)=>{const gr=x.createLinearGradient(0,226,0,300);gr.addColorStop(0,mix(P.sand,P.fog,.35));gr.addColorStop(1,mix(P.sand,P.dark,.15));fillJag(x,[[-5,230],[w+5,228],[w+5,300],[-5,300]],gr,1.5,12);
+    for(let i=0;i<w/20;i++)blob(x,rr(0,w),rr(236,298),rr(8,30),rr(1.2,3),rgba(mix(P.sand,P.dark,.4),rr(.15,.35)),.3,10);for(let i=0;i<w/40;i++)rock(x,rr(0,w),rr(240,296),rr(2,5),P,mix(P.dark,P.sand,.4));
+    for(let i=0;i<w/90;i++){bone(x,rr(0,w),rr(248,296),1.3,rgba(P.bone,.6),rr(0,3))}},0);
+  add(1,(x,w)=>{let xx=rr(40,200);while(xx<w){const k=rnd();if(k<.4){for(let i=0;i<5;i++){const a=-Math.PI/2-.9+i*.18;x.strokeStyle=mix(P.bone,P.fog,.1);x.lineWidth=5-i*.4;x.beginPath();x.moveTo(xx+i*16,300);x.quadraticCurveTo(xx+i*16-20,220-i*4,xx+i*16+28,196+i*6);x.stroke()}}
+    else if(k<.75){for(let i=0;i<5;i++)branch(x,xx,300,-Math.PI/2+rr(-1.2,1.2),rr(30,70),4,3,P.black)}else{rock(x,xx,292,14,P,P.black);skull(x,xx+18,286,2,rgba(P.bone,.8),P.black)}xx+=rr(220,380)}},0)}},
+{name:'3장 이끼 마을',desc:'죽은 숲 한가운데 이끼 지붕을 인 돌집들. 지붕에서 진액이 흘러내립니다.',build(add,P){
+  add(.07,(x,w)=>{for(let xx=0;xx<w;xx+=rr(14,34))trunk(x,xx,230,-10,rr(6,12),P.far,2)},.3,0,x=>fog(x,228,30,x.canvas.width,P.fog,.55));
+  add(.25,(x,w)=>{for(let xx=0;xx<w;xx+=rr(40,90))trunk(x,xx,250,-10,rr(10,18),P.mid,3)},.12,[160,250,.45],x=>fog(x,250,22,x.canvas.width,P.fog,.5));
+  add(.55,(x,w)=>{let xx=rr(0,30);while(xx<w){const bw=rr(46,80),h=rr(45,80);house(x,xx,268,bw,h,{col:P.stone,det:1,bw:10,bh:6,lean:rr(-.09,.09),roof:'peak',roofCol:mix(P.moss,P.mid,.18),moss:P.moss,win:ri(1,3),lit:.55,orange:P.orange,timber:rnd()<.6,chim:1,sign:rnd()<.3,bone:P.bone,banner:rnd()<.25?P.banner:0});
+    if(rnd()<.4){x.fillStyle=P.dark;for(let i=0;i<4;i++)x.fillRect(xx+bw+4+i*7,252,2,16);x.fillRect(xx+bw+2,256,26,2)}xx+=bw+rr(10,60)}},0,[230,270,.2]);
+  add(1,(x,w)=>{groundL(x,w,266,300,P,mix(P.moss,P.ground,.55),P.ground2);let xx=rr(60,200);while(xx<w){trunk(x,xx,300,-20,rr(22,34),P.black,4);xx+=rr(260,420)}for(let i=0;i<w/200;i++)skull(x,rr(0,w),rr(276,292),1.6,rgba(P.bone,.7),P.dark)},0)}},
+{name:'4장 죽은 숲',desc:'안개 속에 겹겹이 선 고목과 이끼에 덮인 정체 모를 덩어리들. 무언가 숨어 있습니다.',build(add,P){
+  add(.05,(x,w)=>{for(let xx=0;xx<w;xx+=rr(10,26))trunk(x,xx,260,-10,rr(5,10),P.far,2)},.35,0,x=>fog(x,240,40,x.canvas.width,P.fog,.5));
+  add(.2,(x,w)=>{for(let xx=0;xx<w;xx+=rr(28,60))trunk(x,xx,268,-10,rr(9,15),mix(P.far,P.mid,.5),3)},.18,[150,268,.4],x=>fog(x,262,26,x.canvas.width,P.fog,.45));
+  add(.4,(x,w)=>{for(let xx=0;xx<w;xx+=rr(50,110))trunk(x,xx,280,-10,rr(12,20),P.mid,3)},.08,[180,280,.35]);
+  add(.68,(x,w)=>{groundL(x,w,272,300,P,mix(P.ground,P.fog,.2),P.ground);let xx=rr(20,120);while(xx<w){const k=rnd();if(k<.55){const s=rr(18,34);blob(x,xx,272-s*.7,s,s*.8,P.near,.18,16);blob(x,xx+s*.6,272-s*1.2,s*.45,s*.4,P.near,.2,12);x.fillStyle=P.near;x.fillRect(xx-s*.6,268-s*.2,4,s*.3);x.fillRect(xx+s*.4,268-s*.2,4,s*.3);
+      blob(x,xx-s*.1,272-s*1.05,s*.8,s*.35,mix(P.moss,P.near,.45),.25,14);drips(x,xx-s*.8,xx+s*.7,272-s*.95,mix(P.moss,P.near,.4),6,s*.8,3)}
+    else{const L=rr(60,110),a=-rr(.3,.7);branch(x,xx,272,a,L,7,1,P.near);drips(x,xx,xx+L*.7,272-L*.3,mix(P.moss,P.near,.4),4,14,2)}xx+=rr(90,200)}},0);
+  add(1,(x,w)=>{let xx=rr(30,150);while(xx<w){trunk(x,xx,300,-20,rr(18,30),P.black,4);xx+=rr(200,360)}x.fillStyle=P.black;fillJag(x,[[-5,292],[w+5,290],[w+5,300],[-5,300]],P.black,1.5,10)},0)}},
+{name:'5장 무너진 회랑',desc:'성당 회랑의 부서진 아치 너머로 불 켜진 성채가 보입니다. 아치 끝에서 검은 진액이 떨어집니다.',build(add,P){
+  add(.12,(x,w)=>{let xx=-10;while(xx<w){const bw=rr(18,40),h=rr(70,170);tower(x,xx+bw/2,240,bw,h,{col:P.far,det:0,lean:rr(-.06,.06),cren:3,spire:rnd()<.6,win:3,lit:.6,orange:P.orange,ws:.6});if(rnd()<.4)house(x,xx+bw*.6,240,bw*1.5,h*.35,{col:P.far,det:0,roof:'flat',win:2,lit:.5,orange:P.orange,ws:.6});xx+=bw*rr(.9,1.6)}},.25,[150,240,.45],x=>fog(x,236,24,x.canvas.width,P.fog,.55));
+  add(.35,(x,w)=>{let xx=-20;while(xx<w){const bw=rr(70,140),h=rr(40,90);const p=[[xx,262],[xx+bw,262],[xx+bw,262-h*rr(.5,1)],[xx+bw*.7,262-h],[xx+bw*.5,262-h*rr(.4,.8)],[xx+bw*.2,262-h*rr(.7,1)],[xx,262-h*.6]];fillJag(x,p,P.mid,1.4,6);
+    if(rnd()<.6){x.globalCompositeOperation='destination-out';x.beginPath();const cx=xx+bw*.5;x.moveTo(cx-10,262);x.lineTo(cx-10,262-h*.35);x.arc(cx,262-h*.35,10,Math.PI,0);x.lineTo(cx+10,262);x.fill();x.globalCompositeOperation='source-over'}xx+=bw+rr(20,70)}},.1,[210,262,.35]);
+  add(.78,(x,w)=>{const wc=mix(P.near,P.dark,.3);x.fillStyle=wc;x.fillRect(0,0,w,280);x.save();x.beginPath();x.rect(0,0,w,280);x.clip();bricks(x,0,0,w,280,wc,16,9,.08,.06);x.restore();
+    for(let b=0;b<w;b+=170){const ox=b+30,ow=112,top=46;x.globalCompositeOperation='destination-out';x.beginPath();x.moveTo(ox,282);x.lineTo(ox,top+ow/2);x.arc(ox+ow/2,top+ow/2,ow/2,Math.PI,0);x.lineTo(ox+ow,282);x.fill();
+      if(rnd()<.6){const c0=b+rr(40,90);jag(x,[[c0,-2],[c0+rr(50,80),-2],[c0+rr(45,70),rr(14,26)],[c0+rr(25,40),rr(30,44)],[c0+rr(5,15),rr(10,20)]],3,6);x.fill()}x.globalCompositeOperation='source-over';
+      const sg=x.createLinearGradient(ox+ow,0,ox+ow+58,0);sg.addColorStop(0,'rgba(0,0,0,.35)');sg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=sg;x.fillRect(ox+ow,0,58,280);x.fillStyle=mix(wc,P.fog,.12);x.fillRect(ox-12,top+ow/2,10,6);x.fillRect(ox+ow+2,top+ow/2,10,6);
+      for(let i=0;i<10;i++){const a=Math.PI+Math.PI*rr(.05,.95),dx=ox+ow/2+Math.cos(a)*ow/2,dy=top+ow/2+Math.sin(a)*ow/2;drips(x,dx-2,dx+2,dy-1,wc,1,rr(8,40),3)}}
+    mossLip(x,0,w,8,mix(P.moss,P.near,.4),5)},0);
+  add(1,(x,w)=>{const y0=276;fillJag(x,[[-5,y0],[w+5,y0],[w+5,300],[-5,300]],P.dark,1,12);for(let xx=0;xx<w;xx+=rr(26,40)){quad(x,xx+1,y0+2,xx+rr(24,36),300,1,mix(P.dark,P.fog,rr(.05,.16)))}mossLip(x,0,w,y0+1,mix(P.moss,P.dark,.3),2);
+    for(let i=0;i<w/180;i++)rock(x,rr(0,w),rr(282,296),rr(5,9),P,P.black)},0)}}];
+function buildStrip(cv,ti,P){const T=THEMES[ti];seed(ti*101+7);const L=[];
+  const add=(sp,fn,haze,fade,post)=>{const w=Math.ceil(VW+PAN*sp)+2,c=mk(w,VH),x=c.getContext('2d');fn(x,w,VH);x.globalCompositeOperation='source-atop';
+    if(haze){x.fillStyle=rgba(P.fog,haze);x.fillRect(0,0,w,VH)}if(fade){const gr=x.createLinearGradient(0,fade[0],0,fade[1]);gr.addColorStop(0,rgba(P.fog,0));gr.addColorStop(1,rgba(P.fog,fade[2]));x.fillStyle=gr;x.fillRect(0,0,w,VH)}
+    x.globalCompositeOperation='source-over';if(post)post(x);L.push({sp,c})};
+  add(0,(x,w,h)=>skyL(x,w,h,P,T.warm));T.build(add,P);
+  cv.width=VW;cv.height=VH;const g=cv.getContext('2d');
+  const draw=cam=>{g.clearRect(0,0,VW,VH);L.forEach(l=>g.drawImage(l.c,-Math.round(cam*l.sp),0));vignette(g,VW,VH,.25);grain(g,VW,VH,.12)};
+  return draw}
 
-// =====================================================================
-// 2. 빛의 유리성 (스테인드글라스)
-// =====================================================================
-const glass=(()=>{
-const c={lead:'#17141d',cob:'#2b55c0',ruby:'#c0243f',emer:'#1f9a62',amber:'#f2ab2a',viol:'#7444b0',ice:'#a7dcee',glow:'#fff2c4',stone:'#5f5a7e'};
-const L=`stroke="${c.lead}" stroke-width="2.4" stroke-linejoin="round"`, l1=`stroke="${c.lead}" stroke-width="1.3"`;
-const G=k=>`fill="url(#gl-${k})"`;
-const glow='filter="url(#gl-glow)"';
-const halo=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.amber}" opacity=".9" ${glow}/>`;
-const saint=(k)=>`${halo(0,-12,10)}<path d="M-9 0H9L11 16H-11Z" ${G(k)} ${L}/><path d="M0 0V16" ${l1}/><circle cy="-10" r="6.5" ${G('ice')} ${L}/><path d="M12 -22V16" stroke="${c.amber}" stroke-width="2.4"/><path d="M12 -30L16 -22H8Z" ${G('amber')} ${L}/>`;
-const geye=(x,y,col=c.amber)=>`<path d="M${x-3} ${y}L${x} ${y-2.6}L${x+3} ${y}L${x} ${y+2.6}Z" fill="${col}" ${glow}/>`;
-const foe={
-grunt:`<path d="M-9 18L-11 31H-2L-2 18ZM3 18L3 31H11L9 18Z" ${G('ruby')} ${L}/><path d="M14 8L28 -24" stroke="${c.amber}" stroke-width="2.4"/><path d="M23 -24L28 -34L33 -24M28 -24V-34" fill="none" stroke="${c.amber}" stroke-width="2"/>
-<path d="M-12 -2L-31 -18L-25 5Z" ${G('viol')} ${L}/><path d="M12 -2L31 -18L25 5Z" ${G('viol')} ${L}/><path d="M-12 -2H12L10 20H-10Z" ${G('ruby')} ${L}/><path d="M0 -2V20M-11 9H11" ${l1}/>
-<path d="M-10 -21L-17 -37L-4 -27ZM10 -21L17 -37L4 -27Z" ${G('amber')} ${L}/><path d="M-14 -16L0 -31L14 -16L10 -3H-10Z" ${G('ruby')} ${L}/><path d="M0 -31V-3M-14 -16H14" ${l1}/>${geye(-6,-12)}${geye(6,-12)}`,
-knight:`<path d="M-10 14H-3V31H-12ZM3 14H10L12 31H3Z" ${G('stone')} ${L}/><path d="M-16 -8L-22 26H22L16 -8Z" ${G('emer')} ${L}/>
-<path d="M-14 -8H14L12 16H-12Z" ${G('ice')} ${L}/><path d="M0 -8V16M-13 4H13" ${l1}/><path d="M18 6L20 -30L24 -30L22 6Z" ${G('ice')} ${L}/>
-<path d="M-13 -10V-28Q-13 -40 0 -42Q13 -40 13 -28V-10Z" ${G('ice')} ${L}/><path d="M0 -42V-10" ${l1}/><path d="M-10 -26H10" stroke="${c.amber}" stroke-width="3" ${glow}/>
-<path d="M0 -42L4 -54L9 -42Z" ${G('ruby')} ${L}/><path d="M-30 -12H-9V6Q-9 18 -19.5 25Q-30 18 -30 6Z" ${G('cob')} ${L}/><path d="M-19.5 -12V25M-30 1H-9" stroke="${c.amber}" stroke-width="2"/>`,
-slime:`<path d="M-25 30Q-27 -10 0 -13Q27 -10 25 30Z" ${G('ice')} opacity=".92" ${L}/><path d="M-14 30L-8 4L0 -13M8 4L14 30M-8 4H8L0 -13M-25 18L-8 4M25 18L8 4" fill="none" ${l1} opacity=".7"/>
-<path d="M-3 16L1 10L5 16L1 22Z" ${G('ruby')} ${L.replace('2.4','1.2')}/><path d="M-18 6Q-16 -4 -8 -8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
-<circle cx="-7" cy="3" r="3.4" fill="${c.lead}"/><circle cx="7" cy="3" r="3.4" fill="${c.lead}"/><circle cx="-6" cy="2" r="1.2" fill="#fff"/><circle cx="8" cy="2" r="1.2" fill="#fff"/>`,
-balloon:`<circle cx="0" cy="-50" r="30" fill="${c.amber}" opacity=".55" ${glow}/><path d="M-14 -26L-9 0M14 -26L9 0" ${l1}/>
-<path d="M-18 -74L18 -74L26 -50L16 -26H-16L-26 -50Z" ${G('amber')} ${L}/><path d="M-6 -74L-9 -26M6 -74L9 -26M-26 -50H26" ${l1}/><path d="M-6 -82H6V-74H-6Z" fill="${c.lead}"/>
-<path d="M-9 -2L-14 -12L-5 -6L0 -14L5 -6L14 -12L9 -2Z" ${G('ruby')} ${L.replace('2.4','1.6')}/><path d="M-12 -2H12L10 15H-10Z" ${G('viol')} ${L}/><path d="M0 -2V15" ${l1}/>${geye(-4,-6)}${geye(4,-6)}`,
-beetle:`<path d="M-14 20l-6 10M-3 22l-3 10M9 22l3 10M20 19l6 9" stroke="${c.lead}" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M-20 22Q-22 -14 6 -14Q34 -12 32 22Z" ${G('cob')} ${L}/><path d="M6 -14V22" stroke="${c.lead}" stroke-width="2.4"/><path d="M-14 4L6 -2L28 4M-16 14H30" fill="none" ${l1}/>
-<path d="M-6 6L-1 -2L4 6L-1 14Z" ${G('emer')} ${L.replace('2.4','1.4')}/><path d="M12 6L17 -2L22 6L17 14Z" ${G('emer')} ${L.replace('2.4','1.4')}/>
-<path d="M-28 6L-40 -8L-30 0Z" ${G('amber')} ${L}/><circle cx="-26" cy="12" r="9" ${G('stone')} ${L}/>${geye(-28,10)}
-<path d="M-52 -4L-40 -10L-34 6L-38 26L-50 30Z" ${G('amber')} ${L}/><path d="M-44 -6L-44 28" ${l1}/>`,
-boss:`<path d="M-30 -30L-96 -76L-80 -28L-100 -8L-60 -6Z" ${G('viol')} ${L}/><path d="M30 -30L96 -76L80 -28L100 -8L60 -6Z" ${G('viol')} ${L}/>
-<path d="M-30 -30L-80 -28M-34 -16L-100 -8M30 -30L80 -28M34 -16L100 -8" ${l1}/>
-<path d="M-32 36L-36 62H-12L-10 36ZM10 36L12 62H36L32 36Z" ${G('stone')} ${L}/><path d="M-36 62l-4 4M-26 62v5M-16 62l3 4M14 62l-3 4M24 62v5M34 62l4 4" stroke="${c.lead}" stroke-width="2"/>
-<path d="M-42 -26Q-48 36 -30 42H30Q48 36 42 -26Q0 -40 -42 -26Z" ${G('stone')} ${L}/><path d="M-20 -30L-12 42M20 -30L12 42M-44 6H44" ${l1}/>
-<path d="M-12 0L0 -14L12 0L0 22Z" ${G('ruby')} ${L}/><circle cy="2" r="16" fill="${c.ruby}" opacity=".35" ${glow}/>
-<path d="M-42 -16Q-66 6 -58 30L-48 34" fill="none" stroke="${c.lead}" stroke-width="13" stroke-linecap="round"/><path d="M-42 -16Q-66 6 -58 30" fill="none" stroke="${lt(c.stone,.2)}" stroke-width="8" stroke-linecap="round"/>
-<path d="M42 -16Q66 6 58 30" fill="none" stroke="${c.lead}" stroke-width="13" stroke-linecap="round"/><path d="M42 -16Q66 6 58 30" fill="none" stroke="${lt(c.stone,.2)}" stroke-width="8" stroke-linecap="round"/>
-<path d="M-22 -60L-34 -96L-12 -68ZM22 -60L34 -96L12 -68Z" ${G('amber')} ${L}/><path d="M-30 -32L-28 -62L0 -74L28 -62L30 -32L0 -20Z" ${G('stone')} ${L}/><path d="M0 -74V-20M-29 -46H29" ${l1}/>
-${geye(-12,-46,'#ff3a5a')}${geye(12,-46,'#ff3a5a')}<path d="M-14 -32L-10 -26L-6 -32L-2 -26L2 -32L6 -26L10 -32L14 -26" fill="none" stroke="#fff" stroke-width="1.6"/>`
-};
-const grads={cob:c.cob,ruby:c.ruby,emer:c.emer,amber:c.amber,viol:c.viol,ice:c.ice,stone:c.stone};
-return {key:'glass',name:'빛의 유리성',dot:c.cob,chip:'#1b1826',foe,
-king:{cush:'url(#gl-ruby)',robe:'url(#gl-viol)',skin:'#f3d9c0',crown:'url(#gl-amber)',ink:c.lead,s:L},
-defs:()=>Object.entries(grads).map(([k,v])=>`<linearGradient id="gl-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${lt(v,.42)}"/><stop offset=".5" stop-color="${v}"/><stop offset="1" stop-color="${dk(v,.28)}"/></linearGradient>`).join('')+
- `<filter id="gl-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<linearGradient id="gl-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.glow}" stop-opacity="0"/><stop offset=".4" stop-color="${c.glow}" stop-opacity=".55"/><stop offset="1" stop-color="${c.amber}" stop-opacity=".9"/></linearGradient>
-<radialGradient id="gl-burst"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="${c.glow}" stop-opacity=".7"/><stop offset="1" stop-color="${c.amber}" stop-opacity="0"/></radialGradient>
-<linearGradient id="gl-logo" x1="0" x2="1"><stop offset="0" stop-color="${c.ruby}"/><stop offset=".35" stop-color="${c.amber}"/><stop offset=".65" stop-color="${c.emer}"/><stop offset="1" stop-color="${c.cob}"/></linearGradient>`,
-bg:()=>{const R=rng(21);let rose='';const cx=195,cy=250;
- for(let i=0;i<16;i++){const a0=Math.PI*2*i/16,a1=Math.PI*2*(i+1)/16,p=(r,a)=>f1(cx+r*Math.cos(a))+' '+f1(cy+r*Math.sin(a));
-  rose+=`<path d="M${p(64,a0)}L${p(170,a0)}A170 170 0 0 1 ${p(170,a1)}L${p(64,a1)}A64 64 0 0 0 ${p(64,a0)}Z" ${G(i%2?'cob':'viol')} ${L}/><path d="M${p(64,(a0+a1)/2)}L${p(170,(a0+a1)/2)}" ${l1}/>`;
-  rose+=`<circle cx="${p(120,(a0+a1)/2).split(' ')[0]}" cy="${p(120,(a0+a1)/2).split(' ')[1]}" r="9" ${G(i%2?'ruby':'emer')} ${L}/>`}
- for(let i=0;i<8;i++){const a=Math.PI*2*i/8;rose+=`<ellipse cx="${f1(cx+42*Math.cos(a))}" cy="${f1(cy+42*Math.sin(a))}" rx="20" ry="11" transform="rotate(${i*45} ${f1(cx+42*Math.cos(a))} ${f1(cy+42*Math.sin(a))})" ${G('ruby')} ${L}/>`}
- rose+=`<circle cx="${cx}" cy="${cy}" r="24" ${G('amber')} ${L}/>`;
- let floor='';const cols=['emer','cob','viol','stone'],pts=[];for(let r=0;r<=14;r++){pts.push([]);for(let q=0;q<=13;q++)pts[r].push([q*32-16+(R()-.5)*16,440+r*30+(R()-.5)*14])}
- for(let r=0;r<14;r++)for(let q=0;q<13;q++){const a=pts[r][q],b=pts[r][q+1],d=pts[r+1][q],e=pts[r+1][q+1];floor+=`<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}L${f1(e[0])} ${f1(e[1])}L${f1(d[0])} ${f1(d[1])}Z" fill="${dk(grads[cols[(r*3+q*7)%4]],.35+R()*.25)}" stroke="${c.lead}" stroke-width="1.8"/>`}
- let stars='';for(let i=0;i<22;i++)stars+=`<path d="${star(R()*390,70+R()*330,1.2,4,4)}" fill="${c.glow}" opacity="${f1(.4+R()*.6)}"/>`;
- let hills=`<path d="M0 430L40 392L86 418L130 384L176 412L222 380L270 410L318 386L360 404L390 390V460H0Z" ${G('emer')} ${L} opacity=".85"/><path d="M40 392L52 460M130 384L140 460M222 380L230 460M318 386L326 460" ${l1}/>`;
- return `<rect width="390" height="844" fill="#100e19"/>${stars}<g opacity=".52">${rose}</g><circle cx="195" cy="250" r="172" fill="none" stroke="${c.lead}" stroke-width="5"/>${hills}${floor}
-<path d="M0 844V120Q0 80 24 60V844Z" ${G('stone')} ${L}/><path d="M390 844V120Q390 80 366 60V844Z" ${G('stone')} ${L}/>`},
-castle:()=>{let bl='';const R=rng(5);for(let y=708,r=0;y<844;y+=24,r++)for(let x=(r%2)*16-32;x<390;x+=32)bl+=`<rect x="${x+1.5}" y="${y+1.5}" width="29" height="21" rx="2" fill="url(#gl-${R()<.5?'cob':'viol'})" opacity="${f1(.65+R()*.35)}"/>`;
- let mer='';for(let x=4;x<390;x+=30)mer+=`<rect x="${x}" y="692" width="18" height="16" ${G('cob')} ${L}/>`;
- const tw=x=>`<path d="M${x} 844V654H${x+68}V844Z" ${G('viol')} ${L}/><path d="M${x} 700H${x+68}M${x+34} 654V700" ${l1}/>${[0,26,52].map(d=>`<rect x="${x+d-2}" y="640" width="18" height="16" ${G('viol')} ${L}/>`).join('')}
-<path d="M${x+24} 724Q${x+34} 708 ${x+44} 724V760H${x+24}Z" fill="${c.amber}" ${L} ${glow}/><path d="M${x+34} 714V760M${x+24} 740H${x+44}" ${l1}/>`;
- return `<path d="M140 706V666H250V706Z" ${G('viol')} ${L}/><path d="M134 668L195 596L256 668Z" ${G('amber')} ${L}/><path d="M195 596V668M164 632L226 632" ${l1}/><circle cx="195" cy="686" r="12" ${G('ruby')} ${L}/><path d="M183 686H207M195 674V698" ${l1}/>
-<rect x="0" y="706" width="390" height="138" fill="${c.lead}"/>${bl}${mer}<path d="M163 844V774Q163 744 195 730Q227 744 227 774V844Z" ${G('ruby')} ${L}/><path d="M195 730V844M163 786H227" stroke="${c.lead}" stroke-width="2"/>
-${tw(8)}${tw(314)}${g(ALLY[0][0],ALLY[0][1],1.2,0,saint('emer'))}${g(ALLY[1][0],ALLY[1][1],1.2,0,saint('cob'))}`},
-pillar:()=>{const R=rng(9);let m='';for(let i=0;i<14;i++)m+=`<circle cx="${f1(PIL-18+R()*36)}" cy="${f1(80+R()*540)}" r="${f1(.8+R()*1.8)}" fill="#fff" opacity="${f1(.5+R()*.5)}"/>`;
- return `<path d="M${PIL-14} 0H${PIL+14}L${PIL+34} 640H${PIL-34}Z" fill="url(#gl-beam)" ${glow}/><path d="M${PIL-4} 0H${PIL+4}L${PIL+8} 640H${PIL-8}Z" fill="#fff" opacity=".55"/>${m}<ellipse cx="${PIL}" cy="640" rx="40" ry="10" fill="${c.glow}" opacity=".7" ${glow}/>`},
-trail:()=>`<path d="${TRAIL}" fill="none" stroke="${c.glow}" stroke-width="3" opacity=".7" ${glow}/>`+along(16,(x,y,t,i)=>{const s=2.5+t*6,k=['ice','amber','ruby','cob'][i%4];return `<path d="M${f1(x+(i%3-1)*10)} ${f1(y-s)}L${f1(x+(i%3-1)*10+s)} ${f1(y+s*.6)}L${f1(x+(i%3-1)*10-s*.8)} ${f1(y+s*.4)}Z" ${G(k)} stroke="${c.lead}" stroke-width="1" opacity="${f1(.35+t*.65)}"/>`}),
-impact:()=>{let sh='';const R=rng(3);for(let i=0;i<14;i++){const a=Math.PI*2*i/14+R()*.2,r0=18+R()*8,r1=40+R()*22,w=.12;sh+=`<path d="M${f1(IMP.x+r0*Math.cos(a-w))} ${f1(IMP.y+r0*Math.sin(a-w))}L${f1(IMP.x+r1*Math.cos(a))} ${f1(IMP.y+r1*Math.sin(a))}L${f1(IMP.x+r0*Math.cos(a+w))} ${f1(IMP.y+r0*Math.sin(a+w))}Z" ${G(['amber','ruby','ice','emer','cob'][i%5])} stroke="${c.lead}" stroke-width="1.4"/>`}
- return `<circle cx="${IMP.x}" cy="${IMP.y}" r="46" fill="url(#gl-burst)"/>${sh}`+txt(IMP.x-4,IMP.y-58,22,c.glow,'콤보 ×5',`text-anchor="middle" font-weight="900" stroke="${c.lead}" stroke-width="5" paint-order="stroke" ${glow}`)},
-touch:()=>ring(c.glow),
-hud:()=>{let seg='';for(let i=0;i<10;i++)seg+=`<path d="M${46+i*11} 19H${55+i*11}V33H${46+i*11}Z" fill="${i<7?c.ruby:'#2a2533'}" ${i<7?glow:''} stroke="${c.lead}" stroke-width="1.4"/>`;
- return `<rect width="390" height="56" fill="${c.lead}" opacity=".92"/><path d="M0 56H390" stroke="${c.amber}" stroke-width="1.5" opacity=".6"/>
-<rect x="10" y="11" width="168" height="30" rx="4" fill="#221e2c" ${L}/><path d="${heart}" transform="translate(18 16) scale(1.1)" ${G('ruby')} ${L.replace('2.4','1.2')}/>${seg}${txt(160,31,11,c.glow,'72','text-anchor="middle" font-weight="700"')}
-<path d="M196 26L206 14L216 26L206 38Z" ${G('amber')} ${L} ${glow}/>${txt(222,32,17,c.glow,'1,240','font-weight="800"')}
-<path d="M292 46V24Q292 10 334 8Q376 10 376 24V46Z" ${G('viol')} ${L}/>${txt(334,35,13,'#fff','웨이브 7/10','text-anchor="middle" font-weight="700"')}`},
-logo:()=>`<svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg"><defs>${glass.defs()}</defs><rect width="320" height="130" fill="#100e19"/>
-${Array.from({length:13},(_,i)=>{const a=Math.PI+Math.PI*i/12;return `<path d="M160 124L${f1(160+170*Math.cos(a-.12))} ${f1(124+170*Math.sin(a-.12))}L${f1(160+170*Math.cos(a+.12))} ${f1(124+170*Math.sin(a+.12))}Z" fill="${[c.cob,c.viol,c.ruby,c.emer][i%4]}" opacity=".28" stroke="${c.lead}" stroke-width="2"/>`}).join('')}
-<path d="M146 22L148 8L154 15L160 4L166 15L172 8L174 22Z" fill="url(#gl-amber)" ${L} filter="url(#gl-glow)"/>
-<text x="160" y="42" text-anchor="middle" font-size="13" font-weight="800" font-family="${F}" fill="${c.glow}" letter-spacing="6">THE</text>
-<text x="160" y="84" text-anchor="middle" font-size="40" font-weight="900" font-family="${F}" fill="url(#gl-logo)" stroke="${c.lead}" stroke-width="7" paint-order="stroke" filter="url(#gl-glow)">LAZY KING</text>
-<path d="M58 54L70 72L64 88M156 52L150 70L160 88M246 54L254 72L248 88" fill="none" stroke="${c.lead}" stroke-width="1.6"/>
-<rect x="110" y="96" width="100" height="24" rx="3" fill="${c.lead}" stroke="${c.amber}" stroke-width="1.2"/><text x="160" y="113" text-anchor="middle" font-size="13" font-weight="800" font-family="${F}" fill="${c.glow}" letter-spacing="4">성지키기</text></svg>`
-};})();
+// ================= 적 카드 =================
+const FOES=[['goblin','고블린 졸개','작고 빠르다. 가장 흔한 적',2.3],['brute','무쇠 깡패','무거워서 멀리 날아가지 않는다',2],['cultist','늪 주술사','초록 등불로 다른 적을 치료한다',2],['slime','독 슬라임','던지면 터지며 주변을 녹인다',2.2],
+  ['flier','부레 기구병','하늘에서 폭탄을 떨군다. 부레를 터뜨려라',1.75],['beetle','이끼 방패벌레','앞쪽 방패로 정면 충돌을 막는다',2],['skeleton','해골 창병','가볍지만 부서져도 다시 일어난다',1.9],['giant','늪 거인 (보스)','통나무 몽둥이로 성벽을 두드린다',1]];
+function drawFoe(cv,k,s,P){const W=220,H=250,S=DPR;cv.width=W*S;cv.height=H*S;const g=cv.getContext('2d');g.scale(S,S);seed(k.length*31);
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,P.sky1);gr.addColorStop(.75,P.sky0);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.drawImage(lay(W,H,S,x=>{let xx=-6;while(xx<W){const w=rr(12,26),h=rr(40,110);tower(x,xx+w/2,190,w,h,{col:P.far,det:0,lean:rr(-.08,.08),cren:3,spire:rnd()<.5,win:1,lit:.5,orange:P.orange,ws:.5});xx+=w*rr(1,1.8)}},.35,P.fog),0,0,W,H);
+  fog(g,188,24,W,P.fog,.6);const gg=g.createLinearGradient(0,196,0,H);gg.addColorStop(0,mix(P.ground,P.fog,.4));gg.addColorStop(1,P.ground2);fillJag(g,[[-5,198],[W+5,196],[W+5,H],[-5,H]],gg,1.4,10);
+  for(let i=0;i<8;i++)rock(g,rr(0,W),rr(205,246),rr(2,4),P,mix(P.dark,P.ground,.3));
+  const air=k==='flier';figure(g,CH[k],k==='giant'?96:110,air?205:226,s,P,{air,sw:k==='giant'?44:k==='beetle'?26:16,seed:k.length*17+3});vignette(g,W,H,.3);grain(g,W,H,.12)}
 
-// =====================================================================
-// 3. 도깨비 민화
-// =====================================================================
-const minhwa=(()=>{
-const c={hanji:'#f1e5c8',ink:'#1f1a17',red:'#c23a2b',blue:'#2c4a7c',green:'#2f8a7a',yellow:'#e7b43a',pink:'#e9a3a0',white:'#fbf6ea',mtn:'#3f7f73',skin:'#d2553f',bskin:'#4f74b0',wood:'#8a5a3a',tiger:'#e8913a'};
-const K=`stroke="${c.ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`, k1=`stroke="${c.ink}" stroke-width="1.3" stroke-linejoin="round"`;
-const eye=(x,y,r=4.6,dx=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.white}" ${k1}/><circle cx="${f1(x+dx)}" cy="${y}" r="${f1(r*.5)}" fill="${c.ink}"/>`;
-const cloud=(x,y,s,f)=>g(x,y,s,0,`<path d="M-34 6Q-40 -8 -26 -10Q-24 -24 -8 -20Q0 -32 14 -22Q30 -26 30 -10Q42 -6 34 6Z" fill="${f}" ${k1}/><path d="M-26 -2Q-30 -10 -22 -10Q-16 -8 -20 -4M14 -12Q22 -16 24 -8Q22 -4 18 -6" fill="none" ${k1}/>`);
-const tiger=`<path d="M-9 0Q-11 14 -8 16H8Q11 14 9 0Z" fill="${c.tiger}" ${K}/><path d="M-5 4Q0 6 5 4V14H-5Z" fill="${c.white}"/><path d="M-9 6L-4 7M9 6L4 7" ${k1}/>
-<circle cx="-8" cy="-16" r="4" fill="${c.tiger}" ${K}/><circle cx="8" cy="-16" r="4" fill="${c.tiger}" ${K}/><ellipse cy="-8" rx="11" ry="9.5" fill="${c.tiger}" ${K}/><path d="M-4 -17L-3 -13M0 -18V-14M4 -17L3 -13M-11 -8H-7M11 -8H7" ${k1}/>
-<circle cx="-4.5" cy="-9" r="3" fill="${c.yellow}" ${k1}/><circle cx="4.5" cy="-9" r="3" fill="${c.yellow}" ${k1}/><circle cx="-4.5" cy="-9" r="1.2" fill="${c.ink}"/><circle cx="4.5" cy="-9" r="1.2" fill="${c.ink}"/><path d="M-4 -3Q0 1 4 -3" fill="${c.white}" ${k1}/>
-<path d="M12 -14Q22 -2 12 10" fill="none" stroke="${c.wood}" stroke-width="2.6"/><path d="M12 -14V10" stroke="${c.ink}" stroke-width=".7"/>`;
-const magpie=`<path d="M-8 2Q-12 16 0 16Q12 16 8 2Z" fill="${c.white}" ${K}/><path d="M6 6L18 14L8 12Z" fill="${c.blue}" ${K}/><ellipse cy="-8" rx="10" ry="10" fill="${c.ink}"/><path d="M8 -10L16 -8L8 -5Z" fill="${c.yellow}" ${k1}/><circle cx="3" cy="-10" r="2.4" fill="${c.white}"/><circle cx="3.6" cy="-10" r="1.1" fill="${c.ink}"/>
-<path d="M-10 -18H10M-6 -18Q0 -30 6 -18" fill="${c.ink}" stroke="${c.ink}" stroke-width="1.6"/><path d="M-14 0L-22 -14L-10 -6Z" fill="${c.red}" ${k1}/>`;
-const foe={
-grunt:`<path d="M-8 16V30H-2V16ZM2 16V30H8V16Z" fill="${c.skin}" ${K}/><path d="M-11 30H-1M1 30H11" stroke="${c.ink}" stroke-width="3" stroke-linecap="round"/>
-<path d="M13 -2L27 -24" stroke="${c.wood}" stroke-width="4.5" stroke-linecap="round"/><path d="M22 -20Q20 -40 30 -44Q40 -40 36 -22Z" fill="${c.wood}" ${K}/><circle cx="27" cy="-36" r="1.8" fill="${c.yellow}"/><circle cx="33" cy="-30" r="1.8" fill="${c.yellow}"/><circle cx="27" cy="-27" r="1.8" fill="${c.yellow}"/>
-<path d="M-13 6Q-15 -10 0 -12Q15 -10 13 6Z" fill="${c.skin}" ${K}/><path d="M-12 4H12L10 18H-10Z" fill="${c.yellow}" ${K}/><circle cx="-5" cy="10" r="1.6" fill="${c.ink}"/><circle cx="4" cy="13" r="1.6" fill="${c.ink}"/><circle cx="7" cy="8" r="1.4" fill="${c.ink}"/>
-<path d="M-3 -36L0 -52L4 -36Z" fill="${c.yellow}" ${K}/><path d="M-15 -18Q-15 -37 0 -37Q15 -37 15 -18Q15 -5 0 -5Q-15 -5 -15 -18Z" fill="${c.skin}" ${K}/>
-<path d="M-15 -22L-21 -29L-13 -30L-14 -38L-6 -34L-3 -41L1 -35L7 -41L8 -33L16 -36L14 -28L21 -26L15 -21Q8 -31 0 -31Q-8 -31 -15 -22Z" fill="${c.ink}"/>
-${eye(-6,-21,5,1.5)}${eye(6,-21,5,1.5)}<path d="M-11 -28L-2 -26M11 -28L2 -26" stroke="${c.ink}" stroke-width="2.6" stroke-linecap="round"/><path d="M-9 -13Q0 -7 9 -13Q0 -10 -9 -13Z" fill="${c.white}" ${k1}/><path d="M-6 -12L-5 -9L-4 -11.5ZM5 -12L5 -9L4 -11.5Z" fill="${c.ink}"/>`,
-knight:`<path d="M-9 16V31H-2V16ZM2 16V31H9V16Z" fill="${c.bskin}" ${K}/><path d="M19 30L19 -40" stroke="${c.wood}" stroke-width="2.6"/><path d="M16 -40L19 -52L22 -40Z" fill="#cfd4d6" ${k1}/><path d="M19 -38Q12 -34 15 -26Q20 -32 23 -26Q26 -34 19 -38Z" fill="${c.red}" ${k1}/>
-<path d="M-15 -6H15L14 18H-14Z" fill="${c.red}" ${K}/>${[-9,-3,3,9].map(x=>[0,6,12].map(y=>`<circle cx="${x}" cy="${y}" r="1.3" fill="${c.yellow}"/>`).join('')).join('')}<path d="M-19 -8Q-15 -12 -10 -8L-12 2H-19ZM19 -8Q15 -12 10 -8L12 2H19Z" fill="${c.blue}" ${K}/>
-<path d="M-12 -12Q-12 -30 0 -30Q12 -30 12 -12Q12 -4 0 -4Q-12 -4 -12 -12Z" fill="${c.bskin}" ${K}/><path d="M-14 -22Q-14 -36 0 -38Q14 -36 14 -22Z" fill="${c.ink}" ${K}/><path d="M-16 -22H16" stroke="${c.yellow}" stroke-width="3"/><path d="M0 -38L0 -48" stroke="${c.yellow}" stroke-width="2"/><path d="M0 -48Q-8 -56 -14 -50Q-6 -50 0 -46Q6 -54 10 -58Q8 -50 0 -46Z" fill="${c.red}" ${k1}/>
-<path d="M-13 -20L-19 -28L-12 -24ZM13 -20L19 -28L12 -24Z" fill="${c.white}" ${k1}/>${eye(-5,-15,3.8,1)}${eye(5,-15,3.8,1)}<path d="M-9 -20L-2 -18M9 -20L2 -18" stroke="${c.ink}" stroke-width="2.2" stroke-linecap="round"/><path d="M-5 -8H5" ${K}/>`,
-slime:`<path d="M-23 30Q-27 4 -10 -6Q0 -14 12 -6Q27 4 24 30H20Q19 37 16 30H-5Q-7 39 -10 30Z" fill="${c.ink}"/><path d="M-16 14Q-16 2 -8 -2" fill="none" stroke="${lt(c.ink,.35)}" stroke-width="3" stroke-linecap="round"/>
-<ellipse cy="-8" rx="20" ry="3.4" fill="${c.ink}" opacity=".85"/><path d="M-8 -9V-22Q0 -25 8 -22V-9" fill="${c.ink}" opacity=".45" stroke="${c.ink}" stroke-width="1.2"/><path d="M-12 -8Q-10 8 -6 14M12 -8Q10 8 6 14" fill="none" stroke="${c.red}" stroke-width="1" stroke-dasharray="1.5 2"/>
-${eye(-7,10,5,1)}${eye(7,10,5,1)}<path d="M-4 20Q0 23 4 20" fill="none" stroke="${c.white}" stroke-width="1.8" stroke-linecap="round"/>`,
-balloon:`<path d="M-22 -26L0 -6M22 -26L0 -6M0 -52L0 -6" stroke="${c.ink}" stroke-width="1"/>
-<rect x="-24" y="-82" width="48" height="58" fill="${c.white}" ${K}/><path d="M-24 -82H24V-70H-24Z" fill="${c.red}" ${K}/><path d="M-24 -24L-12 -24L-24 -36ZM24 -24L12 -24L24 -36Z" fill="${c.blue}" ${k1}/>
-<circle cy="-50" r="8" fill="${c.hanji}" ${K}/><path d="M-24 -82L24 -24M24 -82L-24 -24M0 -82V-24M-24 -53H24" stroke="${c.ink}" stroke-width=".7" opacity=".5"/>
-<path d="M-6 -4L-10 -14M6 -4L10 -14" stroke="${c.green}" stroke-width="3.4" stroke-linecap="round"/><circle cx="0" cy="2" r="9" fill="${c.green}" ${K}/><path d="M-2 -7L0 -15L3 -7Z" fill="${c.yellow}" ${k1}/>
-${eye(-3.5,1,2.8,.7)}${eye(3.5,1,2.8,.7)}<path d="M-5 11V20M5 11V20" stroke="${c.green}" stroke-width="3.4" stroke-linecap="round"/><path d="M-7 10H7L6 16H-6Z" fill="${c.yellow}" ${k1}/><circle cx="12" cy="18" r="4.5" fill="#8d8379" ${k1}/>`,
-beetle:`<path d="M-20 20Q-26 28 -18 30M18 20Q26 28 18 30M-6 24V31M6 24V31" stroke="${c.green}" stroke-width="5" stroke-linecap="round"/>
-<path d="M-28 22Q-28 -14 2 -14Q32 -14 32 22Z" fill="${c.green}" ${K}/><path d="M-28 22H32" stroke="${c.red}" stroke-width="4"/><path d="M-27 18H31" stroke="${c.yellow}" stroke-width="1.6"/>
-${[[2,-2],[-14,8],[18,8],[2,14]].map(([x,y])=>`<path d="M${x-7} ${y}L${x-3.5} ${y-6}H${x+3.5}L${x+7} ${y}L${x+3.5} ${y+6}H${x-3.5}Z" fill="${lt(c.green,.25)}" ${k1}/>`).join('')}
-<path d="M-28 10Q-44 2 -42 16Q-40 24 -30 20Z" fill="${c.green}" ${K}/><path d="M-44 6Q-40 -2 -32 2" fill="${c.red}" ${k1}/>${eye(-37,11,3.4,-1)}<path d="M-41 6L-34 8" stroke="${c.ink}" stroke-width="2" stroke-linecap="round"/>`,
-boss:`<path d="M-24 40V62H-6V40ZM6 40V62H24V40Z" fill="${c.red}" ${K}/><path d="M-28 62H-4M4 62H28" stroke="${c.ink}" stroke-width="4" stroke-linecap="round"/>
-<path d="M44 -6L66 -40" stroke="${c.red}" stroke-width="12" stroke-linecap="round"/><path d="M56 -36Q50 -98 72 -104Q94 -98 86 -32Z" fill="${c.wood}" ${K}/>${[[66,-86],[78,-80],[70,-68],[82,-58],[68,-50]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="${c.yellow}" ${k1}/>`).join('')}
-<path d="M-40 -14Q-44 42 -30 44H30Q44 42 40 -14Z" fill="${c.blue}" ${K}/><rect x="-12" y="-6" width="24" height="44" fill="${c.white}" ${k1}/>${['대','장','군'].map((s,i)=>`<text x="0" y="${8+i*13}" text-anchor="middle" font-size="12" font-weight="900" font-family="${FS}" fill="${c.ink}">${s}</text>`).join('')}
-<path d="M-40 -6Q-60 10 -54 34" fill="none" stroke="${c.red}" stroke-width="12" stroke-linecap="round"/>
-<path d="M-26 -78L-40 -104L-16 -84ZM26 -78L40 -104L16 -84Z" fill="${c.yellow}" ${K}/><path d="M-34 -24Q-38 -86 0 -88Q38 -86 34 -24Q30 -12 0 -12Q-30 -12 -34 -24Z" fill="${c.red}" ${K}/>
-<path d="M-30 -74Q0 -96 30 -74L28 -64H-28Z" fill="${c.ink}" ${K}/>${eye(-13,-50,10,2)}${eye(13,-50,10,-2)}<path d="M-26 -66L-4 -60M26 -66L4 -60" stroke="${c.ink}" stroke-width="5" stroke-linecap="round"/>
-<path d="M-6 -42Q0 -30 6 -42" fill="${dk(c.red,.15)}" ${K}/><path d="M-4 -30Q-16 -34 -24 -26Q-14 -30 -8 -26M4 -30Q16 -34 24 -26Q14 -30 8 -26" fill="${c.ink}" ${K}/>
-<path d="M-16 -22H16Q12 -14 0 -14Q-12 -14 -16 -22Z" fill="${c.white}" ${K}/><path d="M-8 -22V-16M0 -22V-14M8 -22V-16" ${k1}/>`
-};
-let seig='';for(let row=0;row<3;row++)for(let x=-13+(row%2)*13;x<400;x+=26){const y=346+row*9;seig+=`<path d="M${x-13} ${y}A13 13 0 0 1 ${x+13} ${y}Z" fill="${c.blue}"/><path d="M${x-13} ${y}A13 13 0 0 1 ${x+13} ${y}M${x-9} ${y}A9 9 0 0 1 ${x+9} ${y}M${x-5} ${y}A5 5 0 0 1 ${x+5} ${y}" fill="none" stroke="${c.white}" stroke-width="1.3"/>`}
-return {key:'minhwa',name:'도깨비 민화',dot:c.red,chip:'#f3e8cd',foe,
-king:{cush:c.green,robe:c.red,skin:'#f3d4b0',crown:c.yellow,ink:c.ink,s:k1},
-defs:()=>`<linearGradient id="mh-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5ead0"/><stop offset="1" stop-color="#e9d4a8"/></linearGradient>
-<filter id="mh-fib" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".04 .9" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .55 -.22"/></filter>
-<linearGradient id="mh-pil" x1="0" x2="1"><stop offset="0" stop-color="${c.red}"/><stop offset=".2" stop-color="${c.red}"/><stop offset=".2" stop-color="${c.yellow}"/><stop offset=".4" stop-color="${c.yellow}"/><stop offset=".4" stop-color="${c.green}"/><stop offset=".6" stop-color="${c.green}"/><stop offset=".6" stop-color="${c.blue}"/><stop offset=".8" stop-color="${c.blue}"/><stop offset=".8" stop-color="${c.pink}"/><stop offset="1" stop-color="${c.pink}"/></linearGradient>
-<linearGradient id="mh-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient>
-<mask id="mh-m"><rect x="300" y="0" width="100" height="660" fill="url(#mh-fade)"/></mask>`,
-bg:()=>{const R=rng(31);let pk='';const peaks=[[34,196],[110,158],[195,120],[280,166],[358,204]];
- const ridge=`M-10 340${peaks.map(([x,y],i)=>`Q${x-38} ${y+80} ${x-20} ${y+30}Q${x} ${y-14} ${x+20} ${y+30}Q${x+38} ${y+80} ${x+(i<4?(peaks[i+1][0]-x)/2:60)} 330`).join('')}V360H-10Z`;
- peaks.forEach(([x,y])=>{for(let i=1;i<=3;i++)pk+=`<path d="M${x-14-i*7} ${y+28+i*20}Q${x} ${y+i*20} ${x+14+i*7} ${y+28+i*20}" fill="none" stroke="#d5e6cf" stroke-width="2" opacity=".6"/>`});
- let fl='';for(let i=0;i<18;i++){const x=20+R()*350,y=400+R()*260;fl+=i%3?`<path d="M${f1(x)} ${f1(y)}q3 -8 6 0" fill="none" stroke="${c.green}" stroke-width="1.6"/>`:`<circle cx="${f1(x)}" cy="${f1(y)}" r="3.2" fill="${c.pink}" ${k1}/><circle cx="${f1(x)}" cy="${f1(y)}" r="1" fill="${c.yellow}"/>`}
- const pine=(x,y,s)=>g(x,y,s,0,`<path d="M0 30Q-4 10 2 -6Q6 -20 0 -34" fill="none" stroke="#7a3b2a" stroke-width="5" stroke-linecap="round"/><ellipse cx="-12" cy="-30" rx="18" ry="7" fill="#2f6b4f" ${k1}/><ellipse cx="12" cy="-14" rx="16" ry="6" fill="#2f6b4f" ${k1}/><ellipse cx="-8" cy="0" rx="14" ry="5.5" fill="#2f6b4f" ${k1}/>`);
- return `<rect width="390" height="844" fill="url(#mh-sky)"/><circle cx="318" cy="116" r="26" fill="${c.red}"/><circle cx="72" cy="110" r="18" fill="${c.white}" ${k1}/>
-<path d="${ridge}" fill="${c.mtn}" ${K}/>${pk}${cloud(124,204,1,c.white)}${cloud(286,226,.85,c.pink)}${cloud(48,262,.7,c.white)}
-<rect x="-5" y="334" width="400" height="40" fill="${c.blue}"/>${seig}<path d="M0 372H390" ${K}/>
-<path d="M0 372H390V844H0Z" fill="#e6d1a0"/><path d="M196 722C178 612 262 530 204 448S120 372 210 344" fill="none" stroke="#d6bb82" stroke-width="46" stroke-linecap="round"/>
-<path d="M196 722C178 612 262 530 204 448S120 372 210 344" fill="none" stroke="${c.ink}" stroke-width="1" stroke-dasharray="1 9" opacity=".5"/>${fl}${pine(28,438,1)}${pine(364,470,-1>0?1:1)}`},
-castle:()=>{const R=rng(13);let st='';for(let y=714,r=0;y<844;y+=20,r++)for(let x=-10+(r%2)*16;x<390;){const w=26+R()*18;st+=`<rect x="${f1(x)}" y="${y}" width="${f1(w-2)}" height="18" rx="7" fill="${R()<.5?'#d9cdb4':'#e3d8c1'}" ${k1}/>`;x+=w}
- let par='';for(let x=0;x<390;x+=32)par+=`<rect x="${x}" y="698" width="26" height="16" fill="#d9cdb4" ${k1}/><rect x="${x-2}" y="694" width="30" height="5" fill="#4a5560"/>`;
- const tw=x=>`${(()=>{let s='';for(let y=660,r=0;y<844;y+=20,r++)for(let xx=x+(r%2)*-8;xx<x+68;xx+=24)s+=`<rect x="${Math.max(x,xx)}" y="${y}" width="${Math.min(22,x+68-Math.max(x,xx))}" height="18" rx="6" fill="#ddd2bb" ${k1}/>`;return s})()}
-<rect x="${x-3}" y="648" width="74" height="12" fill="#4a5560" ${k1}/><path d="M${x+4} 648V600" stroke="${c.wood}" stroke-width="2"/><path d="M${x+4} 600L${x+24} 608L${x+4} 616Z" fill="${x<100?c.blue:c.red}" ${k1}/>`;
- return `<rect x="150" y="638" width="90" height="60" fill="#e8dcc0" ${k1}/>${[156,182,208,234].map(x=>`<rect x="${x-3}" y="646" width="6" height="52" fill="${c.red}" ${k1}/>`).join('')}
-<rect x="146" y="632" width="98" height="10" fill="${c.green}" ${k1}/>${[156,172,188,204,220,236].map(x=>`<circle cx="${x}" cy="637" r="2.6" fill="${x%32?c.red:c.yellow}"/>`).join('')}
-<path d="M108 634Q150 624 195 624Q240 624 282 634Q276 622 264 616L240 602Q195 594 150 602L126 616Q114 622 108 634Z" fill="#4a5560" ${K}/><path d="M146 602Q195 590 244 602" fill="none" stroke="${c.ink}" stroke-width="3.4"/>${[134,150,166,182,198,214,230,246].map(x=>`<path d="M${x} 606V626" stroke="#6b7882" stroke-width="1.4"/>`).join('')}
-${par}<rect x="0" y="714" width="390" height="130" fill="#d9cdb4"/>${st}<path d="M168 844V784Q168 756 195 756Q222 756 222 784V844Z" fill="#2b2420" ${K}/><path d="M172 844V786Q172 762 193 760V844ZM218 844V786Q218 762 197 760V844Z" fill="${c.red}" ${k1}/>
-${[176,186,204,214].map(x=>[790,810,830].map(y=>`<circle cx="${x}" cy="${y}" r="1.8" fill="${c.yellow}"/>`).join('')).join('')}${tw(8)}${tw(314)}${g(ALLY[0][0],ALLY[0][1],1.25,0,tiger)}${g(ALLY[1][0],ALLY[1][1],1.25,0,magpie)}`},
-pillar:()=>`<g mask="url(#mh-m)" opacity=".75"><rect x="${PIL-22}" y="0" width="44" height="640" fill="url(#mh-pil)"/></g><rect x="${PIL-4}" y="60" width="8" height="580" fill="${c.white}" opacity=".6"/>${cloud(PIL-12,640,.75,c.white)}`,
-trail:()=>{const R=rng(17);let d='';for(let i=0;i<10;i++){const t=.1+R()*.85,[x,y]=qp(t);d+=`<circle cx="${f1(x+(R()-.5)*26)}" cy="${f1(y+(R()-.5)*26)}" r="${f1(1+R()*2.6)}" fill="${c.ink}" opacity=".8"/>`}
- return `<path d="${taper(1,15,0,.93)}" fill="${c.ink}" opacity=".88"/><path d="${taper(.5,9,.15,.92,30,2)}" fill="none" stroke="${c.hanji}" stroke-width="1" stroke-dasharray="12 5" opacity=".9"/>${d}`},
-impact:()=>{let dr='';const R=rng(41);for(let i=0;i<12;i++){const a=R()*Math.PI*2,r=42+R()*22;dr+=`<circle cx="${f1(IMP.x+r*Math.cos(a))}" cy="${f1(IMP.y+r*Math.sin(a))}" r="${f1(1.5+R()*3.5)}" fill="${c.ink}"/>`}
- return `<path d="${star(IMP.x,IMP.y,22,44,11,.3)}" fill="${c.ink}" opacity=".9" stroke="${c.ink}" stroke-width="6" stroke-linejoin="round"/>${dr}<circle cx="${IMP.x}" cy="${IMP.y}" r="12" fill="${c.hanji}"/>`+
- g(IMP.x+2,IMP.y-66,1,-7,`<rect x="-30" y="-24" width="60" height="48" rx="3" fill="${c.red}"/><rect x="-25" y="-19" width="50" height="38" fill="none" stroke="${c.hanji}" stroke-width="1.6"/>${`<text x="0" y="-2" text-anchor="middle" font-size="14" font-weight="900" font-family="${FS}" fill="${c.hanji}">연타</text><text x="0" y="16" text-anchor="middle" font-size="16" font-weight="900" font-family="${FS}" fill="${c.hanji}">다섯</text>`}`)+
- `<text x="${IMP.x-62}" y="${IMP.y+42}" font-size="22" font-weight="900" font-family="${FS}" fill="${c.ink}" transform="rotate(-12 ${IMP.x-62} ${IMP.y+42})">펑</text>`},
-touch:()=>ring(c.ink),
-over:()=>`<rect width="390" height="844" filter="url(#mh-fib)" opacity=".7"/>`,
-hud:()=>`<rect x="14" y="10" width="362" height="42" fill="${c.white}" ${K}/><rect x="6" y="6" width="10" height="50" rx="4" fill="${c.wood}" ${k1}/><rect x="374" y="6" width="10" height="50" rx="4" fill="${c.wood}" ${k1}/>
-<circle cx="34" cy="31" r="12" fill="${c.red}"/><text x="34" y="36" text-anchor="middle" font-size="13" font-weight="900" font-family="${FS}" fill="${c.white}">성</text>
-<path d="M52 25Q90 21 132 25L128 37Q90 39 54 37Z" fill="${dk(c.hanji,.08)}" ${k1}/><path d="M52 25Q78 22 106 24L104 37Q78 39 54 37Z" fill="${c.red}"/>
-<circle cx="168" cy="31" r="11" fill="${c.yellow}" ${K}/><rect x="164" y="27" width="8" height="8" fill="${c.white}" ${k1}/><text x="186" y="37" font-size="17" font-weight="900" font-family="${FS}" fill="${c.ink}">1,240</text>
-<text x="362" y="37" text-anchor="end" font-size="15" font-weight="900" font-family="${FS}" fill="${c.ink}">물결 7/10</text>`,
-logo:(t)=>`<svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg"><defs>${minhwa.defs()}</defs><rect width="320" height="130" fill="${c.hanji}"/><rect width="320" height="130" filter="url(#mh-fib)" opacity=".6"/>
-<circle cx="268" cy="34" r="16" fill="${c.red}" opacity=".9"/>${cloud(54,28,.6,c.white)}
-<path d="M18 86Q120 76 236 82Q200 92 20 94Z" fill="${c.ink}" opacity=".85"/>
-<text x="22" y="40" font-size="14" font-weight="700" font-family="${FS}" fill="${c.ink}" letter-spacing="4">THE</text>
-<text x="20" y="74" font-size="36" font-weight="900" font-family="${FS}" fill="${c.ink}">Lazy King</text>
-<path d="M72 30L74 20L78 25L81 17L84 25L88 20L90 30Z" fill="${c.yellow}" ${k1}/>
-<text x="24" y="116" font-size="17" font-weight="900" font-family="${FS}" fill="${c.red}" letter-spacing="6">성지키기</text>
-<g transform="translate(270 92) rotate(-6)"><rect x="-22" y="-22" width="44" height="44" rx="3" fill="${c.red}"/><rect x="-18" y="-18" width="36" height="36" fill="none" stroke="${c.hanji}" stroke-width="1.4"/><text x="0" y="-2" text-anchor="middle" font-size="14" font-weight="900" font-family="${FS}" fill="${c.hanji}">게으른</text><text x="0" y="14" text-anchor="middle" font-size="14" font-weight="900" font-family="${FS}" fill="${c.hanji}">임금</text></g></svg>`
-};})();
+// ================= 페이지 조립 =================
+const D=PAL.day;
+const swatch=[[D.sky0,'안개 하늘'],[D.mid,'이끼 돌'],[D.near,'가까운 폐허'],[D.black,'그림자'],[D.toxic,'독성 초록'],[D.orange,'창문 불빛'],[D.bone,'뼈빛'],[D.banner,'낡은 깃발'],[PAL.night.sky0,'밤 하늘'],[PAL.night.near,'밤 폐허']];
+document.getElementById('pal').innerHTML=swatch.map(([h,n])=>`<div class="sw"><div style="background:${h}"></div><span>${n}<br>${h}</span></div>`).join('');
+const strips=document.getElementById('strips');
+THEMES.forEach((t,i)=>{const d=document.createElement('div');d.className='strip';d.innerHTML=`<h3>${t.name}</h3><p>${t.desc}</p><canvas data-i="${i}" aria-label="${t.name} 배경"></canvas><div class="ctl"><span>카메라</span><input type="range" min="0" max="${PAN}" value="0" aria-label="${t.name} 카메라 위치"><button type="button">자동</button></div>`;strips.appendChild(d)});
+const fg=document.getElementById('foeGrid');FOES.forEach(([k,n,desc])=>{const d=document.createElement('div');d.className='foe';d.innerHTML=`<canvas data-k="${k}"></canvas><div><b>${n}</b>${desc}</div>`;fg.appendChild(d)});
 
-// =====================================================================
-// 4. 말랑 점토 디오라마
-// =====================================================================
-const clay=(()=>{
-const c={mint:'#bfe6dc',orange:'#f08a4b',plum:'#8a55a0',butter:'#ffd66b',grass:'#7cc26a',cocoa:'#6b4433',cream:'#fff4e0',pink:'#ff9bb3',tin:'#c5cfda',red:'#ec5b5b',peach:'#f6b38e'};
-const cols={orange:c.orange,plum:c.plum,butter:c.butter,grass:c.grass,cocoa:c.cocoa,cream:c.cream,pink:c.pink,tin:c.tin,red:c.red,peach:c.peach};
-const C=k=>`fill="url(#cl-${k})" stroke="${dk(cols[k],.32)}" stroke-width="1.2"`;
-const sh=(w,y=30)=>`<ellipse cy="${y}" rx="${w}" ry="${f1(w*.28)}" fill="#3a2a20" opacity=".18" filter="url(#cl-bl)"/>`;
-const fp=(x,y)=>`<path d="M${x-4} ${y}a4 3 0 0 1 8 0M${x-6} ${y+2}a6 4.5 0 0 1 12 0" fill="none" stroke="#000" stroke-width=".6" opacity=".12"/>`;
-const peye=(x,y,r=4)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f1(r*1.15)}" fill="#fff"/><circle cx="${f1(x+.5)}" cy="${f1(y+.8)}" r="${f1(r*.55)}" fill="#2a1d18"/><circle cx="${f1(x-.6)}" cy="${f1(y-.6)}" r="${f1(r*.2)}" fill="#fff"/>`;
-const soldier=(k)=>`${sh(12,16)}<path d="M-9 2Q-10 16 0 16Q10 16 9 2Z" ${C(k)}/><circle cy="-8" r="10" ${C('cream')}/><path d="M-11 -10Q-11 -22 0 -22Q11 -22 11 -10Z" ${C('plum')}/><circle cy="-24" r="3" ${C('butter')}/>
-<circle cx="-3.5" cy="-7" r="1.6" fill="#2a1d18"/><circle cx="3.5" cy="-7" r="1.6" fill="#2a1d18"/><circle cx="-6.5" cy="-3" r="2" fill="${c.pink}" opacity=".7"/><circle cx="6.5" cy="-3" r="2" fill="${c.pink}" opacity=".7"/>
-<path d="M10 -2L16 -16M16 -16L12 -22M16 -16L21 -20" fill="none" stroke="${c.cocoa}" stroke-width="2.6" stroke-linecap="round"/>`;
-const foe={
-grunt:`${sh(16)}<ellipse cx="-7" cy="28" rx="6" ry="4" ${C('plum')}/><ellipse cx="7" cy="28" rx="6" ry="4" ${C('plum')}/>
-<path d="M18 4L30 -16" stroke="${c.cocoa}" stroke-width="4.5" stroke-linecap="round"/><path d="M24 -14L36 -30L40 -24L30 -10Z" ${C('tin')}/>
-<ellipse cx="-17" cy="-12" rx="7" ry="4" transform="rotate(-25 -17 -12)" ${C('plum')}/><ellipse cx="17" cy="-12" rx="7" ry="4" transform="rotate(25 17 -12)" ${C('plum')}/>
-<path d="M-16 6Q-18 -28 0 -28Q18 -28 16 6Q16 26 0 26Q-16 26 -16 6Z" ${C('plum')}/>${peye(-6,-10,4.4)}${peye(6,-10,4.4)}<ellipse cx="0" cy="2" rx="4" ry="3" fill="#3a1f2a"/><path d="M-2 1L-1 3L0 1Z" fill="#fff"/>${fp(-6,14)}${fp(8,-20)}`,
-knight:`${sh(17)}<rect x="-11" y="20" width="9" height="10" rx="4" ${C('tin')}/><rect x="2" y="20" width="9" height="10" rx="4" ${C('tin')}/>
-<path d="M16 -4L26 0L26 -8Z" ${C('butter')}/><circle cx="28" cy="-10" r="5" fill="none" stroke="${dk(c.butter,.2)}" stroke-width="3"/><circle cx="28" cy="2" r="5" fill="none" stroke="${dk(c.butter,.2)}" stroke-width="3"/>
-<rect x="-15" y="-6" width="30" height="28" rx="8" ${C('tin')}/><path d="M-15 8H15" stroke="${dk(c.tin,.3)}" stroke-width="1.2"/>${[-11,-4,4,11].map(x=>`<circle cx="${x}" cy="12" r="1.3" fill="${dk(c.tin,.35)}"/>`).join('')}
-<rect x="-14" y="-38" width="28" height="32" rx="9" ${C('tin')}/><rect x="-10" y="-26" width="20" height="5" rx="2.5" fill="#2a1d18"/><path d="M0 -38Q2 -50 12 -50Q6 -44 6 -38Z" ${C('red')}/>
-<circle cx="-24" cy="6" r="13" ${C('red')}/><circle cx="-24" cy="6" r="8" fill="none" stroke="${c.butter}" stroke-width="2.4"/><circle cx="-24" cy="6" r="2.5" ${C('butter')}/>`,
-slime:`${sh(22)}<path d="M-24 28Q-28 -8 0 -12Q28 -8 24 28Q0 34 -24 28Z" fill="url(#cl-jelly)" stroke="${dk(c.pink,.25)}" stroke-width="1.2" opacity=".93"/>
-<rect x="2" y="8" width="10" height="10" rx="2" transform="rotate(14 7 13)" fill="#fff" opacity=".55"/><ellipse cx="-11" cy="-2" rx="7" ry="4" transform="rotate(-30 -11 -2)" fill="#fff" opacity=".8"/>
-<circle cx="-7" cy="8" r="2.6" fill="#3a1f2a"/><circle cx="7" cy="8" r="2.6" fill="#3a1f2a"/><path d="M-3 14Q0 17 3 14" fill="none" stroke="#3a1f2a" stroke-width="1.4" stroke-linecap="round"/><circle cx="-12" cy="13" r="3" fill="${c.red}" opacity=".35"/><circle cx="12" cy="13" r="3" fill="${c.red}" opacity=".35"/>`,
-balloon:`<path d="M0 -22Q-6 -14 2 -8Q8 -2 0 4" fill="none" stroke="#fff" stroke-width="1.4"/><ellipse cx="0" cy="-50" rx="23" ry="27" ${C('butter')}/><path d="M-3 -23H3L0 -19Z" ${C('butter')}/><ellipse cx="-9" cy="-60" rx="6" ry="9" transform="rotate(25 -9 -60)" fill="#fff" opacity=".6"/>
-<path d="M-6 4L-2 -2M6 4L2 -2" stroke="${c.orange}" stroke-width="3.6" stroke-linecap="round"/><circle cy="12" r="10" ${C('orange')}/><path d="M-10 8Q-10 -2 0 -2Q10 -2 10 8Z" ${C('plum')}/><path d="M-10 -5L10 -1M-10 -1L10 -5" stroke="${c.cocoa}" stroke-width="2.4" stroke-linecap="round"/>${peye(-3.5,13,2.6)}${peye(3.5,13,2.6)}
-<path d="M-4 21L-6 28M4 21L6 28" stroke="${c.orange}" stroke-width="3.6" stroke-linecap="round"/>`,
-beetle:`${sh(26)}<path d="M-14 22v7M-2 24v6M10 24v6M20 22v6" stroke="${c.cocoa}" stroke-width="3.4" stroke-linecap="round"/>
-${[0,1,2,3,4].map(i=>`<path d="M${-22+i*9} 24Q${-20+i*9} ${-14+Math.abs(i-2)*5} ${-12+i*9} ${-16+Math.abs(i-2)*5}Q${-2+i*9} ${-14+Math.abs(i-2)*5} ${6+i*9} 24Z" ${C(i%2?'cocoa':'peach')}/>`).join('')}
-<path d="M-26 6Q-34 0 -38 -10M-24 4Q-28 -6 -28 -14" fill="none" stroke="${c.cocoa}" stroke-width="2" stroke-linecap="round"/><circle cx="-26" cy="14" r="8" ${C('cocoa')}/>${peye(-28,12,2.6)}
-<ellipse cx="-38" cy="14" rx="7" ry="17" ${C('tin')}/><circle cx="-43" cy="14" r="3" ${C('tin')}/>${fp(10,0)}`,
-boss:`${sh(52,60)}<ellipse cx="-20" cy="56" rx="14" ry="8" ${C('orange')}/><ellipse cx="20" cy="56" rx="14" ry="8" ${C('orange')}/>
-<path d="M44 -10Q62 -26 64 -44" fill="none" stroke="${dk(c.orange,.32)}" stroke-width="16" stroke-linecap="round"/><path d="M44 -10Q62 -26 64 -44" fill="none" stroke="${c.orange}" stroke-width="13" stroke-linecap="round"/>
-<rect x="40" y="-60" width="58" height="20" rx="10" transform="rotate(-60 69 -50)" ${C('cocoa')}/><rect x="56" y="-50" width="26" height="8" rx="4" transform="rotate(-60 69 -50)" fill="#fff" opacity=".18"/>
-<path d="M-48 10Q-54 -62 0 -66Q54 -62 48 10Q46 50 0 52Q-46 50 -48 10Z" ${C('orange')}/><path d="M-46 -6Q-66 14 -60 36" fill="none" stroke="${dk(c.orange,.32)}" stroke-width="16" stroke-linecap="round"/><path d="M-46 -6Q-66 14 -60 36" fill="none" stroke="${c.orange}" stroke-width="13" stroke-linecap="round"/>
-<path d="M-6 -66Q-2 -80 8 -76Q4 -70 6 -64Z" ${C('grass')}/><ellipse cy="22" rx="24" ry="18" fill="${lt(c.orange,.3)}" opacity=".8"/><circle cy="24" r="2.4" fill="${dk(c.orange,.35)}"/>
-${peye(-14,-34,4)}${peye(14,-34,4)}<path d="M-24 -44L-8 -40M24 -44L8 -40" stroke="#3a1f12" stroke-width="3.4" stroke-linecap="round"/>
-<path d="M-22 -16Q0 -8 22 -16Q20 -2 0 -2Q-20 -2 -22 -16Z" fill="#5a2418"/><path d="M-16 -14L-13 -24L-9 -12ZM16 -14L13 -24L9 -12Z" fill="${c.cream}"/>${fp(-30,0)}${fp(24,8)}${fp(-6,-52)}`
-};
-return {key:'clay',name:'말랑 점토 디오라마',dot:c.orange,chip:'#eaf6f1',foe,
-king:{cush:'url(#cl-red)',robe:'url(#cl-plum)',skin:'url(#cl-cream)',crown:'url(#cl-butter)',ink:'#2a1d18',s:`stroke="${dk(c.peach,.4)}" stroke-width="1"`},
-defs:()=>Object.entries(cols).map(([k,v])=>`<radialGradient id="cl-${k}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="${lt(v,.5)}"/><stop offset=".5" stop-color="${v}"/><stop offset="1" stop-color="${dk(v,.22)}"/></radialGradient>`).join('')+
-`<radialGradient id="cl-jelly" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c.pink}"/><stop offset="1" stop-color="#e2678a"/></radialGradient>
-<filter id="cl-bl" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="2"/></filter><filter id="cl-far" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter>
-<linearGradient id="cl-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8cc"/><stop offset=".6" stop-color="${c.mint}"/><stop offset="1" stop-color="#e9f7f2"/></linearGradient>
-<linearGradient id="cl-gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6db8f"/><stop offset="1" stop-color="#6fb35e"/></linearGradient>
-<linearGradient id="cl-cyl" x1="0" x2="1"><stop offset="0" stop-color="#fff4e0"/><stop offset=".35" stop-color="#ffe3c4"/><stop offset="1" stop-color="#d9a88a"/></linearGradient>
-<linearGradient id="cl-candy" x1="0" x2="1"><stop offset="0" stop-color="${c.pink}"/><stop offset=".5" stop-color="${c.butter}"/><stop offset="1" stop-color="#9fe3cf"/></linearGradient>
-<radialGradient id="cl-vig" cx=".5" cy=".5" r=".75"><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1d18" stop-opacity=".22"/></radialGradient>`,
-bg:()=>{const R=rng(51);let fl='';for(let i=0;i<14;i++){const x=24+R()*340,y=430+R()*230;fl+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="3.4" ${C(i%2?'pink':'butter')}/>`}
- const tree=(x,y,s)=>g(x,y,s,0,`${sh(16,22)}<rect x="-4" y="0" width="8" height="22" rx="4" ${C('cocoa')}/><circle cy="-12" r="20" ${C('grass')}/>${fp(6,-18)}`);
- const mush=(x,y)=>g(x,y,1,0,`${sh(9,8)}<rect x="-3.5" y="-4" width="7" height="12" rx="3" ${C('cream')}/><path d="M-11 -2Q-11 -16 0 -16Q11 -16 11 -2Z" ${C('red')}/><circle cx="-4" cy="-9" r="2" fill="#fff"/><circle cx="4" cy="-6" r="1.6" fill="#fff"/>`);
- return `<rect width="390" height="844" fill="url(#cl-sky)"/><g filter="url(#cl-far)"><circle cx="312" cy="122" r="28" fill="${c.butter}"/>
-<ellipse cx="90" cy="130" rx="40" ry="16" fill="#fff"/><ellipse cx="112" cy="118" rx="24" ry="16" fill="#fff"/><ellipse cx="240" cy="176" rx="34" ry="13" fill="#fff"/>
-<path d="M-10 330Q50 230 120 300Q170 220 250 290Q320 230 400 300V400H-10Z" fill="#c9b3d6"/><path d="M-10 370Q80 300 170 350Q260 300 400 340V420H-10Z" fill="#9ed39a"/>
-<circle cx="60" cy="350" r="22" fill="#7cc26a"/><circle cx="320" cy="336" r="26" fill="#7cc26a"/></g>
-<path d="M-10 400Q120 380 200 392Q300 384 400 396V844H-10Z" fill="url(#cl-gnd)"/><path d="M196 722C178 612 262 530 204 448S120 374 210 346" fill="none" stroke="#f5deb3" stroke-width="44" stroke-linecap="round"/>
-<path d="M196 722C178 612 262 530 204 448S120 374 210 346" fill="none" stroke="#e8c995" stroke-width="44" stroke-linecap="round" stroke-dasharray="1 16" opacity=".6"/>${fl}${tree(30,440,1)}${tree(366,470,.9)}${mush(150,412)}${mush(350,560)}`},
-castle:()=>{let br='';const R=rng(61);for(let y=712,r=0;y<844;y+=22,r++)for(let x=(r%2)*18-30;x<390;x+=36)br+=`<rect x="${x+1}" y="${y+1}" width="34" height="20" rx="8" fill="url(#cl-peach)" stroke="${dk(c.peach,.3)}" stroke-width="1"/>`;
- let mer='';for(let x=2;x<390;x+=30)mer+=`<rect x="${x}" y="692" width="20" height="22" rx="8" ${C('peach')}/>`;
- const tw=x=>`<rect x="${x}" y="652" width="68" height="200" rx="10" fill="url(#cl-cyl)" stroke="${dk(c.peach,.35)}" stroke-width="1.2"/>${[0,24,48].map(d=>`<rect x="${x+d}" y="636" width="20" height="22" rx="8" fill="url(#cl-cyl)" stroke="${dk(c.peach,.35)}" stroke-width="1.2"/>`).join('')}<circle cx="${x+34}" cy="700" r="9" ${C('cocoa')}/><path d="M${x+14} 744h40" stroke="${dk(c.peach,.25)}" stroke-width="2" stroke-linecap="round"/>`;
- return `<path d="M150 704V664Q150 652 162 652H228Q240 652 240 664V704Z" ${C('cream')}/><path d="M140 660Q140 600 195 596Q250 600 250 660Z" ${C('plum')}/><path d="M195 596V572" stroke="${c.cocoa}" stroke-width="3" stroke-linecap="round"/><circle cx="195" cy="566" r="8" ${C('pink')}/>
-${br}${mer}<path d="M166 844V776Q166 748 195 748Q224 748 224 776V844Z" ${C('cocoa')}/><circle cx="214" cy="800" r="4" ${C('butter')}/>${tw(8)}${tw(314)}${g(ALLY[0][0],ALLY[0][1],1.2,0,soldier('orange'))}${g(ALLY[1][0],ALLY[1][1],1.2,0,soldier('grass'))}`},
-pillar:()=>`<rect x="${PIL-22}" y="-30" width="44" height="676" rx="22" fill="url(#cl-candy)" opacity=".55"/><rect x="${PIL-12}" y="0" width="6" height="630" rx="3" fill="#fff" opacity=".7"/>
-${[120,260,400,520].map((y,i)=>`<path d="${star(PIL+(i%2?-30:30),y,3,8,4)}" fill="#fff"/>`).join('')}<ellipse cx="${PIL}" cy="640" rx="36" ry="10" fill="${c.butter}" opacity=".8"/>`,
-trail:()=>`<path d="${TRAIL}" fill="none" stroke="${c.plum}" stroke-width="22" stroke-linecap="round" opacity=".14"/><path d="${taper(2,16,.25,.95)}" fill="${c.plum}" opacity=".28"/>`+along(7,(x,y,t,i)=>`<circle cx="${f1(x+(i%2?12:-12))}" cy="${f1(y)}" r="${f1(2+t*3)}" ${C('plum')}/>`),
-thrown:()=>g(THROWN.x,THROWN.y,1,THROWN.r,`<g transform="scale(.85 1.18)">${foe.grunt}</g>`),
-impact:()=>{const d=blob(IMP.x,IMP.y,34,14,.32,7);return `<path d="${d}" fill="url(#cl-butter)" stroke="${dk(c.butter,.3)}" stroke-width="1.4"/><path d="${blob(IMP.x,IMP.y,16,9,.25,9)}" fill="#fff" opacity=".85"/>
-${[[-48,-20],[44,-30],[38,36],[-40,30]].map(([dx,dy],i)=>`<path d="${star(IMP.x+dx,IMP.y+dy,4,10,5)}" ${C(i%2?'pink':'butter')}/>`).join('')}`+
- txt(IMP.x-2,IMP.y-58,26,'#fff','꾹! ×5',`text-anchor="middle" font-weight="900" stroke="${c.cocoa}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"`)},
-touch:()=>ring(c.cocoa),
-over:()=>`<rect width="390" height="844" fill="url(#cl-vig)"/>`,
-hud:()=>`<rect x="10" y="12" width="164" height="36" rx="18" ${C('cream')}/><path d="${heart}" transform="translate(20 20) scale(1.15)" ${C('pink')}/>
-<rect x="44" y="24" width="96" height="12" rx="6" fill="${dk(c.cream,.12)}"/><rect x="44" y="24" width="70" height="12" rx="6" ${C('red')}/>${txt(146,35,12,c.cocoa,'72','font-weight="800"')}
-<rect x="184" y="12" width="96" height="36" rx="18" ${C('cream')}/><circle cx="202" cy="30" r="11" ${C('butter')}/>${txt(218,36,16,c.cocoa,'1,240','font-weight="900"')}
-<rect x="290" y="12" width="90" height="36" rx="18" ${C('plum')}/>${txt(335,35,14,'#fff','웨이브 7/10','text-anchor="middle" font-weight="800"')}`,
-logo:(t)=>`<svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg"><defs>${clay.defs()}<linearGradient id="cl-lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb37f"/><stop offset="1" stop-color="${c.orange}"/></linearGradient></defs><rect width="320" height="130" fill="url(#cl-sky)"/>
-<ellipse cx="160" cy="112" rx="120" ry="10" fill="#3a2a20" opacity=".15" filter="url(#cl-bl)"/>
-<rect x="132" y="10" width="56" height="22" rx="11" ${C('plum')}/><text x="160" y="26" text-anchor="middle" font-size="13" font-weight="900" font-family="${F}" fill="#fff" letter-spacing="2">THE</text>
-<text x="160" y="82" text-anchor="middle" font-size="44" font-weight="900" font-family="${F}" fill="${c.cocoa}">LAZY KING</text>
-<text x="160" y="77" text-anchor="middle" font-size="44" font-weight="900" font-family="${F}" fill="url(#cl-lg)" stroke="${c.cocoa}" stroke-width="4" stroke-linejoin="round" paint-order="stroke">LAZY KING</text>
-<ellipse cx="62" cy="52" rx="7" ry="3" fill="#fff" opacity=".7"/><ellipse cx="170" cy="52" rx="7" ry="3" fill="#fff" opacity=".7"/>
-<rect x="104" y="94" width="112" height="26" rx="13" ${C('cream')}/><text x="160" y="112" text-anchor="middle" font-size="14" font-weight="900" font-family="${F}" fill="${c.cocoa}" letter-spacing="4">성지키기</text>
-<path d="${star(282,28,5,12,5)}" ${C('butter')}/><circle cx="36" cy="28" r="8" ${C('pink')}/></svg>`
-};})();
-
-// =====================================================================
-// 5. 신기루성 (선 그림 사막)
-// =====================================================================
-const mirage=(()=>{
-const c={peach:'#f6c7a1',coral:'#e8735a',teal:'#2f7f86',deep:'#23395b',sand:'#f2dcae',ivory:'#fffaf0',line:'#3a2b3f',lilac:'#b9a7d6',stone:'#9a8fb0',rust:'#c98f5e'};
-const M=`stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"`, m0=`stroke="${c.line}" stroke-width=".8" stroke-linecap="round"`;
-const hatch=(x,y,w,h,n,ang=0)=>{let s='';for(let i=0;i<n;i++){const xx=x+i*w/n;s+=`M${f1(xx)} ${y}l${ang} ${h}`}return `<path d="${s}" ${m0} opacity=".55"/>`};
-const wand=(sc)=>`<path d="M-2 -10Q-16 -14 -26 -4Q-18 -6 -10 -2" fill="${sc}" ${M}/><path d="M-9 16L-5 -6H5L9 16Z" fill="${c.deep}" ${M}/><path d="M-6 -6Q-7 -20 0 -20Q7 -20 6 -6Z" fill="${c.deep}" ${M}/><path d="M-3 -11H3" stroke="${c.ivory}" stroke-width="1.6"/>
-<path d="M11 16V-26" ${M}/><circle cx="11" cy="-28" r="3.4" fill="${c.ivory}" ${M}/><circle cx="11" cy="-28" r="7" fill="${c.ivory}" opacity=".35"/>`;
-const foe={
-grunt:`<path d="M-2 -18Q-22 -26 -34 -12Q-24 -16 -12 -10" fill="${c.coral}" ${M}/><path d="M-12 28L-6 0H6L12 28Z" fill="${c.rust}" ${M}/>${hatch(2,4,8,22,4,2)}
-<path d="M-10 4Q-12 -26 0 -26Q12 -26 10 4Z" fill="${c.sand}" ${M}/><circle cx="-4" cy="-12" r="4" fill="${c.teal}" ${M}/><circle cx="4.5" cy="-12" r="4" fill="${c.teal}" ${M}/><path d="M-5.5 -13.5l2 -1M3 -13.5l2 -1" stroke="${c.ivory}" stroke-width="1.2"/>
-<path d="M-8 -4Q0 0 8 -4" fill="none" ${M}/><path d="M10 6Q26 -2 24 -22Q20 -8 9 0" fill="${c.ivory}" ${M}/><path d="M-6 28v3M6 28v3" ${M}/>`,
-knight:`<path d="M24 34L18 -52" ${M}/><path d="M18 -52L30 -44L19 -40Z" fill="${c.coral}" ${M}/><path d="M-10 16L-12 32M10 16L12 32" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>
-<path d="M-16 -8Q-20 10 -12 20H12Q20 10 16 -8Q0 -14 -16 -8Z" fill="${c.teal}" ${M}/><path d="M-16 -2Q0 4 16 -2M-17 6Q0 12 17 6M-14 14Q0 18 14 14" fill="none" ${M}/>${hatch(4,-6,12,24,5,-2)}
-<path d="M-12 -10Q-14 -34 0 -36Q14 -34 12 -10Q0 -6 -12 -10Z" fill="${c.deep}" ${M}/><path d="M0 -36Q-6 -50 4 -60Q2 -48 8 -40" fill="${c.teal}" ${M}/><path d="M-8 -22H8" stroke="${c.coral}" stroke-width="2.4"/>
-<path d="M-28 -12Q-30 8 -18 18Q-10 6 -12 -12Z" fill="${c.sand}" ${M}/><circle cx="-19" cy="2" r="3" fill="${c.coral}" ${M}/>`,
-slime:`<path d="M-24 28Q-28 -10 0 -12Q28 -10 24 28Z" fill="${c.teal}" opacity=".32"/><path d="M-24 28Q-28 -10 0 -12Q28 -10 24 28Z" fill="none" ${M} stroke-dasharray="4 3"/>
-${[-2,6,14,22].map((y,i)=>`<path d="M${-20+i} ${y}q5 -2.5 10 0t10 0t10 0t10 0" fill="none" stroke="${c.ivory}" stroke-width="1.3" opacity=".8"/>`).join('')}
-<circle cx="-7" cy="0" r="2.6" fill="${c.ivory}" ${M}/><circle cx="7" cy="0" r="2.6" fill="${c.ivory}" ${M}/><path d="M-30 30H30" ${m0} opacity=".4"/>`,
-balloon:`<path d="M-20 -46Q-24 -82 0 -82Q24 -82 20 -46Z" fill="${c.lilac}" opacity=".7" ${M}/><path d="M-20 -46Q0 -38 20 -46" fill="none" ${M}/><path d="M-8 -78Q-14 -64 -10 -50M6 -80Q12 -64 8 -50" fill="none" stroke="${c.ivory}" stroke-width="1.4" opacity=".8"/>
-${[-16,-8,0,8,16].map((x,i)=>`<path d="M${x} -44q${i%2?3:-3} 10 0 18t0 16" fill="none" ${M}/>`).join('')}<path d="M-14 -10H14" stroke="${c.line}" stroke-width="2"/>
-<path d="M-8 -10L-10 12H10L8 -10Z" fill="${c.rust}" ${M}/><path d="M-6 -10Q-7 -22 0 -22Q7 -22 6 -10Z" fill="${c.sand}" ${M}/><circle cx="-2.5" cy="-15" r="2.2" fill="${c.teal}" ${M}/><circle cx="2.5" cy="-15" r="2.2" fill="${c.teal}" ${M}/><path d="M6 -6Q16 -4 22 2" fill="none" stroke="${c.coral}" stroke-width="3" stroke-linecap="round"/>`,
-beetle:`<path d="M-14 20l-8 10M-2 22l-4 10M10 22l4 10M20 20l8 9" ${M}/><path d="M2 -6V-54" ${M}/><path d="M2 -52Q24 -40 26 -10H3Z" fill="${c.ivory}" ${M}/><path d="M6 -40H18M4 -26H24" ${m0}/>
-<path d="M-26 22Q-28 -10 2 -10Q32 -10 32 22Z" fill="${c.coral}" ${M}/>${hatch(8,-6,22,26,7,-3)}<path d="M-26 22H32" ${M}/>
-<path d="M-26 6Q-40 0 -42 14Q-40 22 -28 20Z" fill="${c.deep}" ${M}/><circle cx="-36" cy="10" r="2" fill="${c.ivory}"/><path d="M-40 4L-50 -6M-38 2L-42 -10" ${M}/>`,
-boss:`<path d="M-60 44H60" ${m0} opacity=".5"/><path d="M-28 30L-34 60H-10L-12 30ZM12 30L10 60H34L28 30Z" fill="${c.stone}" ${M}/>
-<path d="M-46 -40L-70 -36L-74 30L-56 32L-50 -10Z" fill="${c.stone}" ${M}/><path d="M46 -40L70 -36L74 30L56 32L50 -10Z" fill="${c.stone}" ${M}/>
-<path d="M-48 -44L48 -44L42 34H-42Z" fill="${c.stone}" ${M}/>${hatch(16,-40,26,72,7,-4)}<path d="M-20 -44L-26 -20L-14 -6M30 -40L22 -14" fill="none" ${M}/>
-<circle cy="4" r="12" fill="none" ${M}/><path d="M0 -8L10 10H-10Z" fill="none" ${M}/><path d="M-44 -20Q-38 -14 -42 -6M40 -30Q46 -20 42 -10" fill="${c.teal}" stroke="${c.teal}" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-<path d="M-30 -44L-24 -96H24L30 -44Z" fill="${lt(c.stone,.15)}" ${M}/><path d="M-24 -96L-18 -104H18L24 -96" fill="${c.stone}" ${M}/>
-<circle cy="-70" r="13" fill="${c.ivory}" ${M}/><circle cy="-70" r="7" fill="${c.coral}"/><circle cy="-70" r="22" fill="${c.ivory}" opacity=".3"/><path d="M-16 -54H16" ${M}/>
-<path d="M-60 32q2 10 -2 24M-66 32q-2 12 2 22M62 32q-2 12 2 24" fill="none" stroke="${c.sand}" stroke-width="2"/>`
-};
-return {key:'mirage',name:'신기루 사막',dot:c.teal,chip:'#f6e4c8',foe,
-king:{cush:c.coral,robe:c.deep,skin:c.ivory,crown:c.sand,ink:c.line,s:M},
-defs:()=>`<linearGradient id="mi-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.lilac}"/><stop offset=".42" stop-color="${c.peach}"/><stop offset=".6" stop-color="${c.sand}"/></linearGradient>
-<linearGradient id="mi-col" x1="0" x2="1"><stop offset="0" stop-color="${c.ivory}" stop-opacity="0"/><stop offset=".5" stop-color="${c.ivory}" stop-opacity=".9"/><stop offset="1" stop-color="${c.ivory}" stop-opacity="0"/></linearGradient>`,
-bg:()=>{let birds='';[[70,120],[84,112],[98,124]].forEach(([x,y])=>birds+=`<path d="M${x-5} ${y}q5 -4 5 0q0 -4 5 0" fill="none" ${M}/>`);
- return `<rect width="390" height="844" fill="url(#mi-sky)"/><circle cx="286" cy="200" r="64" fill="${c.ivory}" opacity=".9"/><circle cx="286" cy="200" r="76" fill="none" ${m0} opacity=".35"/><circle cx="286" cy="200" r="90" fill="none" ${m0} opacity=".2"/>${birds}
-<path d="M-5 330H24L30 284H84L92 330H140L146 300H182L190 330H260L266 262H316L326 330H395V360H-5Z" fill="#dd9f8e" ${M}/>${hatch(64,288,20,40,5,4)}${hatch(296,266,20,62,5,4)}
-<g transform="translate(96 232)"><path d="M-30 0H30L18 18L4 30L-12 20Z" fill="${c.stone}" ${M}/><path d="M-30 0H30" ${M}/><path d="M0 0V-18" ${M}/><circle cy="-24" r="8" fill="${c.teal}" ${M}/><path d="M6 30v16M-8 22v10" ${m0} opacity=".5"/></g>
-<path d="M-5 360Q80 336 170 354T395 346V420H-5Z" fill="#efcf9c" ${M}/>${[0,1,2,3,4].map(i=>`<path d="M${290+i*16} 352Q${300+i*16} ${312-i*2} ${316+i*16} 350" fill="none" stroke="${c.ivory}" stroke-width="3"/><path d="M${290+i*16} 352Q${300+i*16} ${312-i*2} ${316+i*16} 350" fill="none" ${m0}/>`).join('')}
-<path d="M-5 400Q120 380 220 398T395 390V844H-5Z" fill="${c.sand}" ${M}/><path d="M-5 520Q140 494 260 520T395 512" fill="none" ${m0} opacity=".5"/><path d="M-5 620Q100 600 200 618T395 606" fill="none" ${m0} opacity=".4"/>
-${[[60,470],[300,560],[140,640]].map(([x,y])=>`<path d="M${x} ${y}h22l-4 -9h-14z" fill="${c.stone}" ${M}/><path d="M${x+22} ${y}l40 8h-50z" fill="${c.teal}" opacity=".22"/>`).join('')}
-${Array.from({length:7},(_,i)=>`<path d="M${170+i*4} ${700-i*52}h${54-i*4}" stroke="${c.line}" stroke-width=".8" opacity=".35"/>`).join('')}`},
-castle:()=>{const tw=x=>`<rect x="${x}" y="652" width="68" height="200" fill="${c.ivory}" ${M}/><rect x="${x+46}" y="652" width="22" height="200" fill="${c.peach}" opacity=".7"/><path d="M${x} 652H${x+68}" ${M}/>${hatch(x+48,660,18,180,4,0)}
-<path d="M${x+14} 706Q${x+24} 690 ${x+34} 706V740H${x+14}Z" fill="${c.deep}" ${M}/><path d="M${x+4} 652V604" ${M}/><path d="M${x+4} 604Q${x+30} 608 ${x+50} 598Q${x+30} 616 ${x+4} 616" fill="${c.coral}" ${M}/>`;
- let st='';for(let i=0;i<6;i++)st+=`<rect x="${166-i*4}" y="${812+i*6}" width="${58+i*8}" height="6" fill="${i%2?c.ivory:c.sand}" ${M}/>`;
- return `<rect x="140" y="634" width="110" height="74" fill="${c.ivory}" ${M}/><rect x="222" y="634" width="28" height="74" fill="${c.peach}" opacity=".7"/><path d="M146 634Q146 590 195 588Q244 590 244 634Z" fill="${c.teal}" ${M}/><path d="M160 634Q162 600 195 596" fill="none" stroke="${c.ivory}" stroke-width="2" opacity=".6"/>
-<path d="M195 588V566" ${M}/><circle cx="195" cy="562" r="4" fill="${c.coral}" ${M}/><path d="M170 670Q180 656 190 670V700H170ZM200 670Q210 656 220 670V700H200Z" fill="${c.deep}" ${M}/>
-<rect x="0" y="708" width="390" height="136" fill="${c.ivory}" ${M}/><path d="M0 708H390" ${M}/>${[30,60,90,120,270,300,330,360].map(x=>`<path d="M${x} 708V844" ${m0} opacity=".35"/>`).join('')}<path d="M0 760H390" ${m0} opacity=".35"/>
-<rect x="0" y="708" width="390" height="10" fill="${c.peach}" opacity=".6"/><path d="M164 812V770Q164 742 195 742Q226 742 226 770V812Z" fill="${c.deep}" ${M}/>${st}${tw(8)}${tw(314)}
-${g(ALLY[0][0],ALLY[0][1],1.2,0,wand(c.coral))}${g(ALLY[1][0],ALLY[1][1],1.2,0,wand(c.teal))}`},
-pillar:()=>`<rect x="${PIL-26}" y="0" width="52" height="640" fill="url(#mi-col)" opacity=".55"/><rect x="${PIL-3}" y="0" width="6" height="640" fill="${c.ivory}"/>
-${[140,300,460,590].map((y,i)=>`<ellipse cx="${PIL}" cy="${y}" rx="${18+i*3}" ry="${5+i}" fill="none" stroke="${i%2?c.coral:c.ivory}" stroke-width="1.4"/>`).join('')}<path d="M${PIL} 40l6 10l-6 10l-6 -10z" fill="${c.ivory}" ${M}/>`,
-trail:()=>`${[-7,0,7].map((o,i)=>`<path d="${TRAIL}" transform="translate(${o} ${-o*.6})" fill="none" stroke="${c.line}" stroke-width="${i===1?1.4:.8}" stroke-dasharray="${i===1?'40 6 10 6':'18 10'}" opacity="${i===1?.7:.45}"/>`).join('')}
-${[[322,612,8],[340,606,6],[316,598,5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.sand}" ${M}/>`).join('')}`,
-impact:()=>`${[16,30,46].map((r,i)=>`<circle cx="${IMP.x}" cy="${IMP.y}" r="${r}" fill="none" stroke="${i===1?c.coral:c.line}" stroke-width="${i===1?2:1}"/>`).join('')}<circle cx="${IMP.x}" cy="${IMP.y}" r="10" fill="${c.ivory}"/>
-${Array.from({length:8},(_,i)=>{const a=Math.PI*i/4+.2;return `<path d="M${f1(IMP.x+20*Math.cos(a))} ${f1(IMP.y+20*Math.sin(a))}L${f1(IMP.x+58*Math.cos(a))} ${f1(IMP.y+58*Math.sin(a))}" ${M}/>`}).join('')}
-<path d="M${IMP.x-40} ${IMP.y-30}l6 -10l6 10z" fill="${c.coral}" ${M}/><path d="M${IMP.x+34} ${IMP.y+22}l5 -8l5 8z" fill="${c.teal}" ${M}/>`+
- txt(IMP.x-6,IMP.y-62,13,c.line,'연속','text-anchor="end" letter-spacing="3"')+txt(IMP.x,IMP.y-58,30,c.line,'×5','font-weight="300"'),
-touch:()=>ring(c.line),
-hud:()=>`<rect width="390" height="50" fill="${c.ivory}" opacity=".55"/><path d="M0 50H390" ${m0}/>${txt(16,31,11,c.line,'성','letter-spacing="2"')}
-<path d="M36 27H136" stroke="${c.line}" stroke-width="1" opacity=".3"/><path d="M36 27H108" stroke="${c.coral}" stroke-width="3" stroke-linecap="round"/>${txt(142,31,11,c.line,'72')}
-<path d="M178 21l6 6l-6 6l-6 -6z" fill="none" ${M}/>${txt(190,32,14,c.line,'1240','letter-spacing="1"')}${txt(374,32,13,c.line,'물결  7 / 10','text-anchor="end" letter-spacing="2"')}`,
-logo:(t)=>`<svg viewBox="0 0 320 130" xmlns="http://www.w3.org/2000/svg"><defs>${mirage.defs()}</defs><rect width="320" height="130" fill="url(#mi-sky)"/><circle cx="160" cy="84" r="44" fill="${c.ivory}" opacity=".85"/><circle cx="160" cy="84" r="54" fill="none" ${m0} opacity=".35"/>
-<rect y="84" width="320" height="46" fill="${c.sand}"/><path d="M0 84H320" ${M}/><path d="M40 84H72L76 66H94L98 84M226 84L232 58H262L268 84" fill="#dd9f8e" ${M}/>
-<text x="160" y="36" text-anchor="middle" font-size="10" font-family="${F}" fill="${c.line}" letter-spacing="8">THE</text>
-<text x="160" y="72" text-anchor="middle" font-size="32" font-weight="300" font-family="${F}" fill="${c.line}" letter-spacing="6">LAZY KING</text>
-<text x="160" y="110" text-anchor="middle" font-size="12" font-family="${F}" fill="${c.line}" letter-spacing="10">성지키기</text></svg>`
-};})();
-
-// =====================================================================
-// 시안 내용
-// =====================================================================
-const DATA=[
-{c:paper,
- pitch:'인형극 무대 위의 성. 오려 붙인 종이 인형을 손가락으로 집어 던지면 종이가 펄럭이며 날아간다.<br>모든 것이 실제로 만들 수 있는 종이 공작처럼 보여서, 손으로 만지는 놀이감이 살아난다.',
- refs:'페이퍼 마리오 계열 종이 공작, 그림자극과 일본 종이 연극(가미시바이), 킹덤 러시의 큼직한 실루엣, 모뉴먼트 밸리의 무대 같은 정면 구성',
- pal:[['#d9472b','주홍 막'],['#e3a92b','겨자'],['#2d3e6b','남색'],['#6f8f3a','풀잎'],['#c9a46b','크라프트지'],['#f3e6c8','미색 종이'],['#2a2320','먹선']],
- names:{grunt:'종이 고블린',knight:'판지 기사',slime:'풀칠 슬라임',balloon:'종이풍선 폭격수',beetle:'방패 딱정벌레',boss:'오우거 왕 인형'},
- pros:'제작비가 가장 낮고 화면이 따뜻하며, 적이 접히고 찢어지는 연출이 던지기 손맛과 잘 맞습니다.',
- cons:'잘 만들지 않으면 학습용 앱처럼 보일 수 있고, 다른 종이 게임과 겹쳐 보일 위험이 있습니다.',
- notes:[['던지기','잡는 순간 인형이 살짝 들리며 그림자가 길어지고, 날아가는 동안 색종이 조각이 뒤로 흩어집니다. 팔다리는 할핀 기준으로 덜렁덜렁 돕니다.'],['충돌','오려낸 별 모양 터짐 두 장이 겹쳐 튀고, 콤보는 종이 딱지에 도장처럼 찍힙니다. 강한 충돌은 적이 반으로 접힙니다.'],['아군 빛기둥','무대 조명처럼 천장에서 노란 셀로판 띠가 내려오고, 바닥에 종이 별이 피어납니다.']],
- cost:['가벼움','평면 도형과 오프셋 그림자(흐림 없음)만 씁니다. 지금 캔버스 2D 구조에 스프라이트 몇 장만 더하면 됩니다.'],
- perf:['위험 낮음','종이 질감은 배경 한 장에 미리 구워 둡니다. 중급 폰에서도 60fps 여유가 큽니다.']},
-{c:glass,
- pitch:'밤의 성당 같은 성. 모든 캐릭터와 배경이 납선으로 이은 색유리 조각이고, 맞은 적은 유리처럼 깨진다.<br>어두운 바탕에 빛나는 보석 색이라 작은 화면에서도 적이 선명하게 보인다.',
- refs:'고딕 성당 스테인드글라스와 장미창, 할로우 나이트의 어두운 실루엣, 오리의 발광 연출, 슬레이 더 스파이어의 카드 일러스트 톤, 무하의 장식 테두리',
- pal:[['#17141d','납선'],['#2b55c0','코발트'],['#c0243f','루비'],['#1f9a62','에메랄드'],['#f2ab2a','호박'],['#7444b0','자수정'],['#a7dcee','얼음 유리']],
- names:{grunt:'유리 임프',knight:'창유리 기사',slime:'유리 젤리',balloon:'등불 기구',beetle:'보석 풍뎅이',boss:'석상 가고일'},
- pros:'다섯 개 중 가장 고급스럽고 스크린샷이 강렬합니다. 적이 산산조각 나는 연출이 던지기의 쾌감을 키웁니다.',
- cons:'어두운 화면이라 밝은 캐주얼 시장에는 무겁게 느껴질 수 있고, 발광 효과를 남발하면 성능이 떨어집니다.',
- notes:[['던지기','잡힌 적의 테두리가 하얗게 달아오르고, 날아가는 길에 작은 유리 조각이 반짝이며 떨어집니다.'],['충돌','부딪힌 자리에서 색유리 파편이 방사형으로 튀고 중앙이 하얗게 번쩍입니다. 콤보 숫자도 빛나는 유리 글자입니다.'],['아군 빛기둥','성당 창으로 들어오는 햇살처럼 아래로 넓어지는 빛줄기와 떠다니는 먼지 입자.']],
- cost:['중간','다각형과 굵은 외곽선은 쉽지만, 발광은 미리 그린 글로우 스프라이트를 더하기 합성(lighter)으로 얹어야 합니다.'],
- perf:['위험 중간','매 프레임 shadowBlur를 쓰면 중급 폰에서 떨어집니다. 파편 수를 30개 안쪽으로 제한해야 합니다.']},
-{c:minhwa,
- pitch:'민화 속 일월오봉 아래, 장난꾸러기 도깨비 떼가 성문으로 몰려온다. 호랑이와 까치가 성을 지킨다.<br>한지 질감, 단청 색, 먹 번짐으로 그린 한국풍 디펜스. 던진 도깨비는 먹 붓질 자국을 남긴다.',
- refs:'조선 민화(호작도, 까치호랑이), 일월오봉도, 단청 색 체계, 호쿠사이 목판화의 파도 무늬(청해파), 오카미의 붓 연출, 킹덤 러시의 적 종류 구성',
- pal:[['#c23a2b','단청 주홍'],['#2f8a7a','석록'],['#2c4a7c','청색'],['#e7b43a','석황'],['#e9a3a0','연분홍 구름'],['#f1e5c8','한지'],['#1f1a17','먹']],
- names:{grunt:'몽둥이 도깨비',knight:'갑옷 도깨비',slime:'먹물귀',balloon:'방패연 도깨비',beetle:'거북 방패병',boss:'장승 도깨비왕'},
- pros:'다섯 개 중 가장 독창적이고, 해외에서도 한국 게임으로 바로 알아봅니다. 적 종류(도깨비, 귀신, 연)를 늘릴 이야기 거리가 많습니다.',
- cons:'민화 고증을 대충 하면 촌스러워 보일 수 있고, 한지 질감과 붓 효과를 다듬는 데 손이 갑니다.',
- notes:[['던지기','잡은 도깨비 뒤로 굵어지는 먹 붓질이 따라오고 먹물 방울이 튑니다. 날아가며 눈이 빙글빙글 돕니다.'],['충돌','먹이 터지듯 번지고, 콤보는 붉은 낙관(도장)으로 쾅 찍힙니다. 펑 같은 의성어를 붓글씨로 띄웁니다.'],['아군 빛기둥','색동 다섯 줄 무지개 띠가 하늘에서 내려오고, 바닥에 상서로운 구름이 피어납니다.']],
- cost:['중간','평면 색과 먹선이라 그리기는 쉽고, 붓 자국은 꼭짓점 몇 개짜리 다각형이면 됩니다. 캐릭터 수가 많아 그림 작업량이 큽니다.'],
- perf:['위험 낮음','한지 질감은 배경에 한 번만 굽고, 먹 효과는 평면 도형이라 중급 폰에서 가볍습니다.']},
-{c:clay,
- pitch:'책상 위 장난감 디오라마. 손가락 자국이 남은 찰흙 고블린과 태엽 장난감 기사가 말랑말랑하게 찌그러지며 날아간다.<br>배경은 틸트시프트로 흐리게 해 미니어처를 내려다보는 느낌을 준다.',
- refs:'아드만 계열 클레이 애니메이션, 장난감 디오라마와 틸트시프트 사진, 컬트 오브 더 램의 귀엽고 짓궂은 톤, 블룬스 TD 6의 밝은 가독성, 레이맨 레전드의 통통 튀는 움직임',
- pal:[['#f08a4b','주황 찰흙'],['#8a55a0','자두'],['#ffd66b','버터'],['#7cc26a','풀'],['#ff9bb3','젤리 분홍'],['#bfe6dc','민트 하늘'],['#6b4433','코코아']],
- names:{grunt:'찰흙 고블린',knight:'태엽 양철 기사',slime:'딸기 젤리',balloon:'풍선 꼬마',beetle:'냄비뚜껑 공벌레',boss:'밀대 트롤'},
- pros:'아이부터 어른까지 거부감이 없고, 찌그러짐(스쿼시) 연출이 던지기 물리와 가장 자연스럽게 맞습니다.',
- cons:'입체감 그러데이션 때문에 캐릭터마다 그리는 시간이 길고, 캐주얼 시장에 비슷한 귀여운 톤이 많습니다.',
- notes:[['던지기','잡으면 찰흙이 손가락 쪽으로 늘어나고, 날아갈 때는 진행 방향으로 길쭉하게 늘어나며 반투명한 번짐을 남깁니다.'],['충돌','찰흙이 철퍼덕 납작해지며 버터색 얼룩과 별이 튀고, 꾹! 글자가 통통 튀어오릅니다.'],['아군 빛기둥','분홍, 노랑, 민트가 섞인 사탕 유리 막대가 내려와 꽂히고 반짝이 별이 돕니다.']],
- cost:['무거움','캐릭터마다 입체 그러데이션과 스쿼시 변형이 필요합니다. 런타임에 그리지 말고 크기별 스프라이트를 미리 구워야 합니다.'],
- perf:['위험 중간','배경 흐림은 미리 구우면 문제없습니다. 스프라이트 메모리와 실시간 그러데이션 사용량을 관리해야 합니다.']},
-{c:mirage,
- pitch:'해 질 녘 사막 위에 떠오른 신기루 성. 가는 선으로 그린 두건 약탈자와 거대한 석상이 모래바람을 타고 온다.<br>넓은 하늘 그러데이션과 여백으로 조용하고 우아한 디펜스를 만든다.',
- refs:'뫼비우스의 가는 선과 빗금, 알토스 오디세이의 하늘 그러데이션, 모뉴먼트 밸리의 기하학 건축, 지브리 바람계곡의 사막과 거대 유골, 저니의 두건 실루엣',
- pal:[['#b9a7d6','라일락 하늘'],['#f6c7a1','복숭아'],['#f2dcae','모래'],['#e8735a','산호'],['#2f7f86','청록'],['#23395b','심해 남색'],['#3a2b3f','선']],
- names:{grunt:'두건 약탈자',knight:'풍뎅이 창기사',slime:'아지랑이',balloon:'해파리 글라이더',beetle:'돛 딱정벌레',boss:'모래 거상'},
- pros:'가장 세련되고 어른스러운 톤이며, 화면이 깨끗해 던지는 궤적이 잘 보입니다. 그리기 비용도 낮습니다.',
- cons:'얌전한 톤이라 때리고 던지는 손맛이 덜 살 수 있고, 아이콘 한 장으로 눈길을 끄는 힘이 약합니다.',
- notes:[['던지기','가는 속도선 세 줄이 궤적을 따라가고, 잡은 자리에서 모래 먼지가 피어오릅니다.'],['충돌','동심원 고리와 가는 방사선이 퍼지고, 콤보는 얇은 서체로 조용히 떠오릅니다.'],['아군 빛기둥','가는 빛 기둥 둘레로 기하학 고리가 천천히 떠오르며 돕니다.']],
- cost:['가벼움','평면 색, 얇은 선, 미리 구운 하늘이면 됩니다. 반투명 적(아지랑이, 해파리)만 globalAlpha 처리가 필요합니다.'],
- perf:['위험 낮음','선 그리기와 평면 도형뿐이라 중급 폰에서도 여유가 큽니다.']}
-];
-const REC=`<b>추천: 3번 도깨비 민화.</b> 다섯 개 중 가장 독창적이고(앱스토어에서 비슷한 디펜스를 찾기 어렵습니다), 한국 게임이라는 정체성이 분명하며, 도깨비, 귀신, 방패연처럼 적 종류를 늘릴 이야기 거리가 많습니다. 평면 색과 먹선이라 지금 캔버스 2D 구조로 무리 없이 그릴 수 있고 성능 위험도 낮습니다. 성벽 위에 누운 게으른 임금님과 장난꾸러기 도깨비의 대비가 The Lazy King이라는 제목과도 잘 어울립니다.<br>차선은 1번 종이 인형극(가장 싸고 빠르게 바꿀 수 있음)과, 3번의 먹 붓질 궤적에 1번의 종이 할핀 관절을 섞는 방식입니다.`;
-
-// =====================================================================
-// 화면 구성
-// =====================================================================
-const deck=document.getElementById('deck'),tabs=document.getElementById('tabs'),grid=document.getElementById('grid');
-DATA.forEach((d,i)=>{const c=d.c;
-  const tb=document.createElement('button');tb.className='tab';tb.innerHTML=`<b>${i+1}</b><i style="background:${c.dot}"></i>${c.name}`;tb.onclick=()=>go(i);tabs.appendChild(tb);
-  const p=document.createElement('section');p.className='panel';p.id='c'+(i+1);p.setAttribute('aria-label',`${i+1}번 ${c.name}`);
-  p.innerHTML=`<div class="inner">
-  <div class="phead"><div class="num">시안 ${i+1} / 5</div><h2>${i+1}. ${c.name}</h2><p>${d.pitch}</p></div>
-  <div class="left"><div class="mock" data-i="${i}"></div></div>
-  <div class="right">
-    <div class="sec"><h3>타이틀 로고</h3><div class="logo">${c.logo()}</div></div>
-    <div class="sec"><h3>팔레트</h3><div class="pal">${d.pal.map(([h,n])=>`<div class="sw"><div style="background:${h}"></div><span>${n}<br>${h}</span></div>`).join('')}</div></div>
-    <div class="sec"><h3>적 라인업</h3><div class="lineup">${KINDS.map(k=>`<div class="foe">${foeSvg(c,k)}<b>${d.names[k]}</b></div>`).join('')}</div></div>
-    <div class="sec"><h3>장점과 단점</h3><div class="pc"><div><b>장점</b>${d.pros}</div><div><b>단점</b>${d.cons}</div></div></div>
-    <div class="sec"><h3>연출 메모</h3><dl class="notes">${d.notes.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>
-    <div class="sec"><h3>제작 난이도와 성능</h3><div class="cost"><div>만들기<strong>${d.cost[0]}</strong>${d.cost[1]}</div><div>중급 폰 성능<strong>${d.perf[0]}</strong>${d.perf[1]}</div></div></div>
-    <div class="sec"><h3>참고한 작품과 양식</h3><p class="refs">${d.refs}</p></div>
-  </div></div>`;
-  deck.appendChild(p);
-});
-document.getElementById('rec').innerHTML=REC;
-// 큰 시안은 보이는 패널 근처만 그린다 (폰 메모리 절약)
-const drawn=new Set();
-function draw(i){if(i<0||i>=DATA.length||drawn.has(i))return;drawn.add(i);document.querySelector(`.mock[data-i="${i}"]`).innerHTML=scene(DATA[i].c)}
-let cur=0;
-function mark(i){cur=i;[...tabs.children].forEach((t,j)=>t.classList.toggle('on',j===i));const tb=tabs.children[i];tabs.scrollTo({left:tb.offsetLeft-tabs.clientWidth/2+tb.offsetWidth/2,behavior:'smooth'});draw(i);draw(i+1);draw(i-1);
-  try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
-function go(i){i=Math.max(0,Math.min(DATA.length-1,i));closeCmp();deck.scrollTo({left:i*deck.clientWidth,behavior:'smooth'});mark(i)}
-let st;deck.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==cur)mark(i)},60)});
-document.getElementById('prev').onclick=()=>go(cur-1);document.getElementById('next').onclick=()=>go(cur+1);
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);if(e.key==='Escape')closeCmp()});
-addEventListener('resize',()=>deck.scrollLeft=cur*deck.clientWidth);
-const cmp=document.getElementById('cmp'),cmpBtn=document.getElementById('cmpBtn');let gridDone=false;
-function openCmp(){if(!gridDone){grid.innerHTML=DATA.map((d,i)=>`<button class="thumb" data-i="${i}">${scene(d.c)}<span><b>${i+1}</b>${d.c.name}</span></button>`).join('');grid.querySelectorAll('.thumb').forEach(b=>b.onclick=()=>go(+b.dataset.i));gridDone=true}
-  cmp.classList.add('open');cmpBtn.setAttribute('aria-pressed','true')}
-function closeCmp(){cmp.classList.remove('open');cmpBtn.setAttribute('aria-pressed','false')}
-cmpBtn.onclick=()=>cmp.classList.contains('open')?closeCmp():openCmp();
-const wantCmp=location.hash==='#compare',h=parseInt(location.hash.slice(1));const start=(h>=1&&h<=5)?h-1:0;
-requestAnimationFrame(()=>{deck.scrollLeft=start*deck.clientWidth;mark(start);if(wantCmp)openCmp()});
+// 보일 때 한 번만 그린다
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const el=e.target;setTimeout(()=>build(el),0)}),{rootMargin:'300px'});
+function build(el){if(el.id==='g1')drawGame(el,PAL.day,false);else if(el.id==='g2')drawGame(el,PAL.night,true);else if(el.id==='logoC')drawLogo(el,PAL.day);
+  else if(el.dataset.k){const f=FOES.find(f=>f[0]===el.dataset.k);drawFoe(el,f[0],f[3],PAL.day)}
+  else if(el.dataset.i!=null){const draw=buildStrip(el,+el.dataset.i,PAL.day),box=el.parentElement,range=box.querySelector('input'),btn=box.querySelector('button');let cam=0,auto=0,dir=1;
+    const set=v=>{cam=Math.max(0,Math.min(PAN,v));range.value=cam;draw(cam)};set(0);range.oninput=()=>set(+range.value);
+    let sx=null,sc=0;el.onpointerdown=e=>{sx=e.clientX;sc=cam;el.setPointerCapture(e.pointerId)};el.onpointermove=e=>{if(sx!==null)set(sc-(e.clientX-sx)*VW/el.clientWidth)};el.onpointerup=el.onpointercancel=()=>sx=null;
+    btn.onclick=()=>{if(auto){cancelAnimationFrame(auto);auto=0;btn.textContent='자동';return}btn.textContent='멈춤';const step=()=>{let v=cam+dir*2.2;if(v>=PAN||v<=0)dir*=-1;set(v);auto=requestAnimationFrame(step)};auto=requestAnimationFrame(step)}}}
+['g1','g2','logoC'].forEach(id=>io.observe(document.getElementById(id)));document.querySelectorAll('.strip canvas,.foe canvas').forEach(c=>io.observe(c));
 </script>
 </body>
 </html>
