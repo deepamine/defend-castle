@@ -4,7 +4,7 @@
 // 빈 자리가 있으면 가끔 마당에 떨어뜨려 일꾼 얻기, 공짜 파워업은 위급할 때 쓰기.
 
 import { Game, Enemy, CASTLE_L, CASTLE_R, CASTLE_X, GROUND, HOUSE, W } from '../../src/game';
-import { STAGES } from '../../src/stages';
+import { STAGES, type StageDef } from '../../src/stages';
 import * as save from '../../src/save';
 import { SHOP, TREE } from '../../src/shop';
 import { ALLIES } from '../../src/allies';
@@ -49,9 +49,10 @@ type Act =
   | { k: 'lift'; e: Enemy; path: { x: number; y: number }[]; i: number; then: 'slam' | 'yard' | 'hit'; target?: Enemy }
   | null;
 
-export function playStage(n: number, rnd: () => number, skill = NORMAL): StageResult {
+// def 를 주면 그 판(선단 습격 같은 STAGES 밖의 판)을 돈다
+export function playStage(n: number, rnd: () => number, skill = NORMAL, def?: StageDef): StageResult {
   const g = new Game();
-  const st = STAGES[n - 1];
+  const st = def ?? STAGES[n - 1];
   const anomalies = new Set<string>();
   let error: string | undefined, stuck: string | undefined;
   let stallFix = 0;

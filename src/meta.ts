@@ -177,22 +177,24 @@ export function claimMission(id: string) {
 }
 
 // ---- 업적 ----
-export interface Ach { id: string; icon: string; name: string; stat: string; goal: number; reward: number }
+// 배지 그림 (art/bluebird-paint/bright/ui/badges.png): 1 장갑, 2 흑조 깃털, 3 도시락, 4 파란 대문, 5 돌계단, 6 공구와 부품,
+// 7 숨 참는 핀, 8 아이다의 파란 귀, 9 등대, 10 지원선 둥근 창, 11 별, 12 남산. 같은 그림은 같은 기록의 단계에만 다시 쓴다
+export interface Ach { id: string; icon: string; name: string; desc: string; stat: string; goal: number; reward: number }
 export const ACHIEVEMENTS: Ach[] = [
-  { id: 'win1', icon: 'badge-4', name: t('achievements.list.win1.name'), stat: 'wins', goal: 1, reward: 30 },
-  { id: 'win25', icon: 'badge-5', name: t('achievements.list.win25.name'), stat: 'wins', goal: 25, reward: 150 },
-  { id: 'stars30', icon: 'badge-10', name: t('achievements.list.stars30.name'), stat: 'stars', goal: 30, reward: 150 },
-  { id: 'stars60', icon: 'badge-10', name: t('achievements.list.stars60.name'), stat: 'stars', goal: 60, reward: 300 },
-  { id: 'stars90', icon: 'badge-11', name: t('achievements.list.stars90.name'), stat: 'stars', goal: 90, reward: 600 },
-  { id: 'boss1', icon: 'badge-2', name: t('achievements.list.boss1.name'), stat: 'bosses', goal: 1, reward: 100 },
-  { id: 'boss3', icon: 'badge-12', name: t('achievements.list.boss3.name'), stat: 'bosses', goal: 3, reward: 300 },
-  { id: 'combo15', icon: 'badge-7', name: t('achievements.list.combo15.name'), stat: 'combo', goal: 15, reward: 150 },
-  { id: 'kill500', icon: 'badge-6', name: t('achievements.list.kill500.name'), stat: 'kills', goal: 500, reward: 100 },
-  { id: 'kill3000', icon: 'badge-6', name: t('achievements.list.kill3000.name'), stat: 'kills', goal: 3000, reward: 300 },
-  { id: 'ally50', icon: 'badge-8', name: t('achievements.list.ally50.name'), stat: 'allies', goal: 50, reward: 120 },
-  { id: 'throw1000', icon: 'badge-1', name: t('achievements.list.throw1000.name'), stat: 'throws', goal: 1000, reward: 150 },
-  { id: 'daily7', icon: 'badge-9', name: t('achievements.list.daily7.name'), stat: 'daily', goal: 7, reward: 150 },
-  { id: 'login7', icon: 'badge-3', name: t('achievements.list.login7.name'), stat: 'login', goal: 7, reward: 100 },
+  { id: 'win1', icon: 'badge-4', name: t('achievements.list.win1.name'), desc: t('achievements.list.win1.desc'), stat: 'wins', goal: 1, reward: 30 },
+  { id: 'win25', icon: 'badge-5', name: t('achievements.list.win25.name'), desc: t('achievements.list.win25.desc'), stat: 'wins', goal: 25, reward: 150 },
+  { id: 'stars30', icon: 'badge-11', name: t('achievements.list.stars30.name'), desc: t('achievements.list.stars30.desc'), stat: 'stars', goal: 30, reward: 150 },
+  { id: 'stars60', icon: 'badge-11', name: t('achievements.list.stars60.name'), desc: t('achievements.list.stars60.desc'), stat: 'stars', goal: 60, reward: 300 },
+  { id: 'stars90', icon: 'badge-11', name: t('achievements.list.stars90.name'), desc: t('achievements.list.stars90.desc'), stat: 'stars', goal: 90, reward: 600 },
+  { id: 'boss1', icon: 'badge-2', name: t('achievements.list.boss1.name'), desc: t('achievements.list.boss1.desc'), stat: 'bosses', goal: 1, reward: 100 },
+  { id: 'boss3', icon: 'badge-12', name: t('achievements.list.boss3.name'), desc: t('achievements.list.boss3.desc'), stat: 'bosses', goal: 3, reward: 300 },
+  { id: 'combo15', icon: 'badge-10', name: t('achievements.list.combo15.name'), desc: t('achievements.list.combo15.desc'), stat: 'combo', goal: 15, reward: 150 },
+  { id: 'kill500', icon: 'badge-6', name: t('achievements.list.kill500.name'), desc: t('achievements.list.kill500.desc'), stat: 'kills', goal: 500, reward: 100 },
+  { id: 'kill3000', icon: 'badge-6', name: t('achievements.list.kill3000.name'), desc: t('achievements.list.kill3000.desc'), stat: 'kills', goal: 3000, reward: 300 },
+  { id: 'ally50', icon: 'badge-8', name: t('achievements.list.ally50.name'), desc: t('achievements.list.ally50.desc'), stat: 'allies', goal: 50, reward: 120 },
+  { id: 'throw1000', icon: 'badge-1', name: t('achievements.list.throw1000.name'), desc: t('achievements.list.throw1000.desc'), stat: 'throws', goal: 1000, reward: 150 },
+  { id: 'daily7', icon: 'badge-9', name: t('achievements.list.daily7.name'), desc: t('achievements.list.daily7.desc'), stat: 'daily', goal: 7, reward: 150 },
+  { id: 'login7', icon: 'badge-3', name: t('achievements.list.login7.name'), desc: t('achievements.list.login7.desc'), stat: 'login', goal: 7, reward: 100 },
 ];
 const statOf = (stat: string) => (stat === 'stars' ? totalStars() : data().stats[stat] ?? 0);
 export function achievements() {

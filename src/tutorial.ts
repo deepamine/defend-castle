@@ -69,7 +69,9 @@ function say(who: Who, line: string, hint = '', step = '') {
   h.innerHTML = hint;
   h.style.display = hint ? '' : 'none';
   b.querySelector('.tut-step')!.textContent = step;
-  b.className = `show who-${who}${hidden ? ' away' : ''}`;
+  // 설정 같은 창이 열려 있으면 가린 채로 둔다 (main.ts 가 창을 닫을 때 covered 를 뗀다)
+  const covered = document.getElementById('modal')?.classList.contains('open');
+  b.className = `show who-${who}${hidden ? ' away' : ''}${covered ? ' covered' : ''}`;
   // 말할 때마다 살짝 튀어나온다
   b.style.animation = 'none';
   void b.offsetWidth;

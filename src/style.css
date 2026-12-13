@@ -675,7 +675,8 @@ html, body { background: var(--wood); background-color: #34210f; }
   padding: 2px 4px; filter: drop-shadow(0 5px 6px rgba(0,0,0,.45));
   animation: tutIn .35s cubic-bezier(.2,1.4,.4,1) both; transition: opacity .2s;
 }
-#tut.away { opacity: 0; }
+#tut.away, #tut.covered { opacity: 0; }
+#tut.covered, #tut.covered .tut-skip { visibility: hidden; pointer-events: none; }
 @keyframes tutIn { from { transform: translateY(-14px) scale(.96); opacity: 0; } }
 .tut-face { width: 58px; height: 58px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid #b08a3e; box-shadow: 0 0 0 2px #3b2414; background: #e8d6b0; }
 .tut-body { flex: 1; min-width: 0; }
@@ -705,3 +706,15 @@ html, body { background: var(--wood); background-color: #34210f; }
 .story-line { margin: 2px 0 0; font-size: 18px; line-height: 1.38; font-weight: 700; word-break: keep-all; }
 .story-tap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 38px; text-align: center; font-size: 13px; color: var(--cream); text-shadow: 0 1px 2px #000; animation: pulse 1.6s ease-in-out infinite; }
 .story-skip { position: absolute; z-index: 2; right: 12px; top: 10px; font: inherit; font-size: 13px; color: var(--cream); background: rgba(40,24,12,.7); border: 1px solid #b08a3e; border-radius: 12px; padding: 4px 12px; }
+
+/* 수리점 머리: 종이 판 밖(사진 위)에 놓인 금화와 안내는 밝은 글자에 그림자 (종이 판 글색이면 배경에 묻힌다) */
+.shop-head .gold { color: var(--gold); text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); }
+.shop > .hint { color: var(--cream); text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.7); }
+
+/* 한글은 낱말 가운데서 줄을 바꾸지 않는다 (지키 / 기 처럼 끊기던 것). 너무 긴 낱말만 어쩔 수 없이 끊는다 */
+#game { word-break: keep-all; overflow-wrap: break-word; }
+/* 설정 창: 소리와 진동 두 칸을 한 줄에 놓아 닫기 단추까지 한 화면에 들어오게 */
+.toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* 설정 창의 소리 스타일 셋은 한 줄에 세 칸 */
+.sheet .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sheet .packs .pack small { font-size: 11px; line-height: 1.25; }

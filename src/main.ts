@@ -3,7 +3,7 @@ import './style.css';
 import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
 import { SHOP, TREE, ShopItem } from './shop';
 import { ALLIES } from './allies';
-import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily } from './stages';
+import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily, dailyMod } from './stages';
 import * as meta from './meta';
 import { onFonts, carve, KR, GOLD } from './art';
 onFonts(() => {
@@ -549,7 +549,7 @@ function openList(kind: 'missions' | 'ach') {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price"><span class="rw">${icon(kind === 'missions' ? (r.reward >= 100 ? 'reward-sack' : 'reward-nuts') : 'reward-medal')}</span>${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${'desc' in r ? `${r.desc}, ` : ''}${r.prog}/${r.goal}</small></span><span class="price"><span class="rw">${icon(kind === 'missions' ? (r.reward >= 100 ? 'reward-sack' : 'reward-nuts') : 'reward-medal')}</span>${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
@@ -565,9 +565,10 @@ function openList(kind: 'missions' | 'ach') {
 
 function openDaily() {
   const D = meta.dailyToday();
+  const mod = dailyMod(meta.daySeed());
   const el = sheet(`
     <p class="sheet-title">${t('daily.title')}</p>
-    <p class="meta">${t('daily.desc')}</p>
+    <p class="meta">${t('daily.desc', { mod: t(`daily.mods.${mod.id}.name`), modDesc: t(`daily.mods.${mod.id}.desc`) })}</p>
     <p class="meta"><b>${t('daily.record', { best: D.best, plays: D.plays })}</b></p>`);
   el.append(button(t('daily.go'), startDaily, 'go'));
   el.append(button(t('common.close'), closeModal, 'small'));
@@ -773,8 +774,10 @@ function openSettings() {
         .map((k) => `<label><span>${t('settings.vol.' + k)}</span><input type="range" min="0" max="100" step="5" value="${Math.round(getVol(k) * 100)}" data-vol="${k}"></label>`)
         .join('')}</div>
       <div class="packs">${packs}</div>
-      <button class="pack" data-mute><b>${isMuted() ? t('settings.soundOff') : t('settings.soundOn')}</b><small>${t('settings.tapToToggle')}</small></button>
-      <button class="pack" data-vibe><b>${isVibeOn() ? t('settings.vibeOn') : t('settings.vibeOff')}</b><small>${t('settings.tapToToggle')}</small></button>
+      <div class="toggles">
+        <button class="pack" data-mute><b>${isMuted() ? t('settings.soundOff') : t('settings.soundOn')}</b><small>${t('settings.tapToToggle')}</small></button>
+        <button class="pack" data-vibe><b>${isVibeOn() ? t('settings.vibeOn') : t('settings.vibeOff')}</b><small>${t('settings.tapToToggle')}</small></button>
+      </div>
       <button class="pack" data-tut><b>${t('settings.tutorial')}</b><small>${t('settings.tutorialSub')}</small></button>
     </div>`;
   modal.className = 'open';
@@ -813,7 +816,11 @@ function closeModal() {
   modal.className = '';
   modal.innerHTML = '';
 }
-new MutationObserver(() => (modalOpen = modal.className === 'open')).observe(modal, { attributes: true });
+// 창이 열려 있으면 첫 스테이지 안내 말풍선을 숨긴다 (말풍선이 창 위로 올라오지 않게)
+new MutationObserver(() => {
+  modalOpen = modal.className === 'open';
+  document.getElementById('tut')?.classList.toggle('covered', modalOpen);
+}).observe(modal, { attributes: true });
 $('gear').addEventListener('click', openSettings);
 
 game.onPhase = (p) => {
@@ -858,7 +865,13 @@ function updateHud() {
   }
   const st = game.stage;
   if (!st) return;
-  if (st.n !== last.stage) stageEl.textContent = String((last.stage = st.n));
+  // 선단 습격은 스테이지 번호 대신 그날 바다 이름 (오늘 밀물 날)
+  const stKey = st.daily ? -2 : st.n;
+  if (stKey !== last.stage) {
+    last.stage = stKey;
+    stageEl.textContent = st.daily ? t(`daily.mods.${st.mod}.name`) : String(st.n);
+    stageEl.previousElementSibling!.innerHTML = t(st.daily ? 'daily.hudLabel' : 'play.hudStage');
+  }
   const wv = game.wave * 100 + game.waveCount;
   if (wv !== last.wave) {
     last.wave = wv;

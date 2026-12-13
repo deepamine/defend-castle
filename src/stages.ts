@@ -20,6 +20,7 @@ export interface StageDef {
   hpMul?: number; // 보스 말고 기체 체력 배수
   dmgMul?: number; // 기체가 집을 때리는 힘 배수
   daily?: boolean;
+  mod?: string; // 선단 습격의 그날 바다 (DAILY_MODS 의 id)
 }
 
 export interface Chapter { name: string; need: number; boss: string }
@@ -117,22 +118,52 @@ function make(n: number): StageDef {
 
 export const STAGES: StageDef[] = Array.from({ length: STAGE_COUNT }, (_, k) => make(k + 1));
 
-// 일일 도전: 날짜 시드로 만든 한 판. 같은 날이면 누구나 같은 적 구성과 순서
+// ---- 일일 도전: 블랙스완 선단 습격 ----
+// 날짜마다 그날의 바다(밀물 날, 안개 날, 드론 떼 날, 방패 행렬 날, 불꽃 날)가 하루씩 돌아가며 정해진다.
+// 같은 날이면 누구나 같은 날씨, 같은 기체가 같은 순서로 온다. 웨이브마다 새 기체 두 종을 날짜 시드로 더 섞는다.
+export interface DailyMod {
+  id: 'tide' | 'fog' | 'drone' | 'shield' | 'blast';
+  mix: Partial<Record<Kind, number>>; // 그날 바탕 구성
+  speed: number; // 걷는 빠르기 배수
+  interval: number; // 나오는 간격 배수 (작을수록 촘촘)
+  count: number; // 기체 수 배수
+}
+export const DAILY_MODS: DailyMod[] = [
+  { id: 'tide', mix: { basic: 0.35, crab: 0.35, balloon: 0.1, heavy: 0.1, shield: 0.1 }, speed: 0.92, interval: 0.9, count: 1.1 },
+  { id: 'fog', mix: { basic: 0.35, smoke: 0.3, hook: 0.15, balloon: 0.1, heavy: 0.1 }, speed: 1, interval: 1, count: 1 },
+  { id: 'drone', mix: { basic: 0.25, balloon: 0.55, bomber: 0.1, smoke: 0.1 }, speed: 1.05, interval: 0.82, count: 1.2 },
+  { id: 'shield', mix: { basic: 0.3, shield: 0.3, heavy: 0.25, hook: 0.15 }, speed: 0.9, interval: 1.1, count: 0.9 },
+  { id: 'blast', mix: { basic: 0.4, bomber: 0.3, balloon: 0.15, crab: 0.15 }, speed: 1.08, interval: 0.95, count: 1 },
+];
+const NEW_KINDS: Kind[] = ['crab', 'shield', 'bomber', 'hook', 'smoke'];
+// 2000-01-01 부터 센 날 수 (시드 YYYYMMDD 에서). 하루씩 다음 날씨로 넘어간다
+const dayNum = (seed: number) => Math.round(Date.UTC(Math.floor(seed / 10000), Math.floor(seed / 100) % 100 - 1, seed % 100) / 86_400_000) - 10_957;
+export const dailyMod = (seed: number) => DAILY_MODS[((dayNum(seed) % DAILY_MODS.length) + DAILY_MODS.length) % DAILY_MODS.length];
+
 export function makeDaily(seed: number, rnd: () => number): StageDef {
+  const mod = dailyMod(seed);
+  const chapter = ((dayNum(seed) % CHAPTERS.length) + CHAPTERS.length) % CHAPTERS.length;
   const waves: WaveDef[] = [];
   for (let w = 0; w < 4; w++) {
-    const ti = 1 + Math.floor(rnd() * (THEMES.length - 1));
-    const th = THEMES[ti];
+    // 그날 바탕에 새 기체 두 종을 0.1씩 더 섞는다 (그날 주인공 기체와 겹쳐도 된다)
+    const pool = NEW_KINDS.slice();
+    const mix: Partial<Record<Kind, number>> = { ...mod.mix };
+    for (let k = 0; k < 2; k++) {
+      const kind = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+      mix[kind] = (mix[kind] ?? 0) + 0.1;
+    }
+    const sum = Object.values(mix).reduce((a, b) => a + (b ?? 0), 0);
+    for (const k of Object.keys(mix) as Kind[]) mix[k] = mix[k]! / sum;
     waves.push({
-      count: Math.round((16 + 6 * w) * (th.count ?? 1) * 1.3),
-      interval: Math.max(0.4, 0.95 * (1 - 0.07 * w) * (th.interval ?? 1)),
-      mix: withSpecial(th.mix, SPECIAL[seed % CHAPTERS.length][ti]),
-      speedMul: (1.3 + 0.06 * w) * (th.speed ?? 1),
+      count: Math.round((16 + 6 * w) * mod.count * 1.3),
+      interval: Math.max(0.4, 0.95 * (1 - 0.07 * w) * mod.interval),
+      mix,
+      speedMul: (1.3 + 0.06 * w) * mod.speed,
       boss: w === 3,
     });
   }
   return {
-    n: 0, chapter: seed % CHAPTERS.length, boss: true, daily: true, waves,
-    name: t('daily.stageName'), hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80, killGold: 0.6,
+    n: 0, chapter, boss: true, daily: true, mod: mod.id, waves,
+    name: t('daily.stageName', { mod: t(`daily.mods.${mod.id}.name`) }), hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80, killGold: 0.6,
   };
 }

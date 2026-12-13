@@ -963,7 +963,8 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const pop = since < 0.08 ? 0.7 + (since / 0.08) * 0.6 : since < 0.2 ? 1.3 - ((since - 0.08) / 0.12) * 0.3 : 1;
     const big = g.combo >= 10;
     const t = baked('combo', tr('play.combo', { n: g.combo }), { font: `800 ${big ? 40 : 34}px ${KR}`, size: big ? 40 : 34, fill: big ? GOLD : BONE, hi: '#ffffff', dk: '#0c1020', bevel: 2, jit: 0.04 }, big ? PAL.orange : PAL.toxic, big ? 24 : 14);
-    drawBaked(ctx, t, CASTLE_X, 130, pop * (1 + Math.min(0.3, g.combo * 0.01)), 1, -0.04);
+    // 130 에 두면 위 HUD 의 별 목표 줄에 겹친다
+    drawBaked(ctx, t, CASTLE_X, 188, pop * (1 + Math.min(0.3, g.combo * 0.01)), 1, -0.04);
   }
   if (g.bannerT > 0 && g.phase === 'play' && g.bossBannerT <= 0) {
     const a = Math.min(1, g.bannerT * 2);
