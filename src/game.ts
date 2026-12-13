@@ -89,6 +89,7 @@ export interface Enemy {
   lastImpact: number;
   topY: number; // 놓은 뒤 가장 높이 올라간 허리 높이. 낙하 피해는 여기서 떨어진 높이로 잰다
   fullMsg: boolean;
+  highSent?: boolean; // 높이 던졌다는 안내 이벤트를 이미 보냈는지
   hitCd: number;
   impCd: number;
   deadT: number;
@@ -125,6 +126,8 @@ export const TOWER_Y: Record<Tower, number> = { L: HOUSE.deck, R: HOUSE.deck, M:
 const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80, crab: 4, shield: 6, bomber: 4, hook: 5, smoke: 5 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
+// 첫 스테이지 안내와 손맛(진동)에 넘기는 놀이 이벤트. high: 높이 던짐, land: 세게 떨어짐(v: 세기)
+export type PlayEv = 'high' | 'combo' | 'convert' | 'power' | 'land';
 export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
 export const POWER_IDS = ['meteor', 'freeze', 'slow'] as const;
 export type PowerId = (typeof POWER_IDS)[number];
@@ -132,7 +135,7 @@ export type PowerId = (typeof POWER_IDS)[number];
 // 아군이 쏘는 것: 화살(궁수), 쇠뇌 살(석궁병), 불덩이(화염술사), 얼음 조각(서리술사)
 export type ShotKind = 'arrow' | 'bolt' | 'fire' | 'ice';
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean; kind: ShotKind; g: number }
-export interface Ally { type: AllyType; t: number; freed?: boolean } // t: 다음 공격까지 남은 시간, freed: 마당에 떨어져 풀려난 작업 기체
+export interface Ally { type: AllyType; t: number; freed?: boolean; shotAt?: number } // t: 다음 공격까지 남은 시간, freed: 마당에 떨어져 풀려난 작업 기체, shotAt: 마지막으로 쏜 판 시각(쏘는 동작 그림용)
 
 // 아군 공격 간격(초)과 사거리(성 가운데에서 떨어진 거리). 피해는 shoot/hitShot 에 있다
 export const ALLY_STATS: Record<AllyType, { cd: number; range: number }> = {
@@ -146,7 +149,7 @@ export const ALLY_STATS: Record<AllyType, { cd: number; range: number }> = {
 const DEPLOY: AllyType[] = ['crossbow', 'pyro', 'frost', 'wizard', 'archer'];
 const armored = (e: Enemy) => e.kind === 'heavy' || e.kind === 'giant';
 
-interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
+export interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
 
 function shuffle<T>(a: T[], rnd: () => number) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -197,6 +200,7 @@ export class Game {
   powersUsed = 0;
   bossKills = 0;
   revived = false; // 광고 부활은 판마다 한 번
+  ease = 1; // 첫 스테이지 안내 중에는 집이 받는 피해를 줄인다 (안내를 읽는 동안 무너지지 않게)
   private acc = 0;
   private spawnList: Kind[] = [];
   private spawnT = 0;
@@ -207,6 +211,7 @@ export class Game {
   onPhase?: (p: Phase) => void;
   // 소리와 진동을 내는 쪽에 넘기는 이벤트. v는 세기나 콤보 수
   sfx?: (name: Sfx, v?: number) => void;
+  onEvent?: (ev: PlayEv, v?: number) => void;
   private castleHitAcc = 0;
   private stallT = 0; // 마지막 처치 뒤 흐른 시간. 웨이브가 멈추지 않게 하는 안전장치
 
@@ -220,6 +225,7 @@ export class Game {
     this.meteors = [];
     this.throws = this.converts = this.powersUsed = this.bossKills = 0;
     this.revived = false;
+    this.ease = 1;
     this.enemies = [];
     this.popups = [];
     this.effects = [];
@@ -300,7 +306,7 @@ export class Game {
     return 1 + 0.2 * this.upg('spell');
   }
   private castleDmgMul() {
-    return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1);
+    return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1) * this.ease;
   }
 
   // 파워업. extra는 공짜 횟수를 다 쓴 뒤 보유분을 쓸 수 있는지 (밖에서 하나 줄인다)
@@ -309,6 +315,7 @@ export class Game {
     if (this.powerFree[id] > 0) this.powerFree[id]--;
     else if (!extra) return false;
     this.powersUsed++;
+    if (id === 'freeze') this.onEvent?.('power');
     if (id === 'meteor') {
       // 성에 가까운 적이 가장 많은 쪽에 떨어진다
       let best = CASTLE_X - 90, bn = -1;
@@ -649,6 +656,10 @@ export class Game {
     // 잡고 있는 동안은 놓는 자리부터, 날아가는 동안은 가장 높았던 자리를 기억한다
     const hipY = r.pts[HIP].y;
     e.topY = e.held ? hipY : Math.min(e.topY, hipY);
+    if (!e.held && e.thrown && !e.highSent && hipY < GROUND - 250) {
+      e.highSent = true;
+      this.onEvent?.('high');
+    }
 
     if (!e.held && e.state === 'rag' && e.kind !== 'heavy') {
       const c = r.center();
@@ -743,7 +754,10 @@ export class Game {
     if (e.balloon) this.popBalloon(e);
     if (raw > 300) this.sfx?.('impact', raw);
     const impact = this.fallSpeed(e, raw);
-    if (impact > 600) this.shake = Math.min(10, this.shake + impact / 350);
+    if (impact > 600) {
+      this.shake = Math.min(10, this.shake + impact / 350);
+      this.onEvent?.('land', impact);
+    }
     if (e.charged) {
       e.charged = false;
       this.lightning(e);
@@ -938,6 +952,7 @@ export class Game {
     this.popup(tx, ty - 90, t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#9cc8ff' : '#ffd08a', 18, 1.1);
     this.effects.push({ kind: 'pillar', x: tx, y: ty, t: 0 });
     this.sfx?.('convert');
+    this.onEvent?.('convert');
   }
 
   private quake(src: Enemy) {
@@ -989,6 +1004,7 @@ export class Game {
     b.hitCd = 0.4;
     this.bumpCombo();
     this.sfx?.('hit', this.combo);
+    this.onEvent?.('combo', this.combo);
     this.shake = Math.min(10, this.shake + rs / 300);
     this.effects.push({ kind: 'spark', x: mx, y: my, t: 0 });
     this.popup(mx, my - 14, tr('play.bang'), '#ffd23f', 17, 0.5);
@@ -1079,6 +1095,7 @@ export class Game {
           u.t = 0.3; // 사거리 안에 적이 없으면 곧 다시 본다
           return;
         }
+        u.shotAt = this.time;
         const cd = ALLY_STATS[u.type].cd * (u.type === 'archer' && this.sk('a1') ? 0.7 : 1);
         u.t = cd * (0.9 + this.rand() * 0.2); // 일일 도전이 시드대로 같게 Math.random 대신
       });

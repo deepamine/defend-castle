@@ -26,8 +26,26 @@
  {
   "name": "ui-node-open",
   "w": 240,
-  "h": 84,
-  "kb": 13
+  "h": 220,
+  "kb": 22
+ },
+ {
+  "name": "ui-node-locked",
+  "w": 201,
+  "h": 240,
+  "kb": 19
+ },
+ {
+  "name": "ui-node-done",
+  "w": 240,
+  "h": 221,
+  "kb": 25
+ },
+ {
+  "name": "ui-node-boss",
+  "w": 223,
+  "h": 240,
+  "kb": 25
  },
  {
   "name": "ui-ic-gift",
@@ -279,7 +297,7 @@
   "name": "screen-defeat",
   "w": 900,
   "h": 504,
-  "kb": 149
+  "kb": 143
  },
  {
   "name": "screen-title",
@@ -631,27 +649,27 @@
  },
  {
   "name": "pose-hook-0",
-  "w": 146,
-  "h": 229,
-  "kb": 16
+  "w": 147,
+  "h": 243,
+  "kb": 17
  },
  {
   "name": "pose-hook-1",
-  "w": 108,
-  "h": 233,
-  "kb": 12
+  "w": 118,
+  "h": 242,
+  "kb": 16
  },
  {
   "name": "pose-hook-2",
-  "w": 193,
+  "w": 133,
   "h": 300,
-  "kb": 22
+  "kb": 21
  },
  {
   "name": "pose-hook-3",
-  "w": 161,
-  "h": 194,
-  "kb": 14
+  "w": 190,
+  "h": 211,
+  "kb": 19
  },
  {
   "name": "pose-shield-0",
@@ -736,6 +754,138 @@
   "w": 285,
   "h": 300,
   "kb": 32
+ },
+ {
+  "name": "ally-archer-0",
+  "w": 101,
+  "h": 150,
+  "kb": 9
+ },
+ {
+  "name": "ally-archer-1",
+  "w": 101,
+  "h": 150,
+  "kb": 9
+ },
+ {
+  "name": "ally-archer-2",
+  "w": 101,
+  "h": 150,
+  "kb": 10
+ },
+ {
+  "name": "ally-crossbow-0",
+  "w": 187,
+  "h": 150,
+  "kb": 10
+ },
+ {
+  "name": "ally-crossbow-1",
+  "w": 187,
+  "h": 150,
+  "kb": 13
+ },
+ {
+  "name": "ally-crossbow-2",
+  "w": 187,
+  "h": 150,
+  "kb": 10
+ },
+ {
+  "name": "ally-wizard-0",
+  "w": 113,
+  "h": 150,
+  "kb": 9
+ },
+ {
+  "name": "ally-wizard-1",
+  "w": 113,
+  "h": 150,
+  "kb": 11
+ },
+ {
+  "name": "ally-wizard-2",
+  "w": 113,
+  "h": 150,
+  "kb": 10
+ },
+ {
+  "name": "ally-pyro-0",
+  "w": 143,
+  "h": 150,
+  "kb": 9
+ },
+ {
+  "name": "ally-pyro-1",
+  "w": 143,
+  "h": 150,
+  "kb": 11
+ },
+ {
+  "name": "ally-pyro-2",
+  "w": 143,
+  "h": 150,
+  "kb": 9
+ },
+ {
+  "name": "ally-frost-0",
+  "w": 160,
+  "h": 150,
+  "kb": 9
+ },
+ {
+  "name": "ally-frost-1",
+  "w": 160,
+  "h": 150,
+  "kb": 13
+ },
+ {
+  "name": "ally-frost-2",
+  "w": 160,
+  "h": 150,
+  "kb": 10
+ },
+ {
+  "name": "face-romi",
+  "w": 160,
+  "h": 160,
+  "kb": 14
+ },
+ {
+  "name": "face-finn",
+  "w": 160,
+  "h": 160,
+  "kb": 12
+ },
+ {
+  "name": "face-aida",
+  "w": 160,
+  "h": 160,
+  "kb": 11
+ },
+ {
+  "name": "hero-glove",
+  "w": 87,
+  "h": 220,
+  "kb": 11
+ },
+ {
+  "name": "story-act1",
+  "w": 1344,
+  "h": 752,
+  "kb": 257
+ },
+ {
+  "name": "story-act2",
+  "w": 1344,
+  "h": 752,
+  "kb": 277
+ },
+ {
+  "name": "story-act3",
+  "w": 1344,
+  "h": 752,
+  "kb": 251
  },
  {
   "name": "enemy-boss2",

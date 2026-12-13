@@ -396,7 +396,9 @@ function drawSmoke(ctx: C2, g: Game) {
 
 // 옥상 일꾼: 그림은 오른쪽을 본다. 왼쪽 옥상은 왼쪽, 오른쪽 옥상은 오른쪽, 옥탑은 번갈아
 const ALLY_ART: Record<AllyType, SpriteName> = { archer: 'ally-archer', crossbow: 'ally-crossbow', wizard: 'ally-wizard', pyro: 'ally-pyro', frost: 'ally-frost' };
-function drawAlly(ctx: C2, u: { type: AllyType; freed?: boolean }, x: number, y: number, faceLeft: boolean, time: number) {
+// 일꾼 쏘는 동작 그림에서 몸 가운데가 상자 폭의 몇 할인지 (scripts/slice-sprites.py 가 쓰는 ally-poses.json 값)
+const ALLY_BODY: Record<AllyType, number> = { archer: 0.411, crossbow: 0.312, wizard: 0.385, pyro: 0.314, frost: 0.265 };
+function drawAlly(ctx: C2, u: { type: AllyType; freed?: boolean; shotAt?: number }, x: number, y: number, faceLeft: boolean, time: number, now: number) {
   if (u.freed) {
     const im = sprite('enemy-basic');
     if (!im) return;
@@ -405,9 +407,84 @@ function drawAlly(ctx: C2, u: { type: AllyType; freed?: boolean }, x: number, y:
     if (u.type === 'wizard') glow(ctx, x + (faceLeft ? -12 : 12), y - 16, 9, PAL.toxic, 0.5 + 0.3 * Math.sin(time * 9));
     return;
   }
+  // 쏘는 동작 3장(겨누기, 쏘기, 되돌리기). 세 장은 같은 상자라 몸 가운데(ALLY_BODY)를 발 자리에 맞춘다
+  const since = u.shotAt === undefined ? 9 : now - u.shotAt;
+  const fr = since < 0.14 ? 1 : since < 0.4 ? 2 : 0;
+  const pn = `ally-${u.type}-${fr}` as SpriteName, pim = sprite(pn);
+  if (pim) {
+    const iw = pim.naturalWidth, ih = pim.naturalHeight, h = ALLY_H * 1.04, w = (iw / ih) * h;
+    ctx.save();
+    ctx.translate(x, y);
+    if (faceLeft) ctx.scale(-1, 1);
+    ctx.drawImage(fit(pn, pim, iw, ih, h), -w * ALLY_BODY[u.type], -h, w, h);
+    ctx.restore();
+    return;
+  }
   const name = ALLY_ART[u.type], im = sprite(name);
   if (!im) return;
   drawFoot(ctx, fit(name, im, im.naturalWidth, im.naturalHeight, ALLY_H), im.naturalWidth, im.naturalHeight, x, y, ALLY_H, faceLeft);
+}
+
+// 로미의 하역 장갑: 잡은 자리에 손가락이 아래로 기체를 움켜쥔다. 놓으면 짧은 바람 줄
+const lastGrab = new Map<number, { x: number; y: number; px: number; py: number; e: Enemy }>();
+const whooshes: { x: number; y: number; vx: number; vy: number; t: number }[] = [];
+function drawGlove(ctx: C2, x: number, y: number, tilt: number, open: number) {
+  const im = sprite('hero-glove');
+  if (!im) return;
+  // 기체의 회색 몸과 섞이지 않게 크게, 노을빛 테두리를 둘러 그린다
+  const h = 66, w = (im.naturalWidth / im.naturalHeight) * h, src = fit('hero-glove', im, im.naturalWidth, im.naturalHeight, h);
+  ctx.save();
+  ctx.translate(x, y + 14);
+  ctx.rotate(tilt);
+  ctx.globalAlpha *= 1 - open;
+  ctx.shadowColor = 'rgba(255,214,140,0.95)';
+  ctx.shadowBlur = 7;
+  ctx.drawImage(src, -w / 2, -h - open * 10, w, h);
+  ctx.shadowColor = 'rgba(0,0,0,0.4)';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 3;
+  ctx.drawImage(src, -w / 2, -h - open * 10, w, h);
+  ctx.restore();
+}
+function drawGrabs(ctx: C2, g: Game) {
+  const t = g.time;
+  for (const [id, gr] of g.grabs) {
+    const p = gr.e.rag ? gr.e.rag.pts[gr.idx] : { x: gr.tx, y: gr.ty };
+    const prev = lastGrab.get(id);
+    const vx = prev ? p.x - prev.x : 0;
+    lastGrab.set(id, { x: p.x, y: p.y, px: prev?.x ?? p.x, py: prev?.y ?? p.y, e: gr.e });
+    drawGlove(ctx, p.x, p.y, Math.max(-0.5, Math.min(0.5, vx * 0.04)), 0);
+  }
+  for (const [id, lg] of lastGrab) {
+    if (g.grabs.has(id)) continue;
+    lastGrab.delete(id);
+    const v = lg.e.rag ? lg.e.rag.vel(HIP) : { x: 0, y: 0 };
+    if (Math.hypot(v.x, v.y) > 300) whooshes.push({ x: lg.x, y: lg.y, vx: v.x, vy: v.y, t });
+  }
+  // 바람 줄: 던진 쪽 반대로 휘어 나가는 흰 선 세 가닥이 0.3초 동안 사라진다. 손도 펴지며 흐려진다
+  for (let i = whooshes.length - 1; i >= 0; i--) {
+    const w = whooshes[i], k = (t - w.t) / 0.3;
+    if (k >= 1 || k < 0) {
+      whooshes.splice(i, 1);
+      continue;
+    }
+    const sp = Math.hypot(w.vx, w.vy), ux = w.vx / sp, uy = w.vy / sp, nx = -uy, ny = ux;
+    const L = Math.min(70, 25 + sp * 0.025);
+    ctx.save();
+    ctx.globalAlpha = 1 - k;
+    drawGlove(ctx, w.x, w.y, 0, Math.min(1, k * 1.6));
+    ctx.lineCap = 'round';
+    for (const [o, lw] of [[-9, 2], [0, 3.2], [9, 2]] as [number, number][]) {
+      const sx = w.x + nx * o + ux * L * k * 0.6, sy = w.y + ny * o + uy * L * k * 0.6;
+      ctx.strokeStyle = 'rgba(255,250,235,0.9)';
+      ctx.lineWidth = lw * (1 - k * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx - ux * L * 0.5 + nx * o * 0.4, sy - uy * L * 0.5 + ny * o * 0.4, sx - ux * L, sy - uy * L);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 // 옥탑 창의 핀
@@ -590,7 +667,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   drawFinn(ctx, g, time);
 
   // 옥상 일꾼: 자리마다 하나씩 (난간 위, 처마, 옥탑방 지붕, 물탱크 위). 위에 선 일꾼부터 그린다
-  const spots: [number, number, { type: AllyType; freed?: boolean }, boolean][] = [];
+  const spots: [number, number, { type: AllyType; freed?: boolean; shotAt?: number }, boolean][] = [];
   for (const tw of ['M', 'L', 'R'] as const) {
     g.allies[tw].forEach((u, i) => {
       const [x, y] = allySlot(tw, i);
@@ -598,7 +675,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     });
   }
   spots.sort((a, b) => a[1] - b[1]);
-  for (const [x, y, u, face] of spots) drawAlly(ctx, u, x, y, face, time);
+  for (const [x, y, u, face] of spots) drawAlly(ctx, u, x, y, face, time, g.time);
   // 옥상마다 현재/정원: 안전모 그림과 숫자
   const count = (n: number, cap: number, x: number, y: number) => {
     const s = `${n}/${cap}`;
@@ -655,6 +732,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   }
   ctx.globalAlpha = 1;
   drawSmoke(ctx, g);
+  drawGrabs(ctx, g);
 
   // 남산 보급 낙하: 지원 상자가 하늘에서 비스듬히 떨어진다
   for (const m of g.meteors) {

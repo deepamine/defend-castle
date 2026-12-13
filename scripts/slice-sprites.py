@@ -391,6 +391,60 @@ for pid, n in POSES.items():
         print(pid, 'pose grid failed', file=sys.stderr)
         continue
     result += g
+# 옥상 일꾼 쏘는 동작 (poses/allies/<무기>.png: 한 줄 3장, 겨누기, 쏘기, 되돌리기). ally-<일꾼>-<n>
+# 세 장을 같은 상자(같은 배율, 같은 왼쪽 끝, 같은 위아래)로 잘라 몸이 장마다 제자리에 있게 한다
+ALLY_POSES = {'nailgun': 'archer', 'harpoon': 'crossbow', 'welder': 'wizard', 'torch': 'pyro', 'foam': 'frost'}
+ally_meta = {}
+for fname, aid in ALLY_POSES.items():
+    f = os.path.join(ROOT, 'poses', 'allies', fname + '.png')
+    if not os.path.exists(f):
+        continue
+    a = clean(remove_white(np.array(Image.open(f).convert('RGBA'))), 160)
+    m = a[..., 3] > 0
+    rows = runs(m.any(1), gap=24)
+    y0, y1 = rows[0][0], rows[-1][1]
+    col = m[y0:y1].sum(0).astype(float)
+    xs = np.nonzero(col)[0]
+    w = (xs[-1] + 1 - xs[0]) / 3
+    cuts = [xs[0]] + [int(xs[0] + w * (k - 0.35)) + int(np.argmin(col[int(xs[0] + w * (k - 0.35)):int(xs[0] + w * (k + 0.35))])) for k in (1, 2)] + [xs[-1] + 1]
+    boxes = [bbox(a[y0:y1, cuts[k]:cuts[k + 1], 3]) for k in range(3)]
+    bw = max(b[2] - b[0] for b in boxes)
+    top = min(b[1] for b in boxes)
+    bot = max(b[3] for b in boxes)
+    k = min(1, 150 / (bot - top))
+    for n in range(3):
+        bx0 = cuts[n] + boxes[n][0]
+        piece = np.zeros((bot - top, bw, 4), np.uint8)
+        src_ = a[y0 + top:y0 + bot, bx0:min(cuts[n + 1], bx0 + bw)]
+        piece[:, :src_.shape[1]] = src_
+        im = Image.fromarray(piece).resize((max(1, round(bw * k)), max(1, round((bot - top) * k))), Image.LANCZOS)
+        pth = os.path.join(OUT, f'ally-{aid}-{n}.webp')
+        im.save(pth, 'WEBP', quality=86, method=6)
+        result.append({'name': f'ally-{aid}-{n}', 'w': im.width, 'h': im.height, 'kb': round(os.path.getsize(pth) / 1024)})
+    # 몸 가운데(겨누기 장의 몸통 상자 가운데)가 상자 폭의 몇 할인지. 게임이 발 자리를 맞출 때 쓴다
+    b0 = boxes[0]
+    ally_meta[aid] = round((b0[2] - b0[0]) / 2 / bw, 3)
+if ally_meta:
+    json.dump(ally_meta, open(os.path.join(OUT, 'ally-poses.json'), 'w'), indent=1)
+# 안내 대화창 얼굴(인물 시트에서 머리와 어깨)과 로미의 하역 장갑 (heroes.png, 1344x752 기준 자리)
+hf = src('heroes.png', 'heroes')
+if os.path.exists(hf):
+    him = Image.open(hf).convert('RGBA')
+    sx = him.width / 1344
+    for nm, box in (('face-romi', (215, 0, 415, 200)), ('face-finn', (570, 75, 750, 255)), ('face-aida', (905, 0, 1085, 180))):
+        c = him.crop(tuple(round(v * sx) for v in box)).resize((160, 160), Image.LANCZOS)
+        pth = os.path.join(OUT, nm + '.webp')
+        c.save(pth, 'WEBP', quality=86, method=6)
+        result.append({'name': nm, 'w': 160, 'h': 160, 'kb': round(os.path.getsize(pth) / 1024)})
+    g = clean(remove_white(np.array(him.crop(tuple(round(v * sx) for v in (170, 278, 264, 500))))))
+    result.append(save_box(g, 'hero-glove', 120, 220))
+# 막 사이 이야기 그림 (story/act<n>-end.png, 가로) 은 긴 변 1344 그대로
+sdir = os.path.join(ROOT, 'story')
+for f in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+    if f.endswith('.png'):
+        p = os.path.join(OUT, 'story-' + f[:-8] + '.webp')
+        Image.open(os.path.join(sdir, f)).convert('RGB').save(p, 'WEBP', quality=76, method=6)
+        result.append({'name': 'story-' + f[:-8], 'w': 1344, 'h': 752, 'kb': round(os.path.getsize(p) / 1024)})
 # 2막 보스 (투명, 왼쪽 보기)
 if os.path.exists(os.path.join(ROOT, 'boss-c2.png')):
     b2 = clean(remove_white(np.array(Image.open(os.path.join(ROOT, 'boss-c2.png')).convert('RGBA'))), 200)

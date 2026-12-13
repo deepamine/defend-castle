@@ -15,11 +15,26 @@ const lastPlay: Partial<Record<string, number>> = {};
 let lastVibe = 0;
 const MASTER_VOL = 0.55; // 차분하게 낮춘 전체 볼륨
 
+// 진동은 소리와 따로 끌 수 있다 (설정 창)
+let vibeOff = false;
 try {
   muted = localStorage.getItem('muted') === '1';
+  vibeOff = localStorage.getItem('vibe') === '0';
 } catch {
   // 저장소를 못 쓰면 기본값
 }
+
+export const isVibeOn = () => !vibeOff;
+export function setVibe(on: boolean) {
+  vibeOff = !on;
+  try {
+    localStorage.setItem('vibe', on ? '1' : '0');
+  } catch {
+    // 무시
+  }
+}
+// 세게 떨어질 때 같은 짧은 손맛 진동 (지원하는 기기에서만)
+export const buzz = (ms: number) => vibe(ms);
 
 export function isMuted() {
   return muted;
@@ -176,7 +191,7 @@ function hiss(dur: number, vol: number, filter: BiquadFilterType, f0: number, f1
 }
 
 function vibe(p: number | number[]) {
-  if (muted || !navigator.vibrate) return;
+  if (muted || vibeOff || typeof navigator === 'undefined' || !navigator.vibrate) return;
   const now = performance.now();
   if (now - lastVibe < 60) return;
   lastVibe = now;
