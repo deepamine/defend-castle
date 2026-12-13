@@ -61,6 +61,8 @@ export interface Enemy {
   held: boolean;
   thrown: boolean; // 던져졌거나 튕겨 나가 날아가는 중
   settle: number;
+  ragT: number; // 쓰러져 있던 시간 (안 일어나는 적 구제용)
+  holdT: number;
   balloon: boolean;
   floatT: number;
   charged: boolean;
@@ -138,6 +140,7 @@ export class Game {
   // 소리와 진동을 내는 쪽에 넘기는 이벤트. v는 세기나 콤보 수
   sfx?: (name: Sfx, v?: number) => void;
   private castleHitAcc = 0;
+  private stallT = 0; // 마지막 처치 뒤 흐른 시간. 웨이브가 멈추지 않게 하는 안전장치
 
   start() {
     this.enemies = [];
@@ -286,12 +289,14 @@ export class Game {
   private step() {
     const dt = DT;
     this.time += dt;
+    this.stallT += dt;
     this.bannerT = Math.max(0, this.bannerT - dt);
 
     if (this.spawnList.length) {
       this.spawnT -= dt;
       if (this.spawnT <= 0 && this.enemies.filter((e) => this.alive(e)).length < MAX_ACTIVE) {
         this.spawn(this.spawnList.pop()!);
+        this.stallT = 0;
         this.spawnT = this.spawnInterval * (0.7 + Math.random() * 0.6);
       }
     }
@@ -318,7 +323,12 @@ export class Game {
       this.castleHp = 0;
       this.releaseAll();
       this.setPhase('over');
+    } else if (!this.spawnList.length && this.stallT > 45) {
+      // 안전장치: 처치 없이 45초가 지나면 남은 적을 정리해 웨이브를 끝낸다
+      for (const e of this.enemies) if (this.alive(e)) this.kill(e, false);
+      this.stallT = 0;
     } else if (!this.spawnList.length && !this.enemies.some((e) => this.alive(e))) {
+      this.stallT = 0;
       this.releaseAll();
       if (this.wave >= WAVE_COUNT) {
         this.setPhase('win');
@@ -340,7 +350,7 @@ export class Game {
       hp: d.hp, maxHp: d.hp, s: d.s, walkT: Math.random() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
-      hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, deadT: 0, hurtT: 0,
+      hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
     });
   }
 
@@ -395,7 +405,15 @@ export class Game {
       }
     }
 
-    const grab = e.held ? this.grabOf(e) : undefined;
+    let grab = e.held ? this.grabOf(e) : undefined;
+    // 손가락 떼기를 놓쳐 잡힌 채로 남거나 너무 오래 잡힌 적은 놓아준다
+    if (e.held) e.holdT += dt;
+    if (e.held && (!grab || e.holdT > 15)) {
+      for (const [id, gr] of this.grabs) if (gr.e === e) this.grabs.delete(id);
+      e.held = false;
+      e.thrown = true;
+      grab = undefined;
+    }
     if (grab) {
       r.pin = grab.idx;
       const p = r.pts[grab.idx];
@@ -429,11 +447,12 @@ export class Game {
     let impact = 0, spike = false;
     for (const p of r.pts) {
       const vx = p.x - p.px;
-      if (p.x < -30) {
-        p.x = -30;
+      // 화면 밖으로 나가면 손가락으로 집을 수 없으니 화면 안에 가둔다
+      if (p.x < 6) {
+        p.x = 6;
         p.px = p.x + vx * 0.5;
-      } else if (p.x > W + 30) {
-        p.x = W + 30;
+      } else if (p.x > W - 6) {
+        p.x = W - 6;
         p.px = p.x + vx * 0.5;
       }
       if (p.y > GROUND) {
@@ -456,12 +475,15 @@ export class Game {
 
     if (e.held) {
       e.settle = 0;
+      e.ragT = 0;
       return;
     }
     const vh = r.vel(HIP), vd = r.vel(HEAD);
     if (Math.hypot(vh.x, vh.y) < 60 && Math.hypot(vd.x, vd.y) < 80) e.settle += dt;
     else e.settle = 0;
-    if (e.settle > 0.6 && e.state === 'rag') this.getUp(e);
+    if (e.state === 'rag') e.ragT += dt;
+    // 떨리거나 끼어서 멈추지 못해도 6초 뒤에는 일어난다
+    if (e.state === 'rag' && (e.settle > 0.6 || e.ragT > 6)) this.getUp(e);
   }
 
   // 바닥에 닿은 점을 되튕기고 수직 충돌 속도를 돌려준다
@@ -507,7 +529,7 @@ export class Game {
     e.rag = null;
     e.state = 'walk';
     e.thrown = e.charged = false;
-    e.settle = e.floatT = 0;
+    e.settle = e.floatT = e.ragT = e.holdT = 0;
   }
 
   damage(e: Enemy, d: number, byThrow = false) {
@@ -534,6 +556,7 @@ export class Game {
     }
     this.popBalloon(e);
     this.kills++;
+    this.stallT = 0;
     if (byThrow) this.bumpCombo();
     const mul = Math.min(10, Math.max(1, this.combo));
     this.score += KINDS[e.kind].score * mul;
@@ -792,9 +815,10 @@ export class Game {
     return undefined;
   }
 
-  private releaseAll() {
+  releaseAll() {
     for (const g of this.grabs.values()) {
       g.e.held = false;
+      g.e.thrown = true;
       if (g.e.rag) g.e.rag.pin = -1;
     }
     this.grabs.clear();
@@ -803,6 +827,8 @@ export class Game {
   // ---- 입력 (논리 좌표) ----
   pointerDown(id: number, x: number, y: number) {
     if (this.phase !== 'play') return;
+    // 같은 포인터 id가 다시 눌렸다면 이전 떼기 이벤트를 놓친 것이니 먼저 놓는다
+    if (this.grabs.has(id)) this.pointerUp(id);
     if (this.grabs.size >= (this.has('multi') ? 2 : 1)) return;
     let best: Enemy | null = null, bd = 38;
     for (const e of this.enemies) {
@@ -833,6 +859,7 @@ export class Game {
       }
     });
     best.held = true;
+    best.holdT = 0;
     best.settle = 0;
     best.thrown = false;
     this.sfx?.('grab');

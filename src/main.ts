@@ -38,6 +38,8 @@ function toLogical(ev: PointerEvent) {
 }
 cv.addEventListener('pointerdown', (ev) => {
   ev.preventDefault();
+  // 첫 손가락이 새로 닿았다면 다른 손가락은 떨어져 있어야 한다. 남은 잡기는 놓친 떼기 이벤트다
+  if (ev.isPrimary) game.releaseAll();
   try {
     cv.setPointerCapture(ev.pointerId);
   } catch {
@@ -46,13 +48,17 @@ cv.addEventListener('pointerdown', (ev) => {
   const p = toLogical(ev);
   game.pointerDown(ev.pointerId, p.x, p.y);
 });
-cv.addEventListener('pointermove', (ev) => {
+// 손가락이 게임 영역 밖(위아래 여백)으로 나가도 놓치지 않게 window에서 받는다
+window.addEventListener('pointermove', (ev) => {
   const p = toLogical(ev);
   game.pointerMove(ev.pointerId, p.x, p.y);
 });
 const up = (ev: PointerEvent) => game.pointerUp(ev.pointerId);
-cv.addEventListener('pointerup', up);
-cv.addEventListener('pointercancel', up);
+window.addEventListener('pointerup', up);
+window.addEventListener('pointercancel', up);
+cv.addEventListener('lostpointercapture', up);
+window.addEventListener('blur', () => game.releaseAll());
+document.addEventListener('visibilitychange', () => game.releaseAll());
 document.addEventListener('contextmenu', (ev) => ev.preventDefault());
 
 // ---- 화면 ----
