@@ -152,6 +152,15 @@ function drawCastle(ctx: CanvasRenderingContext2D) {
   ctx.stroke();
 }
 
+// 공유 이미지용: 바닥 가운데가 (x, groundY)에 오게 성을 그린다
+export function drawCastleAt(ctx: CanvasRenderingContext2D, x: number, groundY: number, scale: number) {
+  ctx.save();
+  ctx.translate(x - CASTLE_X * scale, groundY - GROUND * scale);
+  ctx.scale(scale, scale);
+  drawCastle(ctx);
+  ctx.restore();
+}
+
 function buildBackground(scale: number) {
   const { c, ctx } = makeCanvas(W, H, scale);
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND);

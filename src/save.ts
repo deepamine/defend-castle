@@ -21,6 +21,8 @@ export interface SaveData {
   stats: Record<string, number>; // 누적 기록 (업적)
   ach: string[]; // 보상 받은 업적
   daily: { day: string; best: number; plays: number; total: number };
+  ads?: { day: string; used: Record<string, number>; finished: number; lastInter: number }; // ads.ts
+  shareDay?: string; // 공유 보상을 받은 날
 }
 
 function fresh(): SaveData {
