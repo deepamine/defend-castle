@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      game_ref:
+        description: '게임 빌드에 쓸 브랜치 (비우면 이 브랜치). docs/art 문서는 항상 이 브랜치 것을 쓴다'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -20,12 +25,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.game_ref || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      # 아트 시안 같은 정적 문서를 /art/ 경로로 함께 올린다
+      - uses: actions/checkout@v4
+        with:
+          path: _self
+      - run: if [ -d _self/docs/art ]; then cp -r _self/docs/art dist/art; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
