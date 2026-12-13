@@ -52,12 +52,19 @@ function make(n: number): StageDef {
   // 첫 장 앞쪽은 종류를 하나씩 소개한다
   if (n === 1) mix = { basic: 1 };
   else if (n < 4) mix = { basic: 1 - (mix.balloon ?? 0), balloon: mix.balloon ?? 0 };
+  // 4스테이지부터는 성 위 아군이 강해진 만큼 적이 더 많고 촘촘하고, 중갑병 몫이 조금 크다
+  const early = n < 4;
+  if (!early) {
+    const add = Math.min(mix.basic ?? 0, 0.05 + 0.03 * d);
+    mix = { ...mix, basic: (mix.basic ?? 0) - add, heavy: (mix.heavy ?? 0) + add };
+  }
+  const dense = early ? 1 : 1.3 + 0.2 * d;
   const count = boss ? 3 : 2 + (i >= 3 ? 1 : 0) + (i >= 7 ? 1 : 0);
   const waves: WaveDef[] = [];
   for (let w = 0; w < count; w++) {
     waves.push({
-      count: Math.round((9 + 26 * d) * (1 + 0.2 * w) * (th.count ?? 1)),
-      interval: Math.max(0.36, (1.4 - 0.95 * d) * (1 - 0.06 * w) * (th.interval ?? 1)),
+      count: Math.round((9 + 26 * d) * (1 + 0.2 * w) * (th.count ?? 1) * dense),
+      interval: Math.max(0.32, (1.4 - 0.95 * d) * (1 - 0.06 * w) * (th.interval ?? 1) * (early ? 1 : 0.88)),
       mix,
       speedMul: (1 + 0.8 * d + 0.05 * w) * (th.speed ?? 1),
       boss: boss && w === count - 1,
@@ -81,7 +88,7 @@ export function makeDaily(seed: number, rnd: () => number): StageDef {
   for (let w = 0; w < 4; w++) {
     const th = THEMES[1 + Math.floor(rnd() * (THEMES.length - 1))];
     waves.push({
-      count: Math.round((16 + 6 * w) * (th.count ?? 1)),
+      count: Math.round((16 + 6 * w) * (th.count ?? 1) * 1.3),
       interval: Math.max(0.4, 0.95 * (1 - 0.07 * w) * (th.interval ?? 1)),
       mix: th.mix,
       speedMul: (1.3 + 0.06 * w) * (th.speed ?? 1),
