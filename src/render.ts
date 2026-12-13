@@ -1,3 +1,4 @@
+import type { AllyType } from './allies';
 import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
 import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
 import { t as tr } from './content/texts';
@@ -452,8 +453,9 @@ function drawEnemy(ctx: C2, e: Enemy, pts: Pt[], time: number, frozen: boolean) 
   }
 }
 
-// 아군: 탑 위 궁수와 망루의 주술사
-let allySpr: { archer: Spr; mage: Spr } | null = null;
+// 아군: 양쪽 탑의 궁수와 석궁병, 망루의 마법사와 화염술사, 서리술사
+const FROST = '#cfe9ef', FROST_ROBE = '#4f6670';
+let allySpr: Record<AllyType, Spr> | null = null;
 function getAllies() {
   if (allySpr) return allySpr;
   const S = bgScale / CASTLE_SCALE;
@@ -475,6 +477,28 @@ function getAllies() {
       g.fillRect(-11, -15, 2, 3);
     }
   }, [-24, -42, 44, 46], S, 41);
+  // 석궁병: 넓은 어깨와 투구, 앞으로 내민 쇠뇌
+  const crossbow = part((g, c) => {
+    fillJag(g, [[-10, 0], [10, 0], [9, -18], [4, -24], [-5, -24], [-9, -18]], c.b, 0.6, 5);
+    blob(g, 0, -27, 6.5, 5.5, c.rim ? c.b : mix(c.d, PAL.stone, 0.45), 0.08);
+    fillJag(g, [[-8, -27], [8, -27], [6, -31], [-6, -31]], c.rim ? c.b : PAL.stone, 0.4, 5);
+    g.strokeStyle = c.rim ? c.b : PAL.cd;
+    g.lineWidth = 3;
+    line(g, -2, -15, 17, -15);
+    g.strokeStyle = c.a;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(12, -15, 8, -1.3, 1.3);
+    g.stroke();
+    if (!c.rim) {
+      g.fillStyle = PAL.cd;
+      g.fillRect(-3, -28, 8, 2);
+      eye(g, 2.5, -27, PAL.eye, 0.8);
+      g.strokeStyle = PAL.bone;
+      g.lineWidth = 1;
+      line(g, 4, -15, 21, -15);
+    }
+  }, [-24, -42, 50, 46], S, 43);
   const mage = part((g, c) => {
     fillJag(g, [[-9, 0], [9, 0], [6, -20], [0, -34], [-6, -20]], c.rim ? c.b : PAL.banner, 0.6, 5);
     if (!c.rim) {
@@ -486,7 +510,31 @@ function getAllies() {
       glow(g, 12, -32, 14, PAL.toxic, 0.7);
     }
   }, [-24, -48, 48, 52], S, 42);
-  allySpr = { archer, mage };
+  // 화염술사: 그을린 두건과 손바닥 위 불
+  const pyro = part((g, c) => {
+    fillJag(g, [[-10, 0], [10, 0], [7, -18], [2, -32], [-3, -36], [-6, -20]], c.rim ? c.b : mix(PAL.banner, PAL.orange, 0.25), 0.7, 5);
+    if (!c.rim) {
+      fillJag(g, [[-10, 0], [10, 0], [9, -5], [-9, -5]], mix(PAL.cd, PAL.banner, 0.4), 0.5, 5);
+      blob(g, 1, -21, 3.4, 3.8, c.d);
+      eye(g, 2, -21, PAL.orange, 0.9);
+      glow(g, 12, -18, 16, PAL.orange, 0.85);
+      fillJag(g, [[9, -14], [15, -14], [13, -20], [12, -25], [10, -19]], '#ffd27a', 0.6, 3);
+    }
+  }, [-24, -48, 48, 52], S, 44);
+  // 서리술사: 빛바랜 청회색 옷과 얼음 지팡이
+  const frost = part((g, c) => {
+    fillJag(g, [[-9, 0], [9, 0], [6, -20], [0, -34], [-6, -20]], c.rim ? c.b : FROST_ROBE, 0.6, 5);
+    if (!c.rim) {
+      blob(g, 1, -21, 3.4, 3.8, c.d);
+      eye(g, 2, -21, FROST, 0.9);
+      g.strokeStyle = c.d;
+      g.lineWidth = 1.6;
+      line(g, 11, 2, 11, -28);
+      glow(g, 11, -32, 14, FROST, 0.8);
+      fillJag(g, [[11, -38], [14, -32], [11, -26], [8, -32]], FROST, 0.3, 3);
+    }
+  }, [-24, -48, 48, 52], S, 45);
+  allySpr = { archer, crossbow, wizard: mage, pyro, frost };
   return allySpr;
 }
 
@@ -693,14 +741,18 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.drawImage(sp.c, -sp.ax, -sp.ay, sp.w, sp.h);
     ctx.restore();
   };
-  for (let i = 0; i < Math.min(g.allies.L, 2); i++) ally(al.archer, 172 + (i ? 10 : -10), 494, 1);
-  for (let i = 0; i < Math.min(g.allies.R, 2); i++) ally(al.archer, 278 + (i ? 10 : -10), 494, -1);
-  for (let i = 0; i < g.allies.M; i++) ally(al.mage, 225 + (g.allies.M > 1 ? (i ? 11 : -11) : 0), 530, 1);
+  // 탑 폭 안에 나란히 선다 (쏘는 자리와 같은 간격)
+  const row = (list: { type: AllyType }[], x0: number, y: number, flip: number) =>
+    list.forEach((u, i) => ally(al[u.type], x0 + (i - (list.length - 1) / 2) * 10, y, flip));
+  row(g.allies.L, 172, 494, 1);
+  row(g.allies.R, 278, 494, -1);
+  row(g.allies.M, 225, 530, 1);
   ctx.restore();
   // 탑마다 현재/정원
-  outlinedText(ctx, `🏹${g.allies.L}/${g.cap('L')}`, cx(172), cy(590), 13, g.allies.L >= g.cap('L') ? '#ffb3a7' : PAL.bone);
-  outlinedText(ctx, `🏹${g.allies.R}/${g.cap('R')}`, cx(278), cy(590), 13, g.allies.R >= g.cap('R') ? '#ffb3a7' : PAL.bone);
-  if (g.cap('M') > 0) outlinedText(ctx, `🔮${g.allies.M}/${g.cap('M')}`, CASTLE_X, cy(535), 12, '#e8ffc0');
+  const nL = g.allies.L.length, nR = g.allies.R.length, nM = g.allies.M.length;
+  outlinedText(ctx, `🏹${nL}/${g.cap('L')}`, cx(172), cy(590), 13, nL >= g.cap('L') ? '#ffb3a7' : PAL.bone);
+  outlinedText(ctx, `🏹${nR}/${g.cap('R')}`, cx(278), cy(590), 13, nR >= g.cap('R') ? '#ffb3a7' : PAL.bone);
+  outlinedText(ctx, `🔮${nM}/${g.cap('M')}`, CASTLE_X, cy(535), 12, nM >= g.cap('M') ? '#ffb3a7' : '#e8ffc0');
 
   // 가시
   if (g.has('spikes')) {
@@ -726,7 +778,12 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const fade = e.state === 'dead' ? Math.max(0, Math.min(1, 1 - (e.deadT - 1.6))) : 1;
     if (fade <= 0) continue;
     ctx.globalAlpha = fade;
-    drawEnemy(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0);
+    drawEnemy(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0 || e.slowT > 0);
+    // 타는 적: 몸 위에 흔들리는 불빛
+    if (e.burnT > 0 && e.state !== 'dead') {
+      const c = g.center(e);
+      glow(ctx, c.x + Math.sin(g.time * 13 + e.id) * 3, c.y - 6 * e.s, 16 * e.s, PAL.orange, 0.55 + 0.2 * Math.sin(g.time * 17 + e.id));
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -748,16 +805,44 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     glow(ctx, x, y, 34, PAL.orange, 0.7);
   }
 
-  // 화살
-  ctx.strokeStyle = PAL.bone;
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  for (const a of g.arrows) {
-    const sp = Math.hypot(a.vx, a.vy) || 1;
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(a.x - (a.vx / sp) * 12, a.y - (a.vy / sp) * 12);
+  // 화살과 쇠뇌 살
+  for (const [kind, w, len, col] of [['arrow', 1.8, 12, PAL.bone], ['bolt', 3, 16, '#d8d2b0']] as const) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    for (const a of g.arrows) {
+      if (a.kind !== kind) continue;
+      const sp = Math.hypot(a.vx, a.vy) || 1;
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(a.x - (a.vx / sp) * len, a.y - (a.vy / sp) * len);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
+  // 불덩이와 얼음 조각
+  for (const a of g.arrows) {
+    if (a.kind === 'fire') {
+      glow(ctx, a.x, a.y, 20, PAL.orange, 0.8);
+      ctx.fillStyle = '#ffd27a';
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (a.kind === 'ice') {
+      glow(ctx, a.x, a.y, 14, FROST, 0.6);
+      const ang = Math.atan2(a.vy, a.vx);
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(ang);
+      ctx.fillStyle = FROST;
+      ctx.beginPath();
+      ctx.moveTo(7, 0);
+      ctx.lineTo(0, 3.5);
+      ctx.lineTo(-7, 0);
+      ctx.lineTo(0, -3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
 
   // 효과
   for (const f of g.effects) {
@@ -801,6 +886,29 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2, r = 8 + 26 * k;
         ctx.fillRect(f.x + Math.cos(a) * r - 2, f.y + Math.sin(a) * r - 2, 5, 3);
+      }
+    } else if (f.kind === 'flame') {
+      const k = f.t / EFFECT_LIFE.flame;
+      ctx.globalAlpha = 1 - k;
+      glow(ctx, f.x, f.y, 30 + 50 * k, PAL.orange, 0.9);
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 14 + 56 * k, 0, Math.PI * 2);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffd27a';
+      ctx.stroke();
+    } else if (f.kind === 'frost') {
+      const k = f.t / EFFECT_LIFE.frost;
+      ctx.globalAlpha = 1 - k;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 10 + 42 * k, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(FROST, 0.3);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = FROST;
+      ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3, r = 10 + 40 * k;
+        line(ctx, f.x + Math.cos(a) * r * 0.5, f.y + Math.sin(a) * r * 0.5, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r);
       }
     } else burst(ctx, f.x, f.y, f.t / 0.3, 22);
   }

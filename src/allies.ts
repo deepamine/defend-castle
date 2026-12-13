@@ -1,0 +1,30 @@
+// 성 위 아군 종류. 지도 상점의 병사 탭에서 고용하면 모든 스테이지를 그 병사들과 시작한다.
+// 성 안에 적을 떨어뜨려 얻는 아군은 지금처럼 양쪽 탑이면 궁수, 가운데 망루면 마법사.
+// 숫자(공격 간격, 피해)는 game.ts 의 ALLY_STATS 에서 바꾼다.
+
+import { t } from './content/texts';
+
+export type AllyType = 'archer' | 'crossbow' | 'wizard' | 'pyro' | 'frost';
+
+export interface AllyDef {
+  id: AllyType;
+  icon: string;
+  name: string;
+  desc: string;
+  home: 'side' | 'mid'; // side: 양쪽 탑, mid: 가운데 망루. 자리가 없으면 다른 탑으로 간다
+  max: number; // 최대 고용 수
+  cost: (lv: number) => number; // lv는 이미 고용한 수
+}
+
+const a = (id: AllyType, icon: string, home: AllyDef['home'], max: number, cost: AllyDef['cost']): AllyDef => ({
+  id, icon, home, max, cost, name: t(`allies.${id}.name`), desc: t(`allies.${id}.desc`),
+});
+
+export const ALLIES: AllyDef[] = [
+  a('archer', '🏹', 'side', 4, (lv) => 40 + lv * 40),
+  a('crossbow', '🎯', 'side', 3, (lv) => 70 + lv * 70),
+  a('wizard', '🔮', 'mid', 2, (lv) => 60 + lv * 70),
+  a('pyro', '🔥', 'mid', 2, (lv) => 110 + lv * 90),
+  a('frost', '❄️', 'mid', 2, (lv) => 90 + lv * 80),
+];
+export const allyDef = (id: AllyType) => ALLIES.find((d) => d.id === id)!;

@@ -3,6 +3,8 @@ import { CARDS, Card } from './cards';
 import { StageDef } from './stages';
 import * as save from './save';
 import { t as tr } from './content/texts';
+import type { AllyType } from './allies';
+import { ALLIES } from './allies';
 
 // 논리 해상도 9:16
 export const W = 450, H = 800, GROUND = 690;
@@ -15,7 +17,7 @@ export const cy = (y: number) => GROUND - (GROUND - y) * CASTLE_SCALE;
 export const CASTLE_L = cx(150), CASTLE_R = cx(300);
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
-const MAX_ACTIVE = 26;
+const MAX_ACTIVE = 32;
 
 export interface Rect { l: number; r: number; t: number }
 // 성벽, 양쪽 탑, 가운데 망루
@@ -68,6 +70,9 @@ export interface Enemy {
   impCd: number;
   deadT: number;
   hurtT: number;
+  slowT: number; // 서리술사에게 맞아 느려진 남은 시간
+  burnT: number; // 화염술사에게 맞아 타는 남은 시간
+  burnDps: number;
 }
 
 export interface Popup { x: number; y: number; text: string; color: string; size: number; t: number; life: number }
@@ -77,8 +82,10 @@ export type Effect =
   | { kind: 'spark'; x: number; y: number; t: number }
   | { kind: 'pop'; x: number; y: number; t: number }
   | { kind: 'pillar'; x: number; y: number; t: number }
-  | { kind: 'magic'; x: number; y: number; t: number };
-export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45 };
+  | { kind: 'magic'; x: number; y: number; t: number }
+  | { kind: 'flame'; x: number; y: number; t: number }
+  | { kind: 'frost'; x: number; y: number; t: number };
+export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45, flame: 0.5, frost: 0.5 };
 // 탑 위치 (성 좌표 기준 x를 줄인 값)
 export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTLE_X };
 const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80 };
@@ -88,7 +95,22 @@ export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: 
 export const POWER_IDS = ['meteor', 'freeze', 'slow'] as const;
 export type PowerId = (typeof POWER_IDS)[number];
 
-export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
+// 아군이 쏘는 것: 화살(궁수), 쇠뇌 살(석궁병), 불덩이(화염술사), 얼음 조각(서리술사)
+export type ShotKind = 'arrow' | 'bolt' | 'fire' | 'ice';
+export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean; kind: ShotKind; g: number }
+export interface Ally { type: AllyType; t: number } // t: 다음 공격까지 남은 시간
+
+// 아군 공격 간격(초)과 사거리(성 가운데에서 떨어진 거리). 피해는 shoot/hitShot 에 있다
+export const ALLY_STATS: Record<AllyType, { cd: number; range: number }> = {
+  archer: { cd: 3.0, range: 260 },
+  crossbow: { cd: 3.4, range: 320 },
+  wizard: { cd: 4.5, range: 300 },
+  pyro: { cd: 5.5, range: 300 },
+  frost: { cd: 3.2, range: 300 },
+};
+// 고용한 병사를 탑에 세우는 순서: 드문 병사부터
+const DEPLOY: AllyType[] = ['crossbow', 'pyro', 'frost', 'wizard', 'archer'];
+const armored = (e: Enemy) => e.kind === 'heavy' || e.kind === 'giant';
 
 interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
 
@@ -120,7 +142,8 @@ export class Game {
   shake = 0;
   time = 0;
   slow = 1;
-  allies: Record<Tower, number> = { L: 0, R: 0, M: 0 };
+  allies: Record<Tower, Ally[]> = { L: [], R: [], M: [] };
+  bonusCap = 0; // 선발 궁수 부스터: 이번 판만 양쪽 탑 정원 +1
   gold = 0; // 이번 스테이지에서 번 금화. 끝나면 저장된 금화에 더한다
   bannerT = 0;
   bossBannerT = 0;
@@ -144,8 +167,6 @@ export class Game {
   private spawnT = 0;
   private spawnInterval = 1;
   private speedMul = 1;
-  private archerT = 0;
-  private mageT = 0;
   private nextId = 1;
   private pairHits = new Map<number, number>(); // 같은 두 적이 계속 맞부딪혀 콤보가 부풀지 않게
   onPhase?: (p: Phase) => void;
@@ -170,7 +191,14 @@ export class Game {
     this.arrows = [];
     this.grabs.clear();
     this.cards.clear();
-    this.allies = o.allyStart ? { L: 1, R: 1, M: 0 } : { L: 0, R: 0, M: 0 };
+    this.allies = { L: [], R: [], M: [] };
+    this.bonusCap = o.allyStart ? 1 : 0;
+    // 상점에서 고용한 병사를 탑에 세운다. 자리가 모자라면 남는 병사는 이번 판에 못 나온다
+    for (const ty of DEPLOY) for (let i = 0; i < save.hired(ty); i++) this.place(ty);
+    if (o.allyStart) {
+      this.place('archer');
+      this.place('archer');
+    }
     this.castleHp = this.maxHp();
     this.bossBannerT = 0;
     this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
@@ -205,15 +233,36 @@ export class Game {
     const st = this.stage!;
     return [true, this.castleHp >= this.maxHp() * st.hpGoal, this.maxCombo >= st.comboGoal];
   }
-  get archers() {
-    return this.allies.L + this.allies.R;
+  // 탑에 선 아군 수
+  get allyCount() {
+    return this.allies.L.length + this.allies.R.length + this.allies.M.length;
+  }
+  // 아군을 빈 자리에 세운다. 궁수, 석궁병은 양쪽 탑부터, 마법사 무리는 망루부터
+  place(type: AllyType) {
+    const home = ALLIES.find((d) => d.id === type)!.home;
+    const free = (t: Tower) => this.allies[t].length < this.cap(t);
+    const side: Tower = this.allies.L.length <= this.allies.R.length ? 'L' : 'R';
+    const other: Tower = side === 'L' ? 'R' : 'L';
+    const order: Tower[] = home === 'mid' ? ['M', side, other] : [side, other, 'M'];
+    for (const t of order) {
+      if (!free(t)) continue;
+      this.allies[t].push({ type, t: 0.8 + 0.4 * this.allyCount });
+      return t;
+    }
+    return null;
   }
   maxHp() {
     return MAX_HP + 20 * this.upg('wall') + (this.sk('d4') ? 40 : 0) + this.bonusHp;
   }
   cap(t: Tower) {
-    if (t === 'M') return this.sk('a4') ? 2 : this.sk('a2') ? 1 : 0;
-    return 1 + this.upg('cap');
+    const c = save.towerCaps();
+    return t === 'M' ? c.mid : c.side + this.bonusCap;
+  }
+  arrowMul() {
+    return 1 + 0.25 * this.upg('arrow');
+  }
+  spellMul() {
+    return 1 + 0.2 * this.upg('spell');
   }
   private castleDmgMul() {
     return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1);
@@ -398,8 +447,7 @@ export class Game {
 
     for (const e of this.enemies) this.updateEnemy(e, dt);
     this.collideProjectiles();
-    this.updateArchers(dt);
-    this.updateMages(dt);
+    this.updateAllies(dt);
     if (this.sk('d2')) this.castleHp = Math.min(this.maxHp(), this.castleHp + 0.3 * dt);
     this.updateArrows(dt);
 
@@ -451,6 +499,7 @@ export class Game {
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
       hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
+      slowT: 0, burnT: 0, burnDps: 0,
     });
   }
 
@@ -466,6 +515,12 @@ export class Game {
     e.hitCd = Math.max(0, e.hitCd - dt);
     e.impCd = Math.max(0, e.impCd - dt);
     e.hurtT = Math.max(0, e.hurtT - dt);
+    e.slowT = Math.max(0, e.slowT - dt);
+    if (e.burnT > 0) {
+      e.burnT -= dt;
+      this.damage(e, e.burnDps * dt);
+    }
+    const slowMul = e.slowT > 0 ? 0.45 : 1;
 
     if (e.state === 'walk' || e.state === 'attack') {
       if (this.freezeT > 0) {
@@ -475,13 +530,13 @@ export class Game {
       e.walkT += dt;
       if (e.state === 'walk') {
         const tx = e.dir > 0 ? CASTLE_L - 8 * e.s : CASTLE_R + 8 * e.s;
-        e.x += e.dir * e.speed * dt;
+        e.x += e.dir * e.speed * slowMul * dt;
         if ((e.x - tx) * e.dir >= 0) {
           e.x = tx;
           e.state = 'attack';
         }
       } else {
-        const d = KINDS[e.kind].dps * this.castleDmgMul() * dt;
+        const d = KINDS[e.kind].dps * this.castleDmgMul() * (e.slowT > 0 ? 0.5 : 1) * dt;
         this.castleHp -= d;
         this.castleHitAcc += d;
         if (this.sk('d3')) this.damage(e, 8 * dt);
@@ -695,7 +750,7 @@ export class Game {
 
   // 떨어진 위치의 탑. 가운데 망루는 마법사 자리이고, 마법사가 없으면 가까운 쪽 탑으로 보낸다
   private towerFor(x: number): Tower | null {
-    const free = (t: Tower) => this.allies[t] < this.cap(t);
+    const free = (t: Tower) => this.allies[t].length < this.cap(t);
     if (x < cx(197.5)) return free('L') ? 'L' : null;
     if (x > cx(252.5)) return free('R') ? 'R' : null;
     if (this.cap('M') > 0) return free('M') ? 'M' : null;
@@ -704,7 +759,7 @@ export class Game {
   }
 
   private convert(e: Enemy, t: Tower) {
-    this.allies[t]++;
+    this.allies[t].push({ type: t === 'M' ? 'wizard' : 'archer', t: 1 });
     this.converts++;
     e.state = 'dead';
     e.deadT = 99;
@@ -721,34 +776,6 @@ export class Game {
     for (const b of this.enemies) {
       if (b === src || b.state === 'dead' || b.held) continue;
       if (Math.abs(this.center(b).x - c.x) < 60) this.damage(b, 20, true);
-    }
-  }
-
-  private updateMages(dt: number) {
-    const m = this.allies.M;
-    if (!m) return;
-    this.mageT -= dt;
-    if (this.mageT > 0) return;
-    this.mageT = 4.5 / m;
-    let target: Enemy | null = null, bd = 300;
-    for (const e of this.enemies) {
-      if (e.state === 'dead' || e.held) continue;
-      const d = Math.abs(this.center(e).x - CASTLE_X);
-      if (d < bd) {
-        bd = d;
-        target = e;
-      }
-    }
-    if (!target) return;
-    const c = this.center(target);
-    this.effects.push({ kind: 'bolt', pts: [CASTLE_X, cy(410), c.x, c.y], t: 0 });
-    this.effects.push({ kind: 'magic', x: c.x, y: c.y, t: 0 });
-    this.sfx?.('zap');
-    const dmg = 30 * (this.sk('a4') ? 1.5 : 1);
-    for (const e of this.enemies) {
-      if (e.state === 'dead' || e.held) continue;
-      const ce = this.center(e);
-      if (Math.hypot(ce.x - c.x, ce.y - c.y) < 55) this.damage(e, dmg);
     }
   }
 
@@ -869,57 +896,147 @@ export class Game {
     }
   }
 
-  private updateArchers(dt: number) {
-    if (!this.archers) return;
-    this.archerT -= dt;
-    if (this.archerT > 0) return;
-    this.archerT = Math.max(0.35, (3 / this.archers) * (this.sk('a1') ? 0.7 : 1));
-    let target: Enemy | null = null, bd = 260;
+  // 탑 위 아군이 저마다 공격 간격마다 쏜다
+  private updateAllies(dt: number) {
+    for (const tw of ['L', 'R', 'M'] as Tower[]) {
+      const list = this.allies[tw];
+      list.forEach((u, i) => {
+        u.t -= dt;
+        if (u.t > 0) return;
+        const off = (i - (list.length - 1) / 2) * 10 * CASTLE_SCALE;
+        const fx = (tw === 'M' ? CASTLE_X : TOWER_X[tw]) + off, fy = tw === 'M' ? cy(410) : cy(492);
+        if (!this.shoot(u.type, fx, fy)) {
+          u.t = 0.3; // 사거리 안에 적이 없으면 곧 다시 본다
+          return;
+        }
+        const cd = ALLY_STATS[u.type].cd * (u.type === 'archer' && this.sk('a1') ? 0.7 : 1);
+        u.t = cd * (0.9 + Math.random() * 0.2);
+      });
+    }
+  }
+
+  // 사거리 안에서 점수가 가장 낮은 적. 점수는 성 가운데에서 떨어진 거리에 종류별 가산
+  private pick(range: number, score: (e: Enemy, d: number) => number) {
+    let best: Enemy | null = null, bs = Infinity;
     for (const e of this.enemies) {
       if (e.state === 'dead' || e.held) continue;
       const d = Math.abs(this.center(e).x - CASTLE_X);
-      if (d < bd) {
-        bd = d;
-        target = e;
+      if (d > range) continue;
+      const v = score(e, d);
+      if (v < bs) {
+        bs = v;
+        best = e;
       }
     }
-    if (!target) return;
+    return best;
+  }
+
+  private shoot(type: AllyType, fx: number, fy: number) {
+    const range = ALLY_STATS[type].range;
+    let target: Enemy | null;
+    if (type === 'crossbow') target = this.pick(range, (e, d) => d - (armored(e) ? 400 : 0)); // 중갑병, 거인부터
+    else if (type === 'frost') target = this.pick(range, (e, d) => d + (e.slowT > 0 ? 250 : 0) - (armored(e) ? 120 : 0)); // 안 느려진 적, 무거운 적부터
+    else if (type === 'pyro') {
+      // 적이 몰린 곳
+      target = this.pick(range, (e, d) => {
+        const c = this.center(e);
+        let n = 0;
+        for (const o of this.enemies) if (o.state !== 'dead' && Math.abs(this.center(o).x - c.x) < 70) n++;
+        return d - 70 * n;
+      });
+    } else target = this.pick(range, (_e, d) => d);
+    if (!target) return false;
     const c = this.center(target);
-    const side: Tower = c.x < CASTLE_X ? (this.allies.L ? 'L' : 'R') : this.allies.R ? 'R' : 'L';
-    const fx = TOWER_X[side], fy = cy(492);
-    const T = 0.55 + Math.abs(c.x - fx) / 900;
-    const tx = target.state === 'walk' ? c.x + target.dir * target.speed * T : c.x;
-    const g = GRAVITY * 0.5;
-    this.arrows.push({ x: fx, y: fy, vx: (tx - fx) / T, vy: (c.y - fy) / T - 0.5 * g * T, t: 0, dead: false });
+
+    if (type === 'wizard') {
+      this.effects.push({ kind: 'bolt', pts: [fx, fy, c.x, c.y], t: 0 });
+      this.effects.push({ kind: 'magic', x: c.x, y: c.y, t: 0 });
+      this.sfx?.('zap');
+      const dmg = 30 * (this.sk('a4') ? 1.5 : 1) * this.spellMul();
+      for (const e of this.enemies) {
+        if (e.state === 'dead' || e.held) continue;
+        const ce = this.center(e);
+        if (Math.hypot(ce.x - c.x, ce.y - c.y) < 55) this.damage(e, dmg);
+      }
+      return true;
+    }
+    // 날아가는 시간 T와 중력으로 포물선을 맞춘다. 걷는 적은 앞으로 갈 자리를 노린다
+    const dist = Math.abs(c.x - fx);
+    const [T, gm] = type === 'crossbow' ? [0.22 + dist / 1500, 0.12] : type === 'pyro' ? [0.75 + dist / 900, 0.5] : type === 'frost' ? [0.5 + dist / 1100, 0.3] : [0.55 + dist / 900, 0.5];
+    const slow = target.slowT > 0 ? 0.45 : 1;
+    const tx = target.state === 'walk' ? c.x + target.dir * target.speed * slow * T : c.x;
+    const g = GRAVITY * gm;
+    const kind: ShotKind = type === 'crossbow' ? 'bolt' : type === 'pyro' ? 'fire' : type === 'frost' ? 'ice' : 'arrow';
+    this.arrows.push({ x: fx, y: fy, vx: (tx - fx) / T, vy: (c.y - fy) / T - 0.5 * g * T, t: 0, dead: false, kind, g });
+    return true;
   }
 
   private updateArrows(dt: number) {
     for (const a of this.arrows) {
-      a.vy += GRAVITY * 0.5 * dt;
+      a.vy += a.g * dt;
       a.x += a.vx * dt;
       a.y += a.vy * dt;
       a.t += dt;
-      if (a.y > GROUND || a.t > 3) a.dead = true;
+      if (a.y > GROUND || a.t > 3) {
+        a.dead = true;
+        // 불덩이와 얼음은 땅에 떨어져도 터진다
+        if (a.kind === 'fire' || a.kind === 'ice') this.burst(a, Math.min(a.y, GROUND - 6));
+      }
       if (a.dead) continue;
       for (const e of this.enemies) {
         if (e.state === 'dead' || e.held) continue;
         const c = this.center(e);
         if (Math.hypot(c.x - a.x, c.y - a.y) < 16 * e.s) {
-          this.damage(e, (e.kind === 'heavy' || e.kind === 'giant' ? 16 : 28) * (1 + 0.25 * this.upg('arrow')));
           a.dead = true;
-          if (this.sk('a3')) {
-            this.effects.push({ kind: 'spark', x: a.x, y: a.y, t: 0 });
-            for (const o of this.enemies) {
-              if (o === e || o.state === 'dead' || o.held) continue;
-              const co = this.center(o);
-              if (Math.hypot(co.x - a.x, co.y - a.y) < 32) this.damage(o, 12);
-            }
-          }
+          this.hitShot(a, e);
           break;
         }
       }
     }
     this.arrows = this.arrows.filter((a) => !a.dead);
+  }
+
+  private hitShot(a: Arrow, e: Enemy) {
+    if (a.kind === 'fire' || a.kind === 'ice') {
+      this.burst(a, a.y);
+      return;
+    }
+    if (a.kind === 'bolt') {
+      // 석궁: 갑옷을 뚫는다. 중갑병과 거인에게 가장 세다
+      this.damage(e, (armored(e) ? 75 : 35) * this.arrowMul());
+      this.effects.push({ kind: 'spark', x: a.x, y: a.y, t: 0 });
+      return;
+    }
+    this.damage(e, (armored(e) ? 16 : 28) * this.arrowMul());
+    if (this.sk('a3')) {
+      this.effects.push({ kind: 'spark', x: a.x, y: a.y, t: 0 });
+      for (const o of this.enemies) {
+        if (o === e || o.state === 'dead' || o.held) continue;
+        const co = this.center(o);
+        if (Math.hypot(co.x - a.x, co.y - a.y) < 32) this.damage(o, 12);
+      }
+    }
+  }
+
+  // 불덩이: 넓게 터지고 불을 붙인다. 얼음: 좁게 터지고 느리게 만든다
+  private burst(a: Arrow, y: number) {
+    const fire = a.kind === 'fire', r = fire ? 70 : 52, m = this.spellMul();
+    this.effects.push({ kind: fire ? 'flame' : 'frost', x: a.x, y, t: 0 });
+    this.sfx?.(fire ? 'impact' : 'zap', 700);
+    for (const e of this.enemies) {
+      if (e.state === 'dead' || e.held) continue;
+      const c = this.center(e);
+      const d = Math.hypot(c.x - a.x, c.y - y);
+      if (d > r) continue;
+      if (fire) {
+        e.burnT = 3;
+        e.burnDps = 8 * m;
+        this.damage(e, 34 * m * (1 - 0.4 * (d / r)));
+      } else {
+        e.slowT = 4;
+        this.damage(e, 12 * m);
+      }
+    }
   }
 
   private grabOf(e: Enemy) {

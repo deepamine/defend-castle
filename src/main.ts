@@ -1,7 +1,8 @@
 import './fonts/fonts.css';
 import './style.css';
 import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
-import { SHOP, TREE } from './shop';
+import { SHOP, TREE, ShopItem } from './shop';
+import { ALLIES } from './allies';
 import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily } from './stages';
 import * as meta from './meta';
 import { onFonts, carve, KR, GOLD } from './art';
@@ -610,8 +611,9 @@ function usePower(id: PowerId) {
 }
 
 // ---- 상점과 기술 트리 (지도에서만) ----
-let shopTab: 'shop' | 'tree' = 'shop';
-function openShop(tab: 'shop' | 'tree') {
+type ShopTab = 'shop' | 'army' | 'tree';
+let shopTab: ShopTab = 'shop';
+function openShop(tab: ShopTab) {
   shopTab = tab;
   overlay.className = 'dim scroll';
   renderShop();
@@ -624,34 +626,52 @@ function renderShop() {
       <p class="hint">${t('shop.hint')}</p>
       <div class="tabs">
         <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">${t('shop.tabShop')}</button>
+        <button data-tab="army" class="${shopTab === 'army' ? 'on' : ''}">${t('shop.tabArmy')}</button>
         <button data-tab="tree" class="${shopTab === 'tree' ? 'on' : ''}">${t('shop.tabTree')}</button>
       </div>
       <div class="pane"></div>
     </div>`;
   overlay.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) =>
     b.addEventListener('click', () => {
-      shopTab = b.dataset.tab as 'shop' | 'tree';
+      shopTab = b.dataset.tab as ShopTab;
       renderShop();
     }),
   );
   const pane = overlay.querySelector('.pane')!;
+  const item = (icon: string, name: string, desc: string, state: string, cost: number | null, buy: () => boolean) => {
+    const b = document.createElement('button');
+    b.className = 'item';
+    b.disabled = cost === null || cost > gold;
+    b.innerHTML = `<span class="ic">${icon}</span><span class="tx"><b>${name}</b><small>${desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
+    b.addEventListener('click', () => {
+      if (buy()) {
+        play('card');
+        renderShop();
+      }
+    });
+    pane.append(b);
+  };
+  const shopItem = (it: ShopItem) => {
+    const lv = save.upg(it.id), caps = save.towerCaps();
+    const state =
+      it.id === 'cap' ? t('shop.capLevel', { n: caps.side, lv, max: it.max }) : it.id === 'capM' ? t('shop.capMLevel', { n: caps.mid, lv, max: it.max }) : t('shop.level', { lv, max: it.max });
+    item(it.icon, it.name, it.desc, state, save.shopCost(it.id), () => save.buy(it.id));
+  };
   if (shopTab === 'shop') {
     pane.className = 'pane items';
-    for (const it of SHOP) {
-      const cost = save.shopCost(it.id);
-      const lv = save.upg(it.id);
-      const state = it.id === 'cap' ? t('shop.capLevel', { n: 1 + lv, lv, max: it.max }) : t('shop.level', { lv, max: it.max });
-      const b = document.createElement('button');
-      b.className = 'item';
-      b.disabled = cost === null || cost > gold;
-      b.innerHTML = `<span class="ic">${it.icon}</span><span class="tx"><b>${it.name}</b><small>${it.desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
-      b.addEventListener('click', () => {
-        if (save.buy(it.id)) {
-          play('card');
-          renderShop();
-        }
-      });
-      pane.append(b);
+    for (const it of SHOP) if (!it.army) shopItem(it);
+  } else if (shopTab === 'army') {
+    // 병사: 고용한 병사는 모든 스테이지를 탑 위에서 시작한다. 탑 자리보다 많으면 남는 병사는 못 나온다
+    pane.className = 'pane items';
+    const slots = save.slotTotal(), n = save.hiredTotal();
+    const note = document.createElement('p');
+    note.className = 'hint army-note';
+    note.innerHTML = t(n > slots ? 'shop.armyOver' : 'shop.armySlots', { n, slots });
+    pane.append(note);
+    for (const it of SHOP) if (it.army) shopItem(it);
+    for (const d of ALLIES) {
+      const lv = save.hired(d.id);
+      item(d.icon, d.name, d.desc, t('shop.hired', { lv, max: d.max }), save.hireCost(d.id), () => save.hire(d.id));
     }
   } else {
     pane.className = 'pane tree';

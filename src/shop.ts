@@ -9,12 +9,15 @@ export interface ShopItem {
   desc: string;
   max: number; // 최대 단계, 0이면 제한 없음
   cost: (lv: number) => number; // lv는 이미 산 횟수
+  army?: boolean; // 병사 탭에 보인다 (탑 자리, 마력)
 }
 
 export const SHOP: ShopItem[] = [
   { id: 'wall', icon: '🧱', name: t('shop.items.wall.name'), desc: t('shop.items.wall.desc'), max: 6, cost: (lv) => 80 + lv * 70 },
-  { id: 'cap', icon: '🏰', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 3, cost: (lv) => 120 + lv * 120 },
-  { id: 'arrow', icon: '🎯', name: t('shop.items.arrow.name'), desc: t('shop.items.arrow.desc'), max: 5, cost: (lv) => 80 + lv * 70 },
+  { id: 'cap', icon: '🏰', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 3, cost: (lv) => 60 + lv * 70, army: true },
+  { id: 'capM', icon: '🗼', name: t('shop.items.capM.name'), desc: t('shop.items.capM.desc'), max: 2, cost: (lv) => 80 + lv * 90, army: true },
+  { id: 'arrow', icon: '🎯', name: t('shop.items.arrow.name'), desc: t('shop.items.arrow.desc'), max: 5, cost: (lv) => 80 + lv * 70, army: true },
+  { id: 'spell', icon: '✨', name: t('shop.items.spell.name'), desc: t('shop.items.spell.desc'), max: 4, cost: (lv) => 90 + lv * 80, army: true },
   { id: 'greedy', icon: '🪙', name: t('shop.items.greedy.name'), desc: t('shop.items.greedy.desc'), max: 5, cost: (lv) => 100 + lv * 90 },
 ];
 

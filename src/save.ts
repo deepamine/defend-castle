@@ -3,6 +3,7 @@
 
 import { STAGES, CHAPTERS, PER_CHAPTER } from './stages';
 import { SHOP, TREE } from './shop';
+import { ALLIES, AllyType, allyDef } from './allies';
 import { t } from './content/texts';
 
 const KEY = 'dc.save.v1';
@@ -107,6 +108,31 @@ export function buy(id: string) {
   save();
   return true;
 }
+// 탑 정원: 양쪽 탑은 1 + 탑 증축, 가운데 망루는 1 + 망루 증축 + 기술(높은 망루, 대마법사)
+export function towerCaps() {
+  return { side: 1 + upg('cap'), mid: 1 + upg('capM') + (sk('a2') ? 1 : 0) + (sk('a4') ? 1 : 0) };
+}
+export function slotTotal() {
+  const c = towerCaps();
+  return c.side * 2 + c.mid;
+}
+
+// 병사 고용: 고용 수는 ups 의 'hire.<종류>' 에 둔다
+export const hired = (id: AllyType) => upg(`hire.${id}`);
+export function hireCost(id: AllyType) {
+  const d = allyDef(id), lv = hired(id);
+  return lv >= d.max ? null : d.cost(lv);
+}
+export function hire(id: AllyType) {
+  const c = hireCost(id);
+  if (c === null || c > S.gold) return false;
+  S.gold -= c;
+  S.ups[`hire.${id}`] = hired(id) + 1;
+  save();
+  return true;
+}
+export const hiredTotal = () => ALLIES.reduce((n, d) => n + hired(d.id), 0);
+
 // 가지 안에서 아직 안 배운 첫 칸만 배울 수 있다
 export function skillState(id: string): 'owned' | 'next' | 'locked' {
   if (sk(id)) return 'owned';
