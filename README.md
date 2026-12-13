@@ -88,3 +88,10 @@ export interface AdProvider {
 - 웹(AdSense): AdSense 계정과 사이트 승인 뒤 H5 게임 광고(Ad Placement API, `adBreak`)를 쓴다. `index.html`에 광고 스크립트를 넣고, `showRewarded`는 `adBreak({ type: 'reward', beforeReward, adViewed, adDismissed })`로, `showInterstitial`은 `adBreak({ type: 'next' })`로 감싼 provider를 만들어 `setProvider(...)`로 넣는다. 광고가 없을 때(`adBreakDone`의 상태가 not ready) 보상을 줄지 정한다.
 - 앱(AdMob): Capacitor로 감싼 뒤 `@capacitor-community/admob` 같은 플러그인으로 provider를 만든다. 보상형은 `prepareRewardVideoAd` 뒤 `showRewardVideoAd`, 전면은 `prepareInterstitial` 뒤 `showInterstitial`. 광고 ID는 저장소에 두지 말고 빌드 때 넣는다. 아동 대상 설정과 개인 맞춤 광고 동의를 먼저 정한다.
 - 횟수 제한과 전면 광고 주기는 `ads.ts`의 `DAY_CAP`, `INTER`에서만 바꾼다.
+
+## 화면 글 고치는 법
+
+게임에 나오는 글은 모두 `src/content/texts.ko.json` 한 파일에 있다. 코드에 한국어 글을 직접 쓰지 말고 이 파일에 키를 추가한 뒤 `t('키', { n })`로 부른다. `{n}` 같은 중괄호 자리는 게임이 숫자나 이름으로 채운다.
+
+- 편집기: https://deepamine.github.io/defend-castle/edit.html 에서 고치고 미리보기로 확인한 뒤, JSON 복사, GitHub에서 저장, 붙여 넣고 Commit changes. main에 들어가면 Pages 배포로 게임이 바뀐다.
+- 미리보기는 `?texts=preview` 주소로 열 때만 편집기에서 고친 글(브라우저 localStorage)을 쓴다. 보통 주소는 늘 파일의 글을 쓴다.

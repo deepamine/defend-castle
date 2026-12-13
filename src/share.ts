@@ -4,6 +4,7 @@
 import { drawCastleAt } from './render';
 import { data, save } from './save';
 import { dayKey } from './meta';
+import { t } from './content/texts';
 
 export const SHARE_URL = 'https://deepamine.github.io/defend-castle/';
 export const SHARE_GOLD = 30;
@@ -59,7 +60,7 @@ export function resultImage(info: ShareInfo) {
   ctx.fillRect(0, 690, W, H - 690);
   drawCastleAt(ctx, W / 2, 690, 1.2);
   // 글
-  text(ctx, '집어던져! 성주', W / 2, 70, 46, '#ffd23f');
+  text(ctx, t('game.name'), W / 2, 70, 46, '#ffd23f');
   text(ctx, info.title, W / 2, 140, 58);
   if (info.sub) text(ctx, info.sub, W / 2, 196, 28);
   if (info.stars !== null) for (let i = 0; i < 3; i++) star(ctx, W / 2 + (i - 1) * 104, i === 1 ? 262 : 278, i === 1 ? 50 : 42, i < info.stars);
@@ -74,8 +75,8 @@ export function resultImage(info: ShareInfo) {
   ctx.font = '900 30px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
   ctx.fillStyle = '#6a5a3a';
   ctx.textAlign = 'center';
-  ctx.fillText('점수', W / 2 - 150, 775);
-  ctx.fillText('최대 콤보', W / 2 + 150, 775);
+  ctx.fillText(t('share.image.score'), W / 2 - 150, 775);
+  ctx.fillText(t('share.image.maxCombo'), W / 2 + 150, 775);
   ctx.font = '900 48px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
   ctx.fillStyle = '#1e1e24';
   ctx.fillText(String(info.score), W / 2 - 150, 825);
@@ -99,7 +100,7 @@ export async function shareResult(c: HTMLCanvasElement, msg: string): Promise<'s
       return 'shared';
     }
     if (navigator.share) {
-      await navigator.share({ title: '집어던져! 성주', text: msg, url: SHARE_URL });
+      await navigator.share({ title: t('game.name'), text: msg, url: SHARE_URL });
       return 'shared';
     }
   } catch (e) {
