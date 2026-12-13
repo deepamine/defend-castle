@@ -1,6 +1,7 @@
 import { DT, Ragdoll, HIP, HEAD } from './physics';
 import { CARDS, Card } from './cards';
-import { SHOP, TREE } from './shop';
+import { StageDef } from './stages';
+import * as save from './save';
 
 // 논리 해상도 9:16
 export const W = 450, H = 800, GROUND = 690;
@@ -13,7 +14,6 @@ export const cy = (y: number) => GROUND - (GROUND - y) * CASTLE_SCALE;
 export const CASTLE_L = cx(150), CASTLE_R = cx(300);
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
-export const WAVE_COUNT = 5;
 const MAX_ACTIVE = 26;
 
 export interface Rect { l: number; r: number; t: number }
@@ -25,9 +25,9 @@ export const CASTLE_RECTS: Rect[] = [
   { l: 200, r: 250, t: 470 },
 ].map((r) => ({ l: cx(r.l), r: cx(r.r), t: cy(r.t) }));
 
-export type Kind = 'basic' | 'balloon' | 'heavy';
+export type Kind = 'basic' | 'balloon' | 'heavy' | 'giant';
 export type EState = 'walk' | 'attack' | 'rag' | 'dead';
-export type Phase = 'title' | 'play' | 'pick' | 'shop' | 'over' | 'win';
+export type Phase = 'title' | 'map' | 'play' | 'pick' | 'over' | 'win';
 export type Tower = 'L' | 'R' | 'M';
 
 interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
@@ -35,16 +35,9 @@ export const KINDS: Record<Kind, KindDef> = {
   basic: { hp: 100, speed: 25, dps: 5.5, s: 1, score: 10 },
   balloon: { hp: 80, speed: 28, dps: 4.5, s: 0.95, score: 15 },
   heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
+  // 보스: 들 수 없다. 다른 적을 던져 부딪히거나 화살, 마법으로 잡는다. 체력은 스테이지마다 정한다
+  giant: { hp: 1000, speed: 9, dps: 10, s: 2.2, score: 500 },
 };
-
-interface WaveDef { count: number; interval: number; mix: Partial<Record<Kind, number>>; speedMul: number }
-const WAVES: WaveDef[] = [
-  { count: 12, interval: 1.4, mix: { basic: 1 }, speedMul: 1 },
-  { count: 22, interval: 0.8, mix: { basic: 0.7, balloon: 0.3 }, speedMul: 1.3 },
-  { count: 30, interval: 0.6, mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, speedMul: 1.5 },
-  { count: 38, interval: 0.48, mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, speedMul: 1.7 },
-  { count: 48, interval: 0.4, mix: { basic: 0.45, balloon: 0.3, heavy: 0.25 }, speedMul: 1.85 },
-];
 
 export interface Enemy {
   id: number;
@@ -87,7 +80,7 @@ export type Effect =
 export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45 };
 // 탑 위치 (성 좌표 기준 x를 줄인 값)
 export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTLE_X };
-const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8 };
+const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
@@ -115,6 +108,7 @@ export class Game {
   score = 0;
   kills = 0;
   wave = 0;
+  stage: StageDef | null = null;
   combo = 0;
   comboT = 0;
   maxCombo = 0;
@@ -122,11 +116,9 @@ export class Game {
   time = 0;
   slow = 1;
   allies: Record<Tower, number> = { L: 0, R: 0, M: 0 };
-  gold = 0;
-  waveBonus = 0;
-  ups = new Map<string, number>(); // 상점 단계
-  skills = new Set<string>(); // 기술 트리
+  gold = 0; // 이번 스테이지에서 번 금화. 끝나면 저장된 금화에 더한다
   bannerT = 0;
+  bossBannerT = 0;
   private acc = 0;
   private spawnList: Kind[] = [];
   private spawnT = 0;
@@ -142,19 +134,19 @@ export class Game {
   private castleHitAcc = 0;
   private stallT = 0; // 마지막 처치 뒤 흐른 시간. 웨이브가 멈추지 않게 하는 안전장치
 
-  start() {
+  startStage(def: StageDef) {
+    this.stage = def;
     this.enemies = [];
     this.popups = [];
     this.effects = [];
     this.arrows = [];
     this.grabs.clear();
     this.cards.clear();
-    this.ups.clear();
-    this.skills.clear();
     this.allies = { L: 0, R: 0, M: 0 };
-    this.castleHp = MAX_HP;
+    this.castleHp = this.maxHp();
+    this.bossBannerT = 0;
     this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
-    this.shake = this.time = this.gold = this.waveBonus = 0;
+    this.shake = this.time = this.gold = 0;
     this.slow = 1;
     this.startWave(1);
   }
@@ -169,16 +161,27 @@ export class Game {
     return 1 + 0.5 * this.lvl('heavy') + (this.sk('t1') ? 0.2 : 0);
   }
   upg(id: string) {
-    return this.ups.get(id) ?? 0;
+    return save.upg(id);
   }
   sk(id: string) {
-    return this.skills.has(id);
+    return save.sk(id);
+  }
+  get waveCount() {
+    return this.stage?.waves.length ?? 0;
+  }
+  get boss() {
+    return this.enemies.find((e) => e.kind === 'giant' && e.state !== 'dead');
+  }
+  // 별 3개: 성 지키기, 성 체력 목표, 최대 콤보 목표
+  starGoals() {
+    const st = this.stage!;
+    return [true, this.castleHp >= this.maxHp() * st.hpGoal, this.maxCombo >= st.comboGoal];
   }
   get archers() {
     return this.allies.L + this.allies.R;
   }
   maxHp() {
-    return MAX_HP + 25 * this.upg('wall') + (this.sk('d4') ? 40 : 0);
+    return MAX_HP + 20 * this.upg('wall') + (this.sk('d4') ? 40 : 0);
   }
   cap(t: Tower) {
     if (t === 'M') return this.sk('a4') ? 2 : this.sk('a2') ? 1 : 0;
@@ -188,46 +191,15 @@ export class Game {
     return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1);
   }
 
-  // ---- 상점과 기술 트리 ----
-  shopCost(id: string) {
-    const it = SHOP.find((i) => i.id === id)!;
-    const lv = this.upg(id);
-    if (it.max && lv >= it.max) return null;
-    if (id === 'repair' && this.castleHp >= this.maxHp()) return null;
-    return it.cost(lv);
-  }
-  buy(id: string) {
-    if (this.phase !== 'shop') return false;
-    const c = this.shopCost(id);
-    if (c === null || c > this.gold) return false;
-    this.gold -= c;
-    this.ups.set(id, this.upg(id) + 1);
-    if (id === 'repair') this.castleHp = Math.min(this.maxHp(), this.castleHp + 30);
-    if (id === 'wall') this.castleHp += 25;
-    this.sfx?.('card');
-    return true;
-  }
-  // 가지 안에서 아직 안 배운 첫 칸만 배울 수 있다
-  skillState(id: string): 'owned' | 'next' | 'locked' {
-    if (this.sk(id)) return 'owned';
-    for (const b of TREE) {
-      const i = b.nodes.findIndex((n) => n.id === id);
-      if (i >= 0) return i === 0 || this.sk(b.nodes[i - 1].id) ? 'next' : 'locked';
-    }
-    return 'locked';
-  }
-  learn(id: string) {
-    if (this.phase !== 'shop' || this.skillState(id) !== 'next') return false;
-    const node = TREE.flatMap((b) => b.nodes).find((n) => n.id === id)!;
-    if (node.cost > this.gold) return false;
-    this.gold -= node.cost;
-    this.skills.add(id);
-    if (id === 'd4') this.castleHp += 40;
-    this.sfx?.('convert');
-    return true;
-  }
-  nextWave() {
-    if (this.phase === 'shop') this.startWave(this.wave + 1);
+  // 지도로 돌아갈 때 판을 비운다
+  toMap() {
+    this.releaseAll();
+    this.stage = null;
+    this.enemies = [];
+    this.arrows = [];
+    this.effects = [];
+    this.popups = [];
+    this.setPhase('map');
   }
 
   private setPhase(p: Phase) {
@@ -236,14 +208,15 @@ export class Game {
   }
 
   private startWave(n: number) {
-    const def = WAVES[n - 1];
+    const def = this.stage!.waves[n - 1];
     this.wave = n;
     const list: Kind[] = [];
     for (const [k, frac] of Object.entries(def.mix) as [Kind, number][]) {
       for (let i = 0; i < Math.round(def.count * frac); i++) list.push(k);
     }
     shuffle(list);
-    // 처음 두 명은 기본 졸개로 시작
+    // 처음 두 명은 기본 졸개로 시작하고 보스는 그 다음에 나온다
+    if (def.boss) list.push('giant');
     list.push('basic', 'basic');
     this.spawnList = list;
     this.spawnInterval = def.interval;
@@ -259,7 +232,7 @@ export class Game {
     if (id === 'repair') this.castleHp = Math.min(this.maxHp(), this.castleHp + 40);
     this.cards.set(id, this.lvl(id) + 1);
     this.sfx?.('card');
-    this.setPhase('shop');
+    this.startWave(this.wave + 1);
   }
 
   private pickChoices() {
@@ -291,6 +264,8 @@ export class Game {
     this.time += dt;
     this.stallT += dt;
     this.bannerT = Math.max(0, this.bannerT - dt);
+    this.bossBannerT = Math.max(0, this.bossBannerT - dt);
+    const boss = this.boss;
 
     if (this.spawnList.length) {
       this.spawnT -= dt;
@@ -299,13 +274,20 @@ export class Game {
         this.stallT = 0;
         this.spawnT = this.spawnInterval * (0.7 + Math.random() * 0.6);
       }
+    } else if (boss) {
+      // 보스가 살아 있는 동안 던질 졸개가 계속 나온다
+      this.spawnT -= dt;
+      if (this.spawnT <= 0) {
+        if (this.enemies.filter((e) => this.alive(e)).length < 8) this.spawn(Math.random() < 0.25 ? 'balloon' : 'basic');
+        this.spawnT = 2.2;
+      }
     }
 
     for (const e of this.enemies) this.updateEnemy(e, dt);
     this.collideProjectiles();
     this.updateArchers(dt);
     this.updateMages(dt);
-    if (this.sk('d2')) this.castleHp = Math.min(this.maxHp(), this.castleHp + 0.2 * dt);
+    if (this.sk('d2')) this.castleHp = Math.min(this.maxHp(), this.castleHp + 0.3 * dt);
     this.updateArrows(dt);
 
     for (const p of this.popups) p.t += dt;
@@ -323,18 +305,17 @@ export class Game {
       this.castleHp = 0;
       this.releaseAll();
       this.setPhase('over');
-    } else if (!this.spawnList.length && this.stallT > 45) {
+    } else if (!this.spawnList.length && !boss && this.stallT > 45) {
       // 안전장치: 처치 없이 45초가 지나면 남은 적을 정리해 웨이브를 끝낸다
       for (const e of this.enemies) if (this.alive(e)) this.kill(e, false);
       this.stallT = 0;
     } else if (!this.spawnList.length && !this.enemies.some((e) => this.alive(e))) {
       this.stallT = 0;
       this.releaseAll();
-      if (this.wave >= WAVE_COUNT) {
+      if (this.wave >= this.waveCount) {
+        this.gold += this.stage!.clearGold;
         this.setPhase('win');
       } else {
-        this.waveBonus = 10 + 5 * this.wave;
-        this.gold += this.waveBonus;
         this.pickChoices();
         this.setPhase('pick');
       }
@@ -343,11 +324,17 @@ export class Game {
 
   private spawn(kind: Kind) {
     const d = KINDS[kind];
+    const hp = kind === 'giant' ? this.stage!.bossHp : d.hp;
+    if (kind === 'giant') {
+      this.bossBannerT = 2.6;
+      this.shake = 8;
+      this.sfx?.('wave');
+    }
     const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
     this.enemies.push({
       id: this.nextId++, kind, state: 'walk', x: dir > 0 ? -18 : W + 18, dir,
       speed: d.speed * this.speedMul * (0.9 + Math.random() * 0.2),
-      hp: d.hp, maxHp: d.hp, s: d.s, walkT: Math.random() * 3,
+      hp, maxHp: hp, s: d.s, walkT: Math.random() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
       hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
@@ -562,7 +549,13 @@ export class Game {
     this.score += KINDS[e.kind].score * mul;
     // 금화: 종류별 기본 + 콤보 보너스 + 높이 떨어뜨린 보너스
     const high = byThrow && e.lastImpact > 1100;
-    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1)) + Math.floor(mul / 2) + (high ? 2 : 0);
+    if (e.kind === 'giant') {
+      this.shake = 14;
+      this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 50, t: 0 });
+      this.sfx?.('boom');
+      this.popup(CASTLE_X, 250, '보스 처치!', '#ffd23f', 36, 1.6);
+    }
+    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy'))) + Math.floor(mul / 2) + (high ? 2 : 0);
     this.gold += g;
     const c = e.rag.center();
     this.popup(c.x, c.y - 40, `+${g}G${high ? ' 높이!' : ''}`, '#ffd23f', 17, 0.9);
@@ -688,8 +681,8 @@ export class Game {
       a.charged = false;
       this.lightning(a);
     }
-    if (b.kind === 'heavy') {
-      // 중갑병은 쓰러지지 않고 위에서 떨어진 적에 크게 다친다
+    if (b.kind === 'heavy' || b.kind === 'giant') {
+      // 중갑병과 거인은 쓰러지지 않고 위에서 떨어진 적에 크게 다친다
       this.damage(b, rs * 0.16 * this.fallMul() * (this.sk('t2') ? 1.5 : 1), true);
       a.rag!.addVel(-vx * 0.5, -vy * 0.5 - 200);
       return;
@@ -715,7 +708,7 @@ export class Game {
       const d = Math.hypot(cb.x - c.x, cb.y - c.y);
       if (d > 72) continue;
       const f = 1 - d / 72;
-      if (b.kind !== 'heavy') {
+      if (b.kind !== 'heavy' && b.kind !== 'giant') {
         if (!b.rag) {
           b.rag = new Ragdoll(b.x, GROUND, b.s);
           b.state = 'rag';
@@ -793,7 +786,7 @@ export class Game {
         if (e.state === 'dead' || e.held) continue;
         const c = this.center(e);
         if (Math.hypot(c.x - a.x, c.y - a.y) < 16 * e.s) {
-          this.damage(e, (e.kind === 'heavy' ? 16 : 28) * (1 + 0.3 * this.upg('arrow')));
+          this.damage(e, (e.kind === 'heavy' || e.kind === 'giant' ? 16 : 28) * (1 + 0.25 * this.upg('arrow')));
           a.dead = true;
           if (this.sk('a3')) {
             this.effects.push({ kind: 'spark', x: a.x, y: a.y, t: 0 });
@@ -832,7 +825,7 @@ export class Game {
     if (this.grabs.size >= (this.has('multi') ? 2 : 1)) return;
     let best: Enemy | null = null, bd = 38;
     for (const e of this.enemies) {
-      if (e.state === 'dead' || e.held) continue;
+      if (e.state === 'dead' || e.held || e.kind === 'giant') continue;
       let d: number;
       if (e.rag) {
         d = Math.min(...e.rag.pts.map((p) => Math.hypot(p.x - x, p.y - y)));
