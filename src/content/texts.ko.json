@@ -1,10 +1,10 @@
 {
   "game": {
-    "name": "집어던져! 성주"
+    "name": "The Lazy King"
   },
   "title": {
-    "logo": "집어던져!<br>성주",
-    "tag": "(가제)",
+    "logo": "The Lazy King",
+    "tag": "성지키기",
     "howTo": "다가오는 적을 손가락으로 집어<br>높이 던지고 떨어뜨려 성을 지키세요.<br>던진 적으로 다른 적을 쓰러뜨리면 콤보!<br>성 안에 떨어뜨리면 아군이 됩니다.",
     "continue": "이어하기",
     "start": "시작하기",
@@ -149,7 +149,7 @@
     "imageAlt": "결과 이미지",
     "rewardReady": "오늘 처음 공유하면 💰 {g}",
     "rewardTaken": "오늘 공유 보상은 받았습니다",
-    "message": "집어던져! 성주 {title}{stars} 점수 {score}, 최대 콤보 {combo}",
+    "message": "The Lazy King {title}{stars} 점수 {score}, 최대 콤보 {combo}",
     "now": "📤 공유하기",
     "copied": "링크를 복사했습니다",
     "shared": "공유했습니다",
