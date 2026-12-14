@@ -41,7 +41,7 @@ export function setVol(k: VolKey, v: number) {
   node?.gain.setTargetAtTime(k === 'master' ? masterLevel() : vols[k], ac.currentTime, 0.03);
 }
 
-// 진동은 소리와 따로 끌 수 있다 (설정 창)
+// 진동은 소리와 따로 끈다 (설정 창). 소리를 꺼도 진동은 진동 칸 설정대로
 let vibeOff = false;
 try {
   muted = localStorage.getItem('muted') === '1';
@@ -237,7 +237,7 @@ function hiss(dur: number, vol: number, filter: BiquadFilterType, f0: number, f1
 }
 
 function vibe(p: number | number[]) {
-  if (muted || vibeOff || typeof navigator === 'undefined' || !navigator.vibrate) return;
+  if (vibeOff || typeof navigator === 'undefined' || !navigator.vibrate) return;
   const now = performance.now();
   if (now - lastVibe < 60) return;
   lastVibe = now;

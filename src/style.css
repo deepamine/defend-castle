@@ -715,6 +715,7 @@ html, body { background: var(--wood); background-color: #34210f; }
 #game { word-break: keep-all; overflow-wrap: break-word; }
 /* 설정 창: 소리와 진동 두 칸을 한 줄에 놓아 닫기 단추까지 한 화면에 들어오게 */
 .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.toggles .pack b { white-space: nowrap; }
 /* 설정 창의 소리 스타일 셋은 한 줄에 세 칸 */
 .sheet .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .sheet .packs .pack small { font-size: 11px; line-height: 1.25; }
