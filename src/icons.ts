@@ -2,9 +2,10 @@ import { spriteUrl, SpriteName } from './sprites';
 // 화면 버튼과 HUD에 쓰는 작은 그림 아이콘 (이모지 대신). 24x24 SVG를 글자처럼 줄에 끼워 쓴다.
 // 글(texts.ko.json)에서는 [[이름]]으로 넣는다. 예: "[[parts]] +{gold}"
 
-const K = '#0c1020'; // 테두리 남색
-const BRASS = '#e0a94a', BRASS_D = '#9a6a22', BRICK = '#b5482f', BLUE = '#4a8fe0', BLUE_L = '#9cc8ff';
-const PAPER = '#f3e6d0', STEEL = '#9aa7b8', STEEL_D = '#5a6678', ORANGE = '#f0904a', RED = '#e8413c', GREEN = '#7ccf6a';
+// 2026-12-15 UI v6: 그림과 같은 세계의 네 색(먹, 종이, 종이 그늘, 올리브와 강철)만 쓴다. 놋쇠, 벽돌, 파랑, 초록, 빨강을 뺐다
+const K = '#26302a'; // 먹 선
+const BRASS = '#efe6d0', BRASS_D = '#8a8f86', BRICK = '#6b6f4a', BLUE = '#8a8f86', BLUE_L = '#e2d6b8';
+const PAPER = '#efe6d0', STEEL = '#c9c6b6', STEEL_D = '#8a8f86', ORANGE = '#e2d6b8', RED = '#26302a', GREEN = '#6b6f4a';
 
 const sw = `stroke="${K}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
 
@@ -83,7 +84,8 @@ const PIC: Record<string, string> = {
 
 export function icon(name: string, cls = '') {
   // PIC 에 없으면 같은 이름의 그림(tree-t1, shop-wall, booster-hp, power-meteor 등)을 찾는다
-  const pic = spriteUrl((PIC[name] ?? name) as SpriteName);
+  // 새 아이콘 시트(art/flat/ui6/icons6.png)가 오면 그것을 먼저 쓴다
+  const pic = spriteUrl(`ui6-ic-${name}` as SpriteName) || spriteUrl((PIC[name] ?? name) as SpriteName);
   if (pic) return `<img class="ico pic ${name === 'mute' ? 'off' : ''} ${cls}" src="${pic}" alt="" aria-hidden="true">`;
   const body = ICONS[name];
   if (!body) return '';

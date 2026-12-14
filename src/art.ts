@@ -439,9 +439,12 @@ export function tornBanner(g: C2, x: number, y: number, w: number, h: number, co
 }
 
 // ---- 깎은 돌 글자 ----
-export const CIN = "'Cinzel', 'Trajan Pro', Georgia, serif";
-// 한글 글꼴: Hahmlet (src/fonts). 캔버스 글자는 굵기 800으로 쓴다
-export const KR = "'Hahmlet', 'Apple SD Gothic Neo', 'Noto Serif KR', serif";
+// 글씨는 여기와 style.css 맨 위 --f-head, --f-body 에서만 정한다 (src/fonts/fonts.css)
+// 본문: BB Body (IBM Plex Sans KR 을 줄인 것), 제목: 검은고딕 (Black Han Sans). 둘 다 숫자 너비가 고정이다
+export const KR = "'BB Body', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+export const HEAD = "'Black Han Sans', 'BB Body', 'Apple SD Gothic Neo', sans-serif";
+// 로고 아래 영문 부제 (예전 Cinzel 자리). 본문 글씨를 자간 넓혀 쓴다
+export const CIN = KR;
 export const GOLD = ['#fff1c8', '#e0a94a', '#8a5a1a'], BONE = ['#ffffff', '#f3e6d0', '#a8987e'], TOXF = ['#e2f3ff', '#6cc6ff', '#1c4592'];
 export interface Carved { c: HTMLCanvasElement; W: number; H: number }
 export interface CarveOpt {
@@ -528,6 +531,33 @@ export function carve(str: string, o: CarveOpt): Carved {
   }
   return { c: T, W, H };
 }
+// 포스터 글자: 평면 색 면, 굵은 먹 테두리, 아래로 어긋난 먹 판 하나 (그라디언트, 빛, 흐린 그림자 없음)
+export function flatText(str: string, o: { font: string; size: number; S: number; fill?: string; ink?: string; track?: number; drop?: number }): Carved {
+  const tm = mk(4, 4).getContext('2d')!;
+  tm.font = o.font;
+  const tr = o.track || 0, ch = [...str], ws = ch.map((c) => tm.measureText(c).width + tr), tw = ws.reduce((a, b) => a + b, 0) - tr;
+  const sw = Math.max(3, o.size * 0.16), drop = o.drop ?? Math.max(2, o.size * 0.08), pad = Math.ceil(sw + drop + 4);
+  const W = Math.ceil(tw + pad * 2), H = Math.ceil(o.size * 1.3 + pad * 2), base = pad + o.size * 1.02;
+  const { c: T, g: t } = surface(W, H, o.S);
+  const run = (dx: number, dy: number, f: (k: string, x: number, y: number) => void) => {
+    let x = pad;
+    ch.forEach((k, i) => {
+      if (k !== ' ') f(k, x + ws[i] / 2 + dx, base + dy);
+      x += ws[i];
+    });
+  };
+  t.font = o.font;
+  t.textAlign = 'center';
+  t.textBaseline = 'alphabetic';
+  t.lineJoin = 'round';
+  t.lineWidth = sw;
+  t.strokeStyle = t.fillStyle = o.ink || '#26302a';
+  run(0, drop, (k, x, y) => (t.strokeText(k, x, y), t.fillText(k, x, y)));
+  run(0, 0, (k, x, y) => t.strokeText(k, x, y));
+  t.fillStyle = o.fill || '#efe6d0';
+  run(0, 0, (k, x, y) => t.fillText(k, x, y));
+  return { c: T, W, H };
+}
 export function place(g: C2, T: Carved, cx: number, cy: number, o: { s?: number; rot?: number; alpha?: number; shadow?: boolean; sb?: number; so?: number; glow?: string; gb?: number; px?: number } = {}) {
   const s = o.s || 1, w = T.W * s, h = T.H * s, x = cx - w / 2, y = cy - h / 2, px = o.px || 1;
   g.save();
@@ -564,7 +594,7 @@ if (typeof document !== 'undefined' && document.fonts) {
     fontWatchers.forEach((f) => f());
   };
   document.fonts.addEventListener?.('loadingdone', bump);
-  Promise.all([document.fonts.load(`900 40px Cinzel`, 'MILE ZERO'), document.fonts.load(`800 40px Hahmlet`, '블루버드남산지키기웨이브콤보베스퍼의기체등장스테이지골목을지켰다0123456789')]).then(bump, () => 0);
+  Promise.all([document.fonts.load(`400 40px 'Black Han Sans'`, '블루버드남산지키기웨이브콤보기체등장스테이지골목을지켰다0123456789'), document.fonts.load(`700 40px 'BB Body'`, '블루버드 MILE ZERO 0123456789')]).then(bump, () => 0);
 }
 
 
@@ -1248,8 +1278,8 @@ export function drawLogo(cv: HTMLCanvasElement) {
     g.fillStyle = PAPER;
     g.fillText(str, x, y);
   };
-  text(t('title.artThe'), `800 24px ${KR}`, 350, 40, 5, '6px');
-  text(t('title.artMain'), `800 104px ${KR}`, 350, 166, 9, '0px', 7);
+  text(t('title.artThe'), `700 22px ${KR}`, 350, 40, 5, '6px');
+  text(t('title.artMain'), `400 112px ${HEAD}`, 350, 166, 12, '2px', 8);
   // 부제 판: 먹 판, 안쪽 가는 종이색 선
   const pw = 270, ph = 50, px0 = 350 - pw / 2, py0 = 262;
   g.fillStyle = INKC;
@@ -1257,7 +1287,7 @@ export function drawLogo(cv: HTMLCanvasElement) {
   g.strokeStyle = PAPER;
   g.lineWidth = 1.5;
   g.strokeRect(px0 + 5, py0 + 5, pw - 10, ph - 10);
-  g.font = `900 28px ${CIN}`;
+  g.font = `700 26px ${CIN}`;
   g.letterSpacing = '8px';
   g.fillStyle = PAPER;
   g.fillText(t('title.artSub'), 350 + 4, py0 + ph / 2 + 1);

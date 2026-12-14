@@ -20,12 +20,19 @@ async def main():
         ctx = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=2, is_mobile=True, has_touch=True)
         await ctx.add_init_script(f"localStorage.setItem('dc.save.v1', {json.dumps(json.dumps(save))});localStorage.setItem('muted','1');" + ("" if True else ""))
         pg = await ctx.new_page()
+        report = []
+        CHECK = """() => { const out = []; const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight; };
+          for (const e of document.querySelectorAll('#game button, #game input, #rotate')) { if (!vis(e) || e.closest('#overlay:empty')) continue; const r = e.getBoundingClientRect();
+            if (e.tagName !== 'DIV' && (r.width < 44 || r.height < 44)) out.push('작은 터치 ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + (e.className || e.id) + ' ' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 14)); }
+          for (const e of document.querySelectorAll('#game button, #game b, #game small, #game p, #game span')) { if (!vis(e)) continue; if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible') out.push('넘침 ' + (e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 14)); }
+          return out; }"""
         async def shot(name, wait=900):
             await pg.wait_for_timeout(wait)
             await pg.screenshot(path=OUT + name + '.jpg', quality=86)
+            for line in await pg.evaluate(CHECK): report.append(name + ': ' + line)
         await pg.goto(URL); await pg.wait_for_timeout(3000)
         await shot('01-title', 0)
-        await pg.evaluate("__game.toMap()"); await shot('02-map', 1500)
+        await pg.evaluate("__game.toMap()"); await pg.wait_for_timeout(800); await pg.evaluate("document.querySelector('#modal').className=''"); await shot('02-map', 900)
         await pg.evaluate("document.querySelector('#modal').className=''")
         await pg.evaluate("__login()"); await shot('11-login')
         await pg.evaluate("__stage(9)"); await shot('03-stage')
@@ -44,4 +51,6 @@ async def main():
         await pg.evaluate("__shop('shop')"); await shot('07-shop')
         await pg.evaluate("__shop('tree')"); await shot('08-tree')
         await b.close()
+        open(OUT + 'check.txt', 'w').write('\n'.join(report) + '\n')
+        print('\n'.join(report) or '터치 44px 미만, 글자 넘침 없음')
 asyncio.run(main())

@@ -88,7 +88,7 @@ textarea {
   margin-top: 4px;
   font: inherit;
   /* 게임과 같은 글꼴로 보여 준다 (src/fonts) */
-  font-family: 'Hahmlet', 'Apple SD Gothic Neo', serif;
+  font-family: 'BB Body', 'Apple SD Gothic Neo', sans-serif;
   font-weight: 600;
   padding: 6px 8px;
   border: 1px solid var(--line);

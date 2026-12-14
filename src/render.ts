@@ -2,7 +2,7 @@ import type { AllyType } from './allies';
 import { Game, Enemy, Kind, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, SPIKE_W, EFFECT_LIFE, HOUSE, TOWER_X, SMOKE_R, allySlot } from './game';
 import { NECK, HIP } from './physics';
 import { t as tr } from './content/texts';
-import { C2, PAL, seed, rr, rgba, mix, surface, mk, glow, line, carve, place, Carved, CarveOpt, KR, BONE, GOLD, fontVer, onFonts } from './art';
+import { C2, PAL, seed, rr, rgba, mix, surface, mk, glow, line, flatText, Carved, CarveOpt, KR, HEAD, BONE, GOLD, fontVer, onFonts } from './art';
 import { sprite, spriteUrl, onSprites, SpriteName } from './sprites';
 
 const INK = '#0c1020';
@@ -565,19 +565,16 @@ function drawFinn(ctx: C2, g: Game, time: number) {
 
 // ---------------- 글자 ----------------
 const textCache = new Map<string, Carved>();
-// 깎은 글자에 그림자와 빛을 미리 구워 둔다 (매 프레임 shadowBlur를 쓰지 않으려고)
-function baked(key: string, str: string, o: Omit<CarveOpt, 'S'>, glowCol?: string, gb = 20): Carved {
+// 판 위 큰 글자(콤보, 웨이브, 보스): 제목 글씨로 평면 포스터 글자를 미리 구워 둔다.
+// 예전 깎은 돌 옵션(fill 그라디언트, bevel, glow)은 무시하고, fill 이 GOLD 면 주홍 한 점으로 쓴다
+function baked(key: string, str: string, o: Omit<CarveOpt, 'S'>, _glow?: string, _gb = 20): Carved {
   const k = `${fontVer}|${key}|${str}`;
   let t = textCache.get(k);
   if (t) return t;
   if (textCache.size > 120) textCache.clear();
   const S = bgScale || 1;
-  seed(str.length * 31 + 7);
-  const T = carve(str, { ...o, S });
-  const pad = gb + 16;
-  const { c, g } = surface(T.W + pad * 2, T.H + pad * 2, S);
-  place(g, T, T.W / 2 + pad, T.H / 2 + pad, { glow: glowCol, gb, px: S, sb: 12, so: 6 });
-  t = { c, W: T.W + pad * 2, H: T.H + pad * 2 };
+  const font = o.font.replace(/^\d+ /, '400 ').replace(KR, HEAD);
+  t = flatText(str, { font, size: o.size, S, track: o.track, fill: o.fill === GOLD ? '#d8482e' : '#efe6d0' });
   textCache.set(k, t);
   return t;
 }
@@ -1055,16 +1052,13 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const k = 2.6 - g.bossBannerT;
     const slide = k < 0.3 ? (1 - k / 0.3) * W : g.bossBannerT < 0.3 ? -(1 - g.bossBannerT / 0.3) * W : 0;
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillStyle = '#26302a';
     ctx.fillRect(0, 0, W, 60 * Math.min(1, k / 0.3));
     ctx.fillRect(0, H - 60 * Math.min(1, k / 0.3), W, 60);
     ctx.translate(slide, 0);
-    const band = ctx.createLinearGradient(0, 0, W, 0);
-    band.addColorStop(0, 'rgba(10,12,32,0.92)');
-    band.addColorStop(1, 'rgba(10,12,32,0.6)');
-    ctx.fillStyle = band;
+    ctx.fillStyle = 'rgba(38,48,42,0.92)';
     ctx.fillRect(0, 250, W, 130);
-    ctx.fillStyle = rgba(PAL.eye, 0.85);
+    ctx.fillStyle = '#d8482e';
     ctx.fillRect(0, 250, W, 3);
     ctx.fillRect(0, 377, W, 3);
     const t1 = baked('bossT', tr('play.bossAppears'), { font: `800 22px ${KR}`, size: 22, track: 4, fill: ['#ffe0d0', '#ff7a5a', '#8a2a1a'], hi: '#ffffff', bevel: 1.4 }, PAL.eye, 12);

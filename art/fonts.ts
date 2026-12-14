@@ -1,7 +1,7 @@
 // 글꼴 후보 비교 페이지 (art/fonts.html). 게임과 같은 carve()로 돌 글자를 그려 본다
 import { carve, place, seed, GOLD, BONE, TOXF } from '../src/art';
 import songMyung from './fonts/SongMyung-ko.woff2';
-import hahmlet from '../src/fonts/Hahmlet-ko.woff2';
+import hahmlet from './fonts/Hahmlet-ko.woff2'; // 예전 게임 글꼴 (2026-12-15 에 검은고딕 + IBM Plex Sans KR 로 바뀜)
 import bwPicture from './fonts/BlackAndWhitePicture-ko.woff2';
 import gowun from './fonts/GowunBatang-Bold-ko.woff2';
 import './fonts.css';

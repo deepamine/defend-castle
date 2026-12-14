@@ -5,7 +5,7 @@ import { SHOP, TREE, ShopItem } from './shop';
 import { ALLIES } from './allies';
 import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily, dailyMod, dailyLevel, dailyTierScores, DAILY_TIERS } from './stages';
 import * as meta from './meta';
-import { onFonts, carve, KR, GOLD } from './art';
+import { onFonts } from './art';
 onFonts(() => {
   const logo = document.querySelector<HTMLCanvasElement>('.logo-cv');
   if (logo) drawLogo(logo);
@@ -92,7 +92,14 @@ function button(label: string, onClick: () => void, cls = '') {
   b.addEventListener('click', onClick);
   return b;
 }
-const starRow = (n: number, cls = '') => `<div class="stars ${cls}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</div>`;
+// 별은 먹 도장 그림 (CSS). 글자는 화면 읽기용으로만
+const starRow = (n: number, cls = '') => `<div class="stars ${cls}" role="img" aria-label="${t('common.starsOf', { n })}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+// 별 목표 세 줄: 줄 긋은 표, 오른쪽 칸에 도장
+const goalTable = (st: StageDef, ok: boolean[]) =>
+  `<table class="goal-t">${goalTexts(st).map((g, i) => `<tr class="${ok[i] ? 'ok' : ''}"><td>${g}</td><td><i class="stamp"></i></td></tr>`).join('')}</table>`;
+const fmt = (n: number) => n.toLocaleString('ko-KR');
+// 창 오른쪽 위 닫기 (아래 닫기 버튼을 따로 두지 않는다)
+const closeX = () => `<button class="x" type="button" aria-label="${t('common.close')}"></button>`;
 const goalTexts = (st: StageDef) => [t('goals.survive'), t('goals.hp', { pct: Math.round(st.hpGoal * 100) }), t('goals.combo', { n: st.comboGoal })];
 const kindsOf = (st: StageDef) => {
   const k = new Set<string>();
@@ -179,8 +186,11 @@ function showOverlay(p: Phase) {
     // 제목 그림(세 아이가 나루를 내려다보는 장면)을 배경으로, 위쪽 빈 하늘에 로고
     overlay.classList.add('title-screen');
     overlay.style.backgroundImage = `url(${spriteUrl('screen-title')})`;
-    overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
-    overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
+    overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap(), 'go'));
+    const gear = button(icon('wrench'), openSettings, 'corner');
+    gear.className = 'icon-btn corner';
+    gear.setAttribute('aria-label', t('title.soundSettings'));
+    overlay.append(gear);
   } else if (p === 'map') {
     renderMap();
     // 오늘 출석 보상이 남았으면 지도에 들어올 때 바로 보여 준다
@@ -214,7 +224,7 @@ function bumpStats(win: boolean, stars: number) {
     bosses: game.stage!.daily ? 0 : game.bossKills, wins: win && !game.stage!.daily ? 1 : 0, star3: stars === 3 && !game.stage!.daily ? 1 : 0,
     daily: game.stage!.daily ? 1 : 0,
   });
-  return done > 0 ? `<p class="sub">${t('result.missionsDone', { n: done })}</p>` : '';
+  return done > 0 ? `<p class="meta">${t('result.missionsDone', { n: done })}</p>` : '';
 }
 
 // 결과 화면을 떠날 때 전면 광고 차례면 먼저 보여 준다 (일일 도전은 세지 않는다)
@@ -239,11 +249,12 @@ function renderDailyEnd(win: boolean) {
   const { best, isBest } = rec;
   const msg = bumpStats(win, 0);
   overlay.className = 'dim result-screen';
-  overlay.innerHTML = `
-    <p class="title" style="font-size:40px">${win ? t('daily.win') : t('daily.end')}</p>
-    <p class="result">${t('daily.result', { score: game.score, bestMark: isBest ? t('daily.bestMark') : '', best, combo: game.maxCombo, gold: game.gold })}</p>
+  overlay.innerHTML = `<div class="result-card">
+    <p class="res-title">${win ? t('daily.win') : t('daily.end')}</p>
+    <div class="score-block"><small>${t('clear.scoreLabel')}</small><b class="bignum">${fmt(game.score)}</b>${isBest ? `<i class="seal">${t('clear.bestSeal')}</i>` : ''}</div>
+    <p class="meta">${t('daily.result', { score: game.score, bestMark: isBest ? t('daily.bestMark') : '', best, combo: game.maxCombo, gold: game.gold })}</p>
     ${dailyLadder(rec.lines, Math.max(rec.tier, meta.dailyToday().tier ?? 0), game.score)}
-    ${rec.gold ? `<p class="sub">${t('daily.tierGot', { g: rec.gold })}</p>` : ''}${msg}`;
+    ${rec.gold ? `<p class="meta">${t('daily.tierGot', { g: rec.gold })}</p>` : ''}${msg}</div>`;
   overlay.append(button(t('daily.again'), startDaily, 'go'));
   overlay.append(row(
     shareBtn(() => ({ title: t('daily.shareTitle', { month: meta.dayKey().slice(5, 7), day: meta.dayKey().slice(8) }), sub: win ? t('daily.shareWin') : t('daily.shareWave', { wave: game.wave }), stars: null, score: game.score, combo: game.maxCombo, chapter: game.stage!.chapter })),
@@ -264,7 +275,8 @@ function nearMiss(st: StageDef, goals: boolean[]) {
 function confetti() {
   const box = document.createElement('div');
   box.className = 'confetti';
-  const colors = ['#ffd23f', '#ff6b6b', '#54a0ff', '#9dff8a', '#e2b8ff'];
+  // 종이 조각: 종이색, 그늘, 먹, 주홍 하나
+  const colors = ['#efe6d0', '#e2d6b8', '#26302a', '#efe6d0', '#d8482e'];
   for (let i = 0; i < 46; i++) {
     const p = document.createElement('i');
     p.style.left = `${(i * 37) % 100}%`;
@@ -289,19 +301,16 @@ function renderWin(afterStory = false) {
   const chapterDone = st.boss && prev === 0;
   const next = st.n + 1;
   const opened = chapterDone && next <= STAGE_COUNT && save.unlocked(next) ? `<p class="unlock">${t('clear.unlocked', { chapter: CHAPTERS[st.chapter + 1].name })}</p>` : '';
-  overlay.innerHTML = `
+  // 종이 한 장: 그림, 제목, 별 도장, 목표 표, 큰 숫자 하나(점수), 작은 줄
+  overlay.innerHTML = `<div class="result-card">
     <img class="result-art" src="${spriteUrl('screen-victory')}" alt="">
-    <p class="title ${chapterDone ? 'big-win' : ''}" style="font-size:40px">${chapterDone ? t('clear.chapterTitle', { n: st.chapter + 1 }) : t('clear.stageTitle', { n: st.n })}</p>${opened}
+    <p class="kicker">${t('stageSheet.title', { n: st.n })}</p>
+    <p class="res-title ${chapterDone ? 'big-win' : ''}">${chapterDone ? t('clear.chapterHead', { n: st.chapter + 1 }) : t('clear.stageHead')}</p>${opened}
     ${starRow(stars, 'big fly')}
-    <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? icon('star') : '<span class="miss">✖</span>'} ${t}</li>`).join('')}</ul>
-    ${nearMiss(st, goals)}
-    <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
-  const heading = overlay.querySelector<HTMLElement>('.title')!;
-  const label = heading.textContent!;
-  const stone = carve(label, { font: `800 44px ${KR}`, size: 44, S: 2, fill: GOLD, hi: '#fff4d6', dk: '#120c06', bevel: 2, chip: 3 });
-  stone.c.setAttribute('aria-label', label);
-  stone.c.style.cssText = 'display:block;width:100%;max-width:400px;height:auto';
-  heading.replaceChildren(stone.c);
+    ${goalTable(st, goals)}
+    <div class="score-block"><small>${t('clear.scoreLabel')}</small><b class="bignum">${fmt(game.score)}</b>${isBest ? `<i class="seal">${t('clear.bestSeal')}</i>` : ''}</div>
+    <p class="meta" id="goldLine">${t('clear.metaLine', { combo: game.maxCombo, gold: game.gold })}</p>
+    ${nearMiss(st, goals)}${msg}</div>`;
   // 별이 하나씩 날아와 박힌다
   for (let i = 0; i < stars; i++) window.setTimeout(() => play('card'), 350 + i * 350);
   if (chapterDone) {
@@ -314,23 +323,24 @@ function renderWin(afterStory = false) {
       b.disabled = true;
       if (await ads.showRewarded('gold2')) {
         save.addGold(game.gold);
-        document.getElementById('goldLine')!.textContent = t('clear.goldDoubled', { gold: game.gold * 2 });
+        document.getElementById('goldLine')!.innerHTML = t('clear.goldDoubled', { gold: game.gold * 2 });
         b.remove();
         play('clear');
       } else b.disabled = false;
     }, 'small ad');
-    overlay.append(b);
+    // 광고 버튼은 주요 버튼 아래 작은 줄에 (아래에서 다시 붙인다)
+    window.setTimeout(() => overlay.querySelector('.row')?.prepend(b));
   }
   const shareInfo = () => ({ title: chapterDone ? t('clear.shareChapter', { n: st.chapter + 1 }) : t('clear.shareStage', { n: st.n }), sub: t('clear.shareSub', { chapter: CHAPTERS[st.chapter].name, stage: st.name }), stars, score: game.score, combo: game.maxCombo, chapter: st.chapter });
   if (next > STAGE_COUNT) {
-    overlay.insertAdjacentHTML('beforeend', `<p class="sub">${t('clear.allDone')}</p>`);
+    overlay.querySelector('.result-card')!.insertAdjacentHTML('beforeend', `<p class="meta">${t('clear.allDone')}</p>`);
     overlay.append(button(t('common.toMap'), leave(() => game.toMap()), 'go'));
     overlay.append(row(button(t('common.retry'), leave(retry), 'small'), shareBtn(shareInfo)));
   } else if (save.unlocked(next)) {
     overlay.append(button(t('clear.next', { n: next }), leave(() => startStage(next)), 'go pulse'));
     overlay.append(row(button(t('common.retry'), leave(retry), 'small'), button(t('common.map'), leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
   } else {
-    overlay.insertAdjacentHTML('beforeend', `<p class="sub">${t('clear.nextLocked', { reason: save.lockReason(next) ?? '' })}</p>`);
+    overlay.querySelector('.result-card')!.insertAdjacentHTML('beforeend', `<p class="meta">${t('clear.nextLocked', { reason: save.lockReason(next) ?? '' })}</p>`);
     overlay.append(button(t('clear.replayForStars'), leave(retry), 'go'));
     overlay.append(row(button(t('common.map'), leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
   }
@@ -341,10 +351,10 @@ function renderOver() {
   // 부활 제안: 판마다 한 번, 일일 도전은 빼고
   if (!st.daily && !game.revived) {
     overlay.className = 'dim result-screen';
-    overlay.innerHTML = `
-      <p class="title" style="font-size:40px">${t('revive.title')}</p>
-      <p class="sub">${t('revive.sub')}</p>
-      ${game.wave === game.waveCount ? `<p class="near">${t('revive.near', { n: game.remaining })}</p>` : ''}`;
+    overlay.innerHTML = `<div class="result-card">
+      <p class="res-title">${t('revive.title')}</p>
+      <p class="meta">${t('revive.sub')}</p>
+      ${game.wave === game.waveCount ? `<p class="near">${t('revive.near', { n: game.remaining })}</p>` : ''}</div>`;
     const b = button(t('revive.ad'), async () => {
       b.disabled = true;
       if (await ads.showRewarded('revive')) game.revive();
@@ -366,11 +376,12 @@ function finishOver() {
   const rem = game.remaining;
   const near = game.wave === game.waveCount && rem <= 8 ? `<p class="near">${t('over.near', { n: rem })}</p>` : '';
   overlay.className = 'dim result-screen';
-  overlay.innerHTML = `
+  overlay.innerHTML = `<div class="result-card">
     <img class="result-art" src="${spriteUrl('screen-defeat')}" alt="">
-    <p class="title" style="font-size:40px">${t('over.title')}</p>${near}
-    <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })}</p>
-    <p class="sub">${free ? t('over.freeHeart') : t('over.lostHeart', { hearts: meta.hearts(), max: meta.HEART_MAX })}</p>${msg}`;
+    <p class="kicker">${t('over.where', { stage: st.n, wave: game.wave, total: game.waveCount })}</p>
+    <p class="res-title">${t('over.title')}</p>${near}
+    <div class="score-block"><small>${t('clear.scoreLabel')}</small><b class="bignum">${fmt(game.score)}</b></div>
+    <p class="meta">${t('over.metaLine', { combo: game.maxCombo, gold: game.gold })}<br>${free ? t('over.freeHeart') : t('over.lostHeart', { hearts: meta.hearts(), max: meta.HEART_MAX })}</p>${msg}</div>`;
   overlay.append(button(t('over.retry'), leave(retry), 'go'));
   const btns = [button(t('over.toShop'), leave(() => game.toMap()), 'small')];
   // 큰 콤보를 냈으면 진 판이어도 공유할 수 있다
@@ -380,7 +391,7 @@ function finishOver() {
 
 function openShare(info: ShareInfo) {
   const c = share.resultImage(info);
-  const el = sheet(`
+  const el = openSheet(`
     <p class="sheet-title">${t('share.title')}</p>
     <img class="share-img" alt="${t('share.imageAlt')}" src="${c.toDataURL('image/png')}">
     <p class="meta">${share.shareRewardReady() ? t('share.rewardReady', { g: share.SHARE_GOLD }) : t('share.rewardTaken')}</p>`);
@@ -393,7 +404,6 @@ function openShare(info: ShareInfo) {
       closeModal();
     } else if (r === 'failed') toast(t('share.failed'));
   }, 'go'));
-  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 // ---- 지도: 아래에서 위로 올라가는 길. 장마다 열 칸, 마지막 칸은 보스 ----
@@ -492,15 +502,16 @@ function tickHearts() {
 }
 setInterval(tickHearts, 1000);
 
-function sheet(html: string) {
-  modal.innerHTML = `<div class="sheet">${html}</div>`;
+function openSheet(html: string, cls = '') {
+  modal.innerHTML = `<div class="sheet ${cls}">${closeX()}${html}</div>`;
   modal.className = 'open';
+  modal.querySelector('.x')!.addEventListener('click', closeModal);
   return modal.querySelector<HTMLElement>('.sheet')!;
 }
 
 function openHearts() {
   const n = meta.hearts(), ms = meta.nextHeartMs();
-  const el = sheet(`
+  const el = openSheet(`
     <p class="sheet-title">${t('hearts.title')}</p>
     <p class="hearts-row">${icon('box').repeat(n)}${icon('box', 'off').repeat(meta.HEART_MAX - n)}</p>
     <p class="meta">${t('hearts.desc', { min: meta.HEART_MIN, free: meta.FREE_UNTIL })}</p>
@@ -516,7 +527,6 @@ function openHearts() {
       }
     }, 'go ad'));
   }
-  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 function openLogin() {
@@ -525,7 +535,7 @@ function openLogin() {
     const st = i < idx ? 'got' : i === idx && can ? 'today' : '';
     return `<div class="day ${st}"><small>${t('login.day', { n: i + 1 })}</small><span>${icon(r.icon)}</span><b>${r.label}</b></div>`;
   }).join('');
-  const el = sheet(`
+  const el = openSheet(`
     <p class="sheet-title">${t('login.title')}</p>
     <div class="days">${cells}</div>
     <p class="meta">${t('login.desc')}</p>`);
@@ -537,13 +547,13 @@ function openLogin() {
       closeModal();
       renderMap();
     }, 'go'));
-  } else el.append(button(t('common.close'), closeModal, 'small'));
+  }
 }
 
 function openList(kind: 'missions' | 'ach') {
   const rows = kind === 'missions' ? meta.missions().map((m) => ({ id: m.id, icon: 'clipboard', name: m.text, prog: m.prog, goal: m.goal, reward: m.reward, done: m.done, claimed: m.claimed }))
     : meta.achievements();
-  const el = sheet(`
+  const el = openSheet(`
     <p class="sheet-title">${kind === 'missions' ? t('missions.title') : t('achievements.title')}</p>
     ${kind === 'missions' ? `<p class="meta">${t('missions.desc')}</p>` : ''}
     <div class="list"></div>`);
@@ -552,7 +562,7 @@ function openList(kind: 'missions' | 'ach') {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b>${'desc' in r ? `<small class="desc">${r.desc}</small>` : ''}<span class="prog"><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><em>${r.prog}/${r.goal}</em></span></span><span class="price"><span class="rw">${icon(kind === 'missions' ? (r.reward >= 100 ? 'reward-sack' : 'reward-nuts') : 'reward-medal')}</span>${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b>${'desc' in r ? `<small class="desc">${r.desc}</small>` : ''}<span class="prog"><span class="ruler"><i style="width:${Math.min(100, (r.prog / r.goal) * 100)}%"></i></span><em>${fmt(r.prog)}/${fmt(r.goal)}</em></span></span><span class="price">${r.claimed ? `<i class="stamp"></i>${t('missions.claimed')}` : `<span class="tagnum">${icon('parts')}${r.reward}</span>${r.done ? `<i class="seal">${t('login.claim')}</i>` : ''}`}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
@@ -563,7 +573,6 @@ function openList(kind: 'missions' | 'ach') {
     });
     list.append(b);
   }
-  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 // 선단 습격 점수 사다리: 세 칸(갈매기, 등대, 흑조 깃털). 넘은 칸은 채우고, 칸마다 점수와 보상
@@ -574,14 +583,13 @@ function openDaily() {
   const D = meta.dailyToday();
   const mod = dailyMod(meta.daySeed());
   const level = dailyLevel(save.topCleared());
-  const el = sheet(`
+  const el = openSheet(`
     <p class="sheet-title">${t('daily.title')}</p>
     <p class="meta">${t('daily.desc', { mod: t(`daily.mods.${mod.id}.name`), modDesc: t(`daily.mods.${mod.id}.desc`) })}</p>
     <p class="meta">${t('daily.level', { n: level })}</p>
     ${dailyLadder(dailyTierScores(level, mod.id), D.tier ?? 0)}
     <p class="meta"><b>${t('daily.record', { best: D.best, plays: D.plays })}</b></p>`);
   el.append(button(t('daily.go'), startDaily, 'go'));
-  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 function openStage(n: number) {
@@ -589,17 +597,12 @@ function openStage(n: number) {
   const why = save.lockReason(n);
   const stars = save.data().stars[n] ?? 0;
   const best = save.data().best[n];
-  modal.innerHTML = `
-    <div class="sheet">
-      <p class="sheet-title">${t(st.boss ? 'stageSheet.bossTitle' : 'stageSheet.title', { n })}</p>
-      <p class="stage-name">${CHAPTERS[st.chapter].name}, ${st.name}</p>
-      ${starRow(stars, 'mid')}
-      <ul class="goals dark">${goalTexts(st).map((t, i) => `<li class="${i < stars ? 'ok' : ''}">${icon('star')} ${t}</li>`).join('')}</ul>
-      <p class="meta">${t('stageSheet.waves', { n: st.waves.length })}${best ? t('stageSheet.best', { best }) : ''}<br>${kindsOf(st)}</p>
-      ${why ? `<p class="meta lock">${icon('lock')} ${why}</p>` : ''}
-    </div>`;
-  modal.className = 'open';
-  const sheet = modal.querySelector('.sheet')!;
+  // 머리: 작은 글 스테이지, 큰 숫자 하나, 막과 장소 이름, 별 도장. 아래로 목표 표, 한 줄 정보, 부스터, 시작
+  const sheet = openSheet(`
+      <div class="sheet-head"><b class="bignum">${n}</b><div><p class="kicker">${t(st.boss ? 'stageSheet.bossKicker' : 'stageSheet.kicker')}</p><p class="stage-name">${CHAPTERS[st.chapter].name}<br>${st.name}</p></div>${starRow(stars, 'mid')}</div>
+      ${goalTable(st, [0, 1, 2].map((i) => i < stars))}
+      <p class="meta">${t('stageSheet.waves', { n: st.waves.length })}${best ? t('stageSheet.best', { best: fmt(best) }) : ''}<br>${kindsOf(st)}</p>
+      ${why ? `<p class="meta lock">${icon('lock')} ${why}</p>` : ''}`, 'stage-sheet');
   if (!why) {
     // 부스터: 누르면 켜고 끈다. 보유분이 먼저 쓰이고 없으면 금화로 산다
     const picked = new Set<string>();
@@ -615,7 +618,7 @@ function openStage(n: number) {
         const on = picked.has(it.id);
         b.className = `boost ${on ? 'on' : ''}`;
         b.disabled = !on && !own && save.data().gold - spend < it.price;
-        b.innerHTML = `<span class="ic">${icon(it.icon)}</span><b>${it.name}</b><small>${it.desc}</small><span class="price">${own ? t('stageSheet.owned', { n: own }) : t('common.price', { g: it.price })}</span>`;
+        b.innerHTML = `<span class="ic">${icon(it.icon)}</span><b>${it.name}</b><small>${it.desc}</small><span class="price">${own ? t('stageSheet.owned', { n: own }) : `<span class="tagnum">${icon('parts')}${fmt(it.price)}</span>`}</span>`;
         b.addEventListener('click', () => {
           if (on) picked.delete(it.id);
           else picked.add(it.id);
@@ -646,7 +649,6 @@ function openStage(n: number) {
       sheet.append(button(free ? t('stageSheet.start') : t('stageSheet.startHearts', { n: meta.hearts() }), () => startStage(n, [...picked]), 'go'));
     }
   }
-  sheet.append(button(t('common.close'), closeModal, 'small'));
 }
 
 // ---- 판 안 파워업 버튼 ----
@@ -693,7 +695,7 @@ function renderShop() {
   const gold = save.data().gold;
   overlay.innerHTML = `
     <div class="shop">
-      <div class="shop-head"><b>${t('shop.title')}</b><span class="gold">${icon('parts')} ${gold}</span></div>
+      <div class="shop-head"><b class="h">${t('shop.title')}</b><span class="purse"><small>${t('shop.purse')}</small><b class="bignum">${fmt(gold)}</b></span></div>
       <p class="hint">${t('shop.hint')}</p>
       <div class="tabs">
         <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">${t('shop.tabShop')}</button>
@@ -709,11 +711,13 @@ function renderShop() {
     }),
   );
   const pane = overlay.querySelector('.pane')!;
-  const item = (ic: string, name: string, desc: string, state: string, cost: number | null, buy: () => boolean) => {
+  // 단계는 펀치 구멍 줄(●●○○○○), 값은 꼬리표. 다 산 것은 도장
+  const pips = (lv: number, max: number) => `<span class="pips" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>`;
+  const item = (ic: string, name: string, desc: string, state: string, cost: number | null, buy: () => boolean, lv = 0, max = 0) => {
     const b = document.createElement('button');
-    b.className = 'item';
+    b.className = `item ${cost === null ? 'maxed' : ''}`;
     b.disabled = cost === null || cost > gold;
-    b.innerHTML = `<span class="ic">${icon(ic)}</span><span class="tx"><b>${name}</b><small>${desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
+    b.innerHTML = `<span class="ic">${icon(ic)}</span><span class="tx"><b>${name}</b><small>${desc}</small><small class="st">${max ? pips(lv, max) : ''}${state}</small></span><span class="price">${cost === null ? `<i class="stamp"></i>${t('shop.maxed')}` : `<span class="tagnum">${icon('parts')}${fmt(cost)}</span>`}</span>`;
     b.addEventListener('click', () => {
       if (buy()) {
         play('card');
@@ -726,7 +730,7 @@ function renderShop() {
     const lv = save.upg(it.id), caps = save.towerCaps();
     const state =
       it.id === 'cap' ? t('shop.capLevel', { n: caps.side, lv, max: it.max }) : it.id === 'capM' ? t('shop.capMLevel', { n: caps.mid, lv, max: it.max }) : t('shop.level', { lv, max: it.max });
-    item(it.icon, it.name, it.desc, state, save.shopCost(it.id), () => save.buy(it.id));
+    item(it.icon, it.name, it.desc, state, save.shopCost(it.id), () => save.buy(it.id), lv, it.max);
   };
   if (shopTab === 'shop') {
     pane.className = 'pane items';
@@ -742,7 +746,7 @@ function renderShop() {
     for (const it of SHOP) if (it.army) shopItem(it);
     for (const d of ALLIES) {
       const lv = save.hired(d.id);
-      item(d.icon, d.name, d.desc, t('shop.hired', { lv, max: d.max }), save.hireCost(d.id), () => save.hire(d.id));
+      item(d.icon, d.name, d.desc, t('shop.hired', { lv, max: d.max }), save.hireCost(d.id), () => save.hire(d.id), lv, d.max);
     }
   } else {
     pane.className = 'pane tree';
@@ -756,7 +760,7 @@ function renderShop() {
         const b = document.createElement('button');
         b.className = `node ${st}`;
         b.disabled = st !== 'next' || n.cost > gold;
-        b.innerHTML = `<span class="ic">${icon(n.icon)}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? t('tree.learned') : t('common.price', { g: n.cost })}</span>`;
+        b.innerHTML = `<span class="ic">${icon(n.icon)}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? `<i class="stamp"></i>${t('tree.learned')}` : `<span class="tagnum">${icon('parts')}${fmt(n.cost)}</span>`}</span>`;
         b.addEventListener('click', () => {
           if (save.learn(n.id)) {
             play('convert');
@@ -778,7 +782,7 @@ function openSettings() {
     (p) => `<button class="pack ${getPack() === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><small>${p.desc}</small></button>`,
   ).join('');
   modal.innerHTML = `
-    <div class="sheet">
+    <div class="sheet settings">${closeX()}
       <p class="sheet-title">${t('settings.title')}</p>
       <div class="mixer">${(['master', 'music', 'fx'] as VolKey[])
         .map((k) => `<label><span>${t('settings.vol.' + k)}</span><input type="range" min="0" max="100" step="5" value="${Math.round(getVol(k) * 100)}" data-vol="${k}"></label>`)
@@ -820,7 +824,7 @@ function openSettings() {
     if (game.phase === 'map' || game.phase === 'title') startStage(1);
     else toast(t('settings.tutorialLater'));
   });
-  modal.querySelector('.sheet')!.append(button(t('common.close'), closeModal));
+  modal.querySelector('.x')!.addEventListener('click', closeModal);
 }
 function closeModal() {
   modal.className = '';
@@ -896,8 +900,10 @@ function updateHud() {
 }
 
 let prev = performance.now();
+// 휴대폰을 눕히면 세워 달라는 판이 덮는다 (style.css #rotate). 그동안 판을 멈춘다
+const sideways = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
 function frame(now: number) {
-  if (!modalOpen) game.update((now - prev) / 1000);
+  if (!modalOpen && !sideways.matches) game.update((now - prev) / 1000);
   prev = now;
   // 지도는 화면을 다 덮으니 판을 그리지 않는다
   if (game.phase !== 'map') draw(ctx, game, now);

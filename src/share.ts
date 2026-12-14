@@ -2,7 +2,7 @@
 // 공유하면 하루 한 번 부품 30.
 
 import { drawSceneAt } from './render';
-import { KR } from './art';
+import { KR, HEAD } from './art';
 import { data, save } from './save';
 import { dayKey } from './meta';
 import { t } from './content/texts';
@@ -21,20 +21,20 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, on
     ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
   }
   ctx.closePath();
-  ctx.fillStyle = on ? '#e0a94a' : 'rgba(0,0,0,0.25)';
+  ctx.fillStyle = on ? '#efe6d0' : 'rgba(38,48,42,0.5)';
   ctx.fill();
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#0c1020';
+  ctx.strokeStyle = '#26302a';
   ctx.stroke();
 }
 
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color = '#fff') {
-  ctx.font = `800 ${size}px ${KR}`;
+function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color = '#efe6d0') {
+  ctx.font = `400 ${size}px ${HEAD}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(3, size / 8);
-  ctx.strokeStyle = '#0c1020';
+  ctx.strokeStyle = '#26302a';
   ctx.strokeText(s, x, y);
   ctx.fillStyle = color;
   ctx.fillText(s, x, y);
@@ -47,35 +47,35 @@ export function resultImage(info: ShareInfo) {
   const ctx = c.getContext('2d')!;
   // 막의 배경 그림과 파란집
   drawSceneAt(ctx, info.chapter, W, H, 700, 1.25);
-  const veil = ctx.createLinearGradient(0, 0, 0, 260);
-  veil.addColorStop(0, 'rgba(12,16,32,0.55)');
-  veil.addColorStop(1, 'rgba(12,16,32,0)');
-  ctx.fillStyle = veil;
-  ctx.fillRect(0, 0, W, 260);
+  // 위쪽 먹 띠 (흐린 그라디언트 대신 평면 판)
+  ctx.fillStyle = 'rgba(38,48,42,0.82)';
+  ctx.fillRect(0, 0, W, 226);
   // 글
-  text(ctx, t('game.name'), W / 2, 62, 46, '#e0a94a');
-  ctx.font = `700 20px 'Cinzel', Georgia, serif`;
-  ctx.fillStyle = '#f3e6d0';
+  text(ctx, t('game.name'), W / 2, 62, 46);
+  ctx.font = `700 20px ${KR}`;
+  ctx.fillStyle = '#efe6d0';
   ctx.textAlign = 'center';
   ctx.fillText(t('title.artSub'), W / 2, 98);
   text(ctx, info.title, W / 2, 150, 52);
   if (info.sub) text(ctx, info.sub, W / 2, 196, 28);
   if (info.stars !== null) for (let i = 0; i < 3; i++) star(ctx, W / 2 + (i - 1) * 104, i === 1 ? 262 : 278, i === 1 ? 50 : 42, i < info.stars);
   // 기록 판
-  ctx.fillStyle = 'rgba(243,230,208,0.95)';
-  ctx.strokeStyle = '#0c1020';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.roundRect(70, 740, W - 140, 120, 24);
-  ctx.fill();
-  ctx.stroke();
+  ctx.fillStyle = '#26302a';
+  ctx.fillRect(78, 748, W - 140, 120);
+  ctx.fillStyle = '#efe6d0';
+  ctx.strokeStyle = '#26302a';
+  ctx.lineWidth = 4;
+  ctx.fillRect(70, 740, W - 140, 120);
+  ctx.strokeRect(70, 740, W - 140, 120);
+  ctx.fillStyle = '#26302a';
+  ctx.fillRect(W / 2 - 1.5, 756, 3, 88);
   ctx.font = `700 30px ${KR}`;
-  ctx.fillStyle = '#6a5a3a';
+  ctx.fillStyle = '#5b5a4c';
   ctx.textAlign = 'center';
   ctx.fillText(t('share.image.score'), W / 2 - 150, 775);
   ctx.fillText(t('share.image.maxCombo'), W / 2 + 150, 775);
-  ctx.font = `800 48px ${KR}`;
-  ctx.fillStyle = '#0c1020';
+  ctx.font = `400 50px ${HEAD}`;
+  ctx.fillStyle = '#26302a';
   ctx.fillText(String(info.score), W / 2 - 150, 825);
   ctx.fillText(String(info.combo), W / 2 + 150, 825);
   ctx.font = `600 22px ${KR}`;

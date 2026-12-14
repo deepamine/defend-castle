@@ -13,7 +13,7 @@ const OUT = process.env.PHONE_OUT ? resolve(process.env.PHONE_OUT) : resolve(ROO
 const noRemoteFonts = {
   name: 'no-remote-fonts',
   transformIndexHtml(html) {
-    // 외부 글꼴(Google Fonts) 링크 제거: 인터넷 없이도 열리게 (MILE ZERO는 Georgia 계열로 대신 그린다)
+    // 외부 글꼴 링크가 남아 있으면 지운다: 인터넷 없이도 열리게 (2026-12-15 부터 게임 글꼴은 모두 src/fonts 안에 있다)
     return html.replace(/<link rel="preconnect"[^>]*>\s*/g, '').replace(/<link href="https:\/\/fonts\.googleapis[^>]*>\s*/g, '');
   },
 };
