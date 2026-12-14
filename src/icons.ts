@@ -82,10 +82,14 @@ const PIC: Record<string, string> = {
   wrench: 'ui-ic-wrench', zap: 'ui-ic-zap',
 };
 
+// icons6, icons-extra 칸 이름이 아이콘 이름과 다른 것
+const V6_ALIAS: Record<string, string> = { box: 'lunch' };
+
 export function icon(name: string, cls = '') {
   // PIC 에 없으면 같은 이름의 그림(tree-t1, shop-wall, booster-hp, power-meteor 등)을 찾는다
   // 새 아이콘 시트(art/flat/ui6/icons6.png)가 오면 그것을 먼저 쓴다
-  const v6 = spriteUrl(`ui6-ic-${name}` as SpriteName);
+  // 도시락은 icons6 의 공구함 닮은 칸 대신 셋째 묶음의 두 단 도시락통(icons-extra)을 쓴다
+  const v6 = spriteUrl(`ui6-ic-${V6_ALIAS[name] ?? name}` as SpriteName);
   if (v6) return `<img class="ico pic ${cls}" src="${v6}" alt="" aria-hidden="true">`;
   const pic = spriteUrl((PIC[name] ?? name) as SpriteName);
   if (pic) return `<img class="ico pic ${name === 'mute' ? 'off' : ''} ${cls}" src="${pic}" alt="" aria-hidden="true">`;

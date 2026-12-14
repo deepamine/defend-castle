@@ -27,15 +27,13 @@ SIZES = {'row': (768, None), 'ribbon': (640, 112), 'hud': (900, 128), 'gauge': (
          'stamp-check': (128, 128), 'stamp-seal': (128, 128), 'node-open': (160, None), 'node-locked': (160, None), 'node-done': (160, None),
          'node-boss-off': (220, None), 'btn-sq': (144, 144), 'btn-sq-down': (144, 144)}
 SPECIAL = {'panel', 'frame', 'bubble', 'row', 'pin', 'node-boss', 'btn-main', 'btn-main-alt', 'btn-tag', 'tab', 'tab-alt', 'ribbon', 'hud', 'knob',
-           'gauge-divider-sheet', 'stamps-sheet', 'icons6', 'node-plain'}
+           'gauge-divider-sheet', 'stamps-sheet', 'icons6', 'node-plain', 'badges', 'icons-extra'}
 import glob
 for f in sorted(glob.glob(SRC + '*.png')):
     n = os.path.basename(f)[:-4]
     if n in SPECIAL: continue
     if n == 'icons6':  # 8칸 2줄 시트는 자르지 않고 칸 크기만 맞춘다
         Image.open(f).convert('RGBA').resize((1024, 256), Image.LANCZOS).save(OUT + 'icons6.png'); continue
-    if n == 'badges':  # 배지 시트는 art/flat/ui/badges.png 를 덮고 slice-sprites.py 로 자른다
-        Image.open(f).save('art/flat/ui/badges.png'); continue
     w, h = SIZES.get(n, (None, None))
     im = load(n)
     (fit(im, w, h) if w else im).save(OUT + n + '.png')
@@ -167,4 +165,32 @@ if have('node-plain'):
     if not have('node-open'): fit(np_, 160).save(OUT + 'node-open.png')
     if not have('node-locked'): fit(remap(np_, lambda c: PAPER2 if is_paper(c) else ((190, 180, 150) if side(c) else (INK2 if is_ink(c) else c))), 160).save(OUT + 'node-locked.png')
     if not have('node-done'): fit(remap(np_, lambda c: OLIVE if is_paper(c) else (OLIVE_D if side(c) else c)), 160).save(OUT + 'node-done.png')
+# ---- 2026-12-15 셋째 묶음: 업적 배지 12개, 더 받은 아이콘 4개 ----
+def load_soft(n, cut=60):
+    # 배지와 아이콘은 가장자리가 고와서 알파를 둘로 자르지 않고 옅은 것만 지운다
+    im = Image.open(SRC + n + '.png').convert('RGBA')
+    a = im.getchannel('A').point(lambda v: 0 if v < cut else min(255, round(v * 255 / 254)))
+    im.putalpha(a)
+    return im.crop(a.getbbox())
+if have('badges'):
+    # 2줄 6칸 (art/flat/ui/badges.png 와 같은 순서). 칸마다 160 정사각으로 놓은 960x320 시트
+    sheet = Image.new('RGBA', (960, 320))
+    for r, row in enumerate(split(load_soft('badges'), 'y', 20)[:2]):
+        # 원판끼리 맞닿아 틈으로 못 가른다: 줄 너비를 6으로 나누고 원 모양으로 오린다
+        W, H = row.size; cw = W / 6
+        for c in range(6):
+            cell = row.crop((round(c * cw), 0, round((c + 1) * cw), H))
+            m = Image.new('L', cell.size); d = min(cell.size)
+            ImageDraw.Draw(m).ellipse(((cell.width - d) / 2, (cell.height - d) / 2, (cell.width + d) / 2 - 1, (cell.height + d) / 2 - 1), fill=255)
+            from PIL import ImageChops
+            cell.putalpha(ImageChops.multiply(cell.getchannel('A'), m))
+            sheet.alpha_composite(square(cell.crop(cell.getchannel('A').getbbox()), 160, 2), (c * 160, r * 160))
+    sheet.save(OUT + 'badges.png')
+if have('icons-extra'):
+    # 한 줄 4칸: 두 단 도시락통, 텔레비전(광고), 봉투(공유), 하트 구급함. 128 칸 시트
+    cells = split(load_soft('icons-extra'), 'x', 20)
+    assert len(cells) == 4, f'icons-extra: {len(cells)} cells'
+    sheet = Image.new('RGBA', (512, 128))
+    for c, im in enumerate(cells): sheet.alpha_composite(square(im, 128, 8), (c * 128, 0))
+    sheet.save(OUT + 'icons-extra.png')
 print('ok')

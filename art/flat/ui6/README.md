@@ -20,4 +20,5 @@ python3 scripts/ui/ui6-webp.py       # ui6/*.png -> sprites/ui6-*.webp
 | stamp-star, stamp-star-off, stamp-check, stamp-seal | stamps-sheet 를 넷으로 잘라 만듦 |
 | node-open, node-locked, node-done | node-plain 을 색만 바꿔 만듦. node-boss-off 는 node-boss 에서 |
 | btn-sq, btn-sq-down | panel 모서리를 잘라 만듦 |
-| badges | 아직 없음 (CSS 로 색을 눌러 씀) |
+| badges | 그린 것 (2026-12-15 셋째 묶음). 원판이 맞닿아 줄을 6으로 나누고 원으로 오려 160 칸 시트로 놓음. `badge-1` ~ `badge-12.webp` 를 덮는다 (옛 코발트 원본 art/flat/ui/badges.png 는 그대로 둠) |
+| icons-extra | 그린 것. 두 단 도시락통(`ui6-ic-lunch`, 아이콘 이름 box 가 이것을 씀), 텔레비전(`ui6-ic-ad`), 봉투(`ui6-ic-share`), 하트 구급함(`ui6-ic-heal`, 아직 쓰는 곳 없음) |
