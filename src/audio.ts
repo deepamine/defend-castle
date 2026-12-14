@@ -5,6 +5,7 @@ import { t } from './content/texts';
 let ac: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
+let drive: WaveShaperNode | null = null;
 let muted = false;
 const lastPlay: Partial<Record<string, number>> = {};
 let lastVibe = 0;
@@ -35,16 +36,43 @@ export function unlockAudio() {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     ac = new Ctx();
+    // 어둡게: 전체를 살짝 찌그러뜨려 배음을 만들고(작은 폰 스피커에서도 저음이 들리게) 4.2kHz 위는 깎는다
     const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.ratio.value = 4;
     comp.connect(ac.destination);
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 4200;
+    lp.Q.value = 0.5;
+    lp.connect(comp);
+    const sat = ac.createWaveShaper();
+    sat.curve = shape(1.6);
+    sat.oversample = '2x';
+    sat.connect(lp);
     master = ac.createGain();
     master.gain.value = muted ? 0 : 0.8;
-    master.connect(comp);
+    master.connect(sat);
+    // 808 저음 전용으로 더 세게 찌그러뜨리는 길
+    drive = ac.createWaveShaper();
+    drive.curve = shape(3.5);
+    drive.oversample = '4x';
+    drive.connect(master);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ac.state === 'suspended') void ac.resume();
+}
+
+// tanh 모양 포화 곡선. k가 클수록 많이 찌그러진다
+function shape(k: number) {
+  const n = 1024, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    c[i] = Math.tanh(k * x) / Math.tanh(k);
+  }
+  return c;
 }
 
 function env(g: GainNode, t: number, vol: number, attack: number, dur: number) {
@@ -87,6 +115,24 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, o: T
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
+}
+
+// 808 저음: 높은 음에서 낮은 음으로 빠르게 떨어지는 사인파와 긴 꼬리. drive를 지나며 배음이 생긴다
+function sub808(f0: number, f1: number, decay: number, vol: number, delay = 0) {
+  if (!ac || !drive) return;
+  const t = ac.currentTime + delay;
+  const osc = ac.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(f0, t);
+  osc.frequency.exponentialRampToValueAtTime(f1, t + 0.07);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.setTargetAtTime(vol * 0.55, t + 0.01, 0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  osc.connect(g).connect(drive);
+  osc.start(t);
+  osc.stop(t + decay + 0.02);
 }
 
 function hiss(dur: number, vol: number, filter: BiquadFilterType, f0: number, f1 = f0, q = 1) {
@@ -151,7 +197,7 @@ export function setPack(p: Pack) {
 
 // 음 하나를 스타일에 맞게 낸다
 function note(f: number, dur: number, vol: number, delay = 0) {
-  if (pack === 'chip') tone(f, dur, 'square', vol * 0.55, { delay });
+  if (pack === 'chip') tone(f, dur, 'square', vol * 0.55, { delay, lp: 1800 });
   else if (pack === 'toon') tone(f * 1.25, dur * 1.2, 'sine', vol * 1.2, { delay, slide: f * 1.25 * 1.06 });
   else tone(f / 2, dur * 1.6, 'sawtooth', vol * 0.9, { delay, lp: 1800, attack: 0.04, detune: 8 });
 }
@@ -171,113 +217,93 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
   const P = pack;
   switch (name) {
     case 'grab':
-      if (P === 'chip') tone(440, 0.05, 'square', 0.07, { slide: 880 });
-      else if (P === 'toon') tone(300, 0.12, 'sine', 0.2, { slide: 700 });
-      else tone(110, 0.15, 'sawtooth', 0.12, { lp: 900, slide: 160 });
+      if (P === 'chip') tone(110, 0.06, 'square', 0.06, { slide: 165, lp: 1600 });
+      else if (P === 'toon') tone(150, 0.12, 'sine', 0.22, { slide: 240 });
+      else tone(55, 0.15, 'sawtooth', 0.12, { lp: 600, slide: 80 });
       vibe(12);
       break;
     case 'throw': {
+      // 낮은 바람 소리와 짧은 808
       const k = Math.min(1, v / 2200);
-      if (P === 'chip') tone(300, 0.15, 'square', 0.06 + 0.06 * k, { slide: 1400 });
-      else if (P === 'toon') tone(500, 0.25, 'triangle', 0.15 + 0.1 * k, { slide: 1800 });
-      else hiss(0.3 + 0.15 * k, 0.2 + 0.35 * k, 'bandpass', 300, 1400, 0.8);
-      if (P !== 'epic') hiss(0.2, 0.08 + 0.15 * k, 'bandpass', 700, 2600, 1.2);
+      hiss(0.25 + 0.15 * k, 0.12 + 0.25 * k, 'bandpass', 220, 700, 0.9);
+      sub808(110, 49, 0.35 + 0.2 * k, 0.25 + 0.2 * k);
+      if (P === 'chip') tone(110, 0.12, 'square', 0.04 + 0.03 * k, { slide: 330, lp: 1400 });
       break;
     }
     case 'impact': {
+      // 땅에 떨어진 쿵: 세기에 따라 808 꼬리가 길어진다
       const k = Math.max(0, Math.min(1, (v - 300) / 1300));
-      if (P === 'chip') {
-        tone(220, 0.12 + 0.08 * k, 'square', 0.08 + 0.1 * k, { slide: 40 });
-        hiss(0.08 + 0.06 * k, 0.12 + 0.2 * k, 'highpass', 800);
-      } else if (P === 'toon') {
-        // 띠용: 낮게 떨어졌다가 튀어 오르는 음
-        tone(180, 0.09, 'sine', 0.3 + 0.3 * k, { slide: 90 });
-        tone(140, 0.22, 'sine', 0.2 + 0.2 * k, { slide: 420, delay: 0.07 });
-      } else {
-        tone(70, 0.35 + 0.25 * k, 'sine', 0.35 + 0.5 * k, { slide: 26 });
-        hiss(0.25 + 0.2 * k, 0.2 + 0.4 * k, 'lowpass', 500, 120);
-      }
+      sub808(120 - 30 * k, 41, 0.45 + 0.5 * k, 0.4 + 0.45 * k);
+      hiss(0.12 + 0.12 * k, 0.1 + 0.2 * k, 'lowpass', 600, 120);
+      if (P === 'chip') tone(110, 0.1, 'square', 0.05 + 0.05 * k, { slide: 30, lp: 1200 });
+      else if (P === 'toon') tone(90, 0.2, 'sine', 0.15 + 0.15 * k, { slide: 140, delay: 0.06 });
       if (k > 0.45) vibe(Math.round(25 + 45 * k));
       break;
     }
     case 'hit': {
-      // 콤보가 오를수록 반음씩 올라간다
-      const f = 392 * Math.pow(2, Math.min(v, 18) / 12);
-      if (P === 'chip') {
-        tone(f, 0.08, 'square', 0.08);
-        tone(f * 1.5, 0.06, 'square', 0.05, { delay: 0.04 });
-      } else if (P === 'toon') {
-        tone(f, 0.1, 'sine', 0.3, { slide: f * 1.6 });
-        hiss(0.03, 0.08, 'highpass', 3000);
-      } else {
-        tone(f / 2, 0.22, 'sawtooth', 0.16, { lp: 2200, attack: 0.02, detune: 10 });
-        tone(60, 0.2, 'sine', 0.25, { slide: 35 });
-      }
+      // 콤보가 오를수록 808 음이 반음씩 올라간다 (G1부터)
+      const f = 49 * Math.pow(2, Math.min(v, 12) / 12);
+      sub808(f * 2.4, f, 0.4, 0.45);
+      if (P === 'chip') tone(f * 4, 0.06, 'square', 0.04, { lp: 1500 });
+      else if (P === 'toon') tone(f * 4, 0.1, 'sine', 0.14, { slide: f * 5 });
+      else tone(f * 2, 0.22, 'sawtooth', 0.1, { lp: 1200, attack: 0.02, detune: 10 });
+      hiss(0.04, 0.06, 'bandpass', 1800, 1200, 1.5);
       if (v >= 3 && v % 3 === 0) vibe([18, 30, 18, 30, 36]);
       else vibe(15);
       break;
     }
     case 'death':
-      if (P === 'chip') tone(600, 0.15, 'square', 0.05, { slide: 100 });
-      else if (P === 'toon') tone(900, 0.07, 'sine', 0.18, { slide: 1500 });
-      else tone(160, 0.3, 'sawtooth', 0.07, { slide: 70, lp: 900 });
+      if (P === 'chip') tone(220, 0.15, 'square', 0.04, { slide: 55, lp: 1400 });
+      else if (P === 'toon') tone(300, 0.1, 'sine', 0.14, { slide: 180 });
+      else tone(80, 0.3, 'sawtooth', 0.07, { slide: 40, lp: 600 });
       break;
     case 'castle':
-      if (P === 'chip') tone(110, 0.14, 'square', 0.1, { slide: 55 });
-      else if (P === 'toon') tone(260, 0.18, 'triangle', 0.2, { slide: 130 });
-      else tone(55, 0.3, 'sawtooth', 0.2, { lp: 500, slide: 40 });
-      hiss(0.12, 0.12, 'lowpass', 400);
+      // 성이 맞으면 깊고 긴 808과 낮은 돌 부서지는 소리
+      sub808(90, 33, 0.9, 0.6);
+      hiss(0.2, 0.16, 'lowpass', 350, 90);
+      if (P === 'chip') tone(55, 0.14, 'square', 0.06, { slide: 33, lp: 800 });
       vibe(50);
       break;
     case 'boom':
-      if (P === 'chip') {
-        hiss(0.4, 0.4, 'lowpass', 3000, 300);
-        tone(120, 0.3, 'square', 0.1, { slide: 30 });
-      } else if (P === 'toon') {
-        tone(90, 0.35, 'sine', 0.45, { slide: 300 });
-        hiss(0.25, 0.25, 'bandpass', 600, 2000);
-      } else {
-        tone(50, 0.7, 'sine', 0.6, { slide: 22 });
-        hiss(0.7, 0.5, 'lowpass', 1000, 100);
-      }
+      sub808(130, 30, 1.2, 0.75);
+      hiss(0.6, 0.4, 'lowpass', 700, 80);
+      if (P === 'toon') tone(70, 0.35, 'sine', 0.25, { slide: 140 });
       vibe([40, 20, 60]);
       break;
     case 'zap':
-      if (P === 'toon') tone(1200, 0.18, 'triangle', 0.12, { slide: 2400 });
-      else tone(P === 'chip' ? 1600 : 800, 0.15, 'sawtooth', 0.07, { slide: 200, lp: P === 'epic' ? 2500 : undefined });
-      hiss(0.12, 0.1, 'highpass', 3000);
+      tone(P === 'toon' ? 330 : 220, 0.18, P === 'toon' ? 'triangle' : 'sawtooth', 0.08, { slide: 70, lp: 1600 });
+      sub808(80, 45, 0.3, 0.25);
+      hiss(0.1, 0.06, 'bandpass', 1500, 600, 1);
       break;
     case 'card':
-      arp([660, 880, 1320], 0.06, 0.18, 0.14);
+      arp([165, 220, 330], 0.08, 0.25, 0.13);
       break;
     case 'wave':
-      if (P === 'epic') {
-        // 금관 팡파르
-        note(392, 0.25, 0.14);
-        note(523, 0.5, 0.16, 0.22);
-        tone(65, 0.6, 'sine', 0.3, { slide: 55 });
-      } else {
-        note(330, 0.15, 0.12);
-        note(440, 0.3, 0.12, 0.15);
-      }
+      // 웨이브 시작: 808 두 번 (쿵, 쿵)과 낮은 단조음
+      sub808(100, 41, 0.7, 0.55);
+      sub808(100, 37, 1.0, 0.6, 0.38);
+      note(98, 0.5, 0.1, 0.38);
       break;
     case 'clear':
-      arp([523, 659, 784, 1047], 0.09, 0.22, 0.14);
+      sub808(110, 49, 0.9, 0.5);
+      arp([131, 156, 196, 262], 0.12, 0.35, 0.12);
       break;
     case 'win':
-      arp([523, 659, 784, 1047, 1319], 0.12, 0.35, 0.14);
+      sub808(110, 41, 1.4, 0.6);
+      arp([131, 156, 196, 262, 311], 0.16, 0.5, 0.12);
       vibe([30, 60, 30, 60, 80]);
       break;
     case 'over':
-      arp([392, 330, 262, 196], 0.22, 0.4, 0.12);
+      sub808(80, 30, 1.6, 0.6);
+      arp([196, 165, 131, 98], 0.28, 0.6, 0.11);
       vibe([120, 80, 200]);
       break;
     case 'convert':
-      // 맑은 종소리 (스타일마다 음색만 바꾼다)
-      [1047, 1568, 2093, 3136].forEach((f, i) =>
-        tone(P === 'epic' ? f / 2 : f, 1.1 - i * 0.15, P === 'chip' ? 'square' : 'sine', (P === 'chip' ? 0.05 : 0.16) / (i + 1), { delay: i * 0.03 }),
+      // 낮은 종소리 (스타일마다 음색만 바꾼다)
+      [262, 392, 523, 784].forEach((f, i) =>
+        tone(P === 'epic' ? f / 2 : f, 1.1 - i * 0.15, P === 'chip' ? 'square' : 'sine', (P === 'chip' ? 0.04 : 0.14) / (i + 1), { delay: i * 0.03, lp: 2000 }),
       );
-      if (P === 'epic') tone(131, 1.0, 'sawtooth', 0.1, { lp: 1200, attack: 0.05, detune: 8 });
+      sub808(90, 49, 0.6, 0.3);
       vibe([10, 40, 10]);
       break;
   }

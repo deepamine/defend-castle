@@ -379,19 +379,24 @@ html, body {
 @keyframes fall { to { transform: translateY(840px) rotate(720deg); } }
 
 /* ===== 아트 v2: 이끼 안개 폐허 (낮 안개). 위 규칙을 덮어쓴다 ===== */
+/* 글꼴은 직접 올린다 (OFL, 출처와 라이선스는 src/fonts/). KS X 1001 한글 2350자와 게임 글만 남긴 서브셋 */
+@font-face { font-family: 'Song Myung'; src: url('./fonts/song-myung.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Black And White Picture'; src: url('./fonts/black-and-white-picture.woff2') format('woff2'); font-display: swap; }
 :root {
   --ink: #0d110a; --bone: #ebe8cc; --bone2: #c9cdb0; --toxic: #b8f53c; --orange: #f2a046; --gold: #f2c14e;
   --stone-hi: #6f8458; --stone: #3c4a30; --stone-lo: #222b1a; --banner: #5e3528;
-  --kr: 'Black Han Sans', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --kr: 'Song Myung', 'AppleMyungjo', 'Nanum Myeongjo', serif;
+  --disp: 'Black And White Picture', 'Song Myung', 'AppleMyungjo', serif;
   --stonebg: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 12px), linear-gradient(#34402a, #1f2818);
 }
 html, body { background: radial-gradient(circle at 50% 40%, #2b3521, #0d110a); color: var(--bone); }
 .btn, .title, .tabs button, .chip, .sheet-title, .ch-head b, .shop-head, .node-st, .mb, .card b, .item b, .bname, .pw i, #hud, .quick button, .ad-title, .unlock, .near, .result {
   font-family: var(--kr); font-weight: 400; letter-spacing: .02em;
 }
+.title, .sheet-title, .shop-head, .ch-head b { font-family: var(--disp); }
 
 /* HUD: 이끼 낀 돌판 */
-#hud { text-shadow: 0 2px 0 var(--ink), 0 0 8px rgba(0,0,0,.6); color: var(--bone); }
+#hud { text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.7); color: var(--bone); }
 .hp { background: var(--stonebg); border: 3px solid var(--ink); border-radius: 10px; padding: 5px 8px; box-shadow: inset 0 3px 0 rgba(143,189,60,.55), 0 4px 0 var(--ink); }
 .bar { background: #2a1a14; border: 2px solid var(--ink); border-radius: 4px; }
 .fill { background: linear-gradient(90deg, #b8401f, #ffb35a); box-shadow: 0 0 10px rgba(242,160,70,.6); }
@@ -407,17 +412,17 @@ html, body { background: radial-gradient(circle at 50% 40%, #2b3521, #0d110a); c
 /* 제목과 글 */
 #overlay { color: var(--bone); }
 #overlay.dim { background: rgba(10,16,10,.62); box-shadow: 0 0 0 100vmax rgba(10,16,10,.62); }
-.title { color: #e6e3c4; -webkit-text-stroke: 2px var(--ink); text-shadow: -1px -1px 0 #fffbe6, 0 5px 0 var(--ink), 0 0 22px rgba(184,245,60,.55); }
-.title small { -webkit-text-stroke: 1.5px var(--ink); color: var(--orange); }
-.title.big-win { color: var(--gold); text-shadow: -1px -1px 0 #fffbe6, 0 5px 0 var(--ink), 0 0 26px rgba(242,193,78,.7); }
-.sub, .result, .goals, .shop-head { text-shadow: 0 2px 0 var(--ink); }
+.title { color: #e6e3c4; -webkit-text-stroke: 0; text-shadow: 0 2px 0 var(--ink), 0 0 18px rgba(0,0,0,.6); }
+.title small { -webkit-text-stroke: 0; color: var(--orange); }
+.title.big-win { color: var(--gold); text-shadow: 0 2px 0 var(--ink), 0 0 22px rgba(242,193,78,.5); }
+.sub, .result, .goals, .shop-head { text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); }
 .logo-cv { width: 100%; max-width: 440px; margin: -70px 0 -16px; display: block; }
 .logo-cv ~ h1.title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* 버튼: 주황 불빛 나무판, 작은 버튼은 돌 */
 .btn { color: #1a0d06; background: linear-gradient(#ffd08a, var(--orange) 55%, #b8661f); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 5px 0 var(--ink), 0 0 18px rgba(242,160,70,.35); text-shadow: 0 1px 0 #ffe2b0; }
 .btn:active { box-shadow: 0 1px 0 var(--ink); }
-.btn.small, .icon-btn { color: var(--bone); background: linear-gradient(var(--stone-hi), var(--stone)); text-shadow: 0 2px 0 var(--ink); box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(143,189,60,.5); }
+.btn.small, .icon-btn { color: var(--bone); background: linear-gradient(var(--stone-hi), var(--stone)); text-shadow: 0 1px 0 var(--ink); box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(143,189,60,.5); }
 .btn.ad { background: linear-gradient(#e8ff9a, var(--toxic) 55%, #4f8a14); }
 
 /* 판, 카드, 상점, 기술, 창 */
@@ -442,7 +447,7 @@ html, body { background: radial-gradient(circle at 50% 40%, #2b3521, #0d110a); c
 .boost.on b, .boost.on small { color: #0d110a; }
 .row-item .bar i { background: var(--toxic); }
 .sheet { border-radius: 14px; }
-.sheet-title { color: var(--bone); text-shadow: 0 2px 0 var(--ink), 0 0 14px rgba(184,245,60,.5); }
+.sheet-title { color: var(--bone); text-shadow: 0 1px 0 var(--ink), 0 0 14px rgba(184,245,60,.5); }
 .goals.dark { color: var(--bone); }
 .stage-name { color: var(--gold); }
 .meta { color: var(--bone2); }
@@ -462,7 +467,7 @@ html, body { background: radial-gradient(circle at 50% 40%, #2b3521, #0d110a); c
 .chapter.ch0, .chapter.ch1, .chapter.ch2 { background-image: none; }
 .ch-head { color: var(--bone); background: linear-gradient(#6e3a2a, var(--banner)); border: 3px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 var(--ink); }
 .path polyline { stroke: rgba(235,232,204,.7); }
-.node-st { color: var(--bone); background: radial-gradient(circle at 35% 30%, #8a9a74, var(--stone) 70%); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); text-shadow: 0 2px 0 var(--ink); }
+.node-st { color: var(--bone); background: radial-gradient(circle at 35% 30%, #8a9a74, var(--stone) 70%); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); text-shadow: 0 1px 0 var(--ink); }
 .node-st.open { background: radial-gradient(circle at 35% 30%, #fff1c8, var(--orange) 70%); color: #1a0d06; text-shadow: none; }
 .node-st.done { background: radial-gradient(circle at 35% 30%, #fff1b8, var(--gold) 60%, #a8661a); color: #1a0d06; text-shadow: none; }
 .node-st.boss.open { background: radial-gradient(circle at 35% 30%, #c98a6a, var(--banner) 70%); box-shadow: 0 5px 0 var(--ink), 0 0 18px rgba(184,245,60,.6); }

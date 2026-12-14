@@ -3,7 +3,7 @@ import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
 import { SHOP, TREE } from './shop';
 import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily } from './stages';
 import * as meta from './meta';
-import { onFonts, carve, BHS, GOLD } from './art';
+import { onFonts, carve, DISP, GOLD } from './art';
 onFonts(() => {
   const logo = document.querySelector<HTMLCanvasElement>('.logo-cv');
   if (logo) drawLogo(logo);
@@ -254,7 +254,7 @@ function renderWin() {
     <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
   const heading = overlay.querySelector<HTMLElement>('.title')!;
   const label = heading.textContent!;
-  const stone = carve(label, { font: `44px ${BHS}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
+  const stone = carve(label, { font: `44px ${DISP}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
   stone.c.setAttribute('aria-label', label);
   stone.c.style.cssText = 'display:block;width:100%;max-width:400px;height:auto';
   heading.replaceChildren(stone.c);
