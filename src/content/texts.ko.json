@@ -210,6 +210,7 @@
   },
   "map": {
     "stageLabel": "스테이지 {n}",
+    "newNode": "새 칸",
     "chapter": "{n}막 {name}",
     "chapterLocked": "[[lock]] 별 {need}개 필요",
     "chapterStars": "[[star]] {have}/{max}",

@@ -1,0 +1,10 @@
+03-stage: SVG 아이콘 btn small ad
+18-hearts: SVG 아이콘 btn go ad
+06-result: SVG 아이콘 icon-btn cap
+14-revive: SVG 아이콘 btn go ad
+13-over: SVG 아이콘 icon-btn cap
+21-share: SVG 아이콘 icon-btn cap
+21-share: SVG 아이콘 btn go
+16-daily-end: SVG 아이콘 icon-btn cap
+07-shop: SVG 아이콘 BUTTON
+08-tree: SVG 아이콘 BUTTON

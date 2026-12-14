@@ -425,10 +425,28 @@ const MAP_PTS: [number, number][][] = [
   [[190, 690], [180, 610], [255, 548], [158, 480], [240, 425], [262, 362], [176, 318], [290, 262], [336, 192], [352, 112]],
 ];
 const MAP_H = 804;
+// 지난번 지도에서 열려 있던 마지막 칸 (새로 열린 칸을 알아보려고). 저장 파일과 따로 둔다
+const SEEN_KEY = 'dc.mapSeen';
+let seenBefore = -1;
 function renderMap() {
-  overlay.className = 'mapview';
+  const fresh = !overlay.querySelector('.map-top');
+  overlay.className = fresh ? 'mapview' : 'mapview still';
   const d = save.data();
   const cur = save.currentStage();
+  let topOpen = 0;
+  for (let n = 1; n <= STAGE_COUNT; n++) if (save.unlocked(n)) topOpen = n;
+  if (fresh) {
+    let seen = topOpen;
+    try {
+      const v = localStorage.getItem(SEEN_KEY);
+      // 처음(옛 저장 포함)에는 지금 칸만 새 칸으로 보지 않고 넘어간다
+      if (v !== null) seen = Number(v) || 0;
+      localStorage.setItem(SEEN_KEY, String(topOpen));
+    } catch {
+      // 저장소를 못 쓰면 새 칸 표시만 빠진다
+    }
+    seenBefore = seen;
+  }
   let html = '';
   for (let c = CHAPTERS.length - 1; c >= 0; c--) {
     const ch = CHAPTERS[c];
@@ -444,8 +462,9 @@ function renderMap() {
       const [x, y] = MAP_PTS[c][i];
       pts.push(`${x},${y}`);
       const open = save.unlocked(n);
-      const cls = ['node-st', st.boss ? 'boss' : '', open ? 'open' : 'locked', n === cur ? 'cur' : '', save.cleared(n) ? 'done' : ''].join(' ');
-      nodes += `<button class="${cls}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="${t('map.stageLabel', { n })}">
+      const isNew = open && !save.cleared(n) && seenBefore >= 0 && n > seenBefore;
+      const cls = ['node-st', st.boss ? 'boss' : '', open ? 'open' : 'locked', n === cur ? 'cur' : '', save.cleared(n) ? 'done' : '', isNew ? 'fresh' : ''].join(' ');
+      nodes += `<button class="${cls}" data-n="${n}"${isNew ? ` data-new="${t('map.newNode')}"` : ''} style="left:${x}px;top:${y}px" aria-label="${t('map.stageLabel', { n })}">
         <span class="num">${open && !st.boss ? n : ''}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
     }
     html += `<section class="chapter ch${c}">
@@ -513,6 +532,8 @@ function tickHearts() {
 setInterval(tickHearts, 1000);
 
 function openSheet(html: string, cls = '') {
+  // 이미 열린 창을 다시 그릴 때(받기 뒤 목록 등)는 등장 움직임을 다시 하지 않는다
+  if (modal.className === 'open') cls += ' no-in';
   modal.innerHTML = `<div class="sheet ${cls}">${closeX()}${html}</div>`;
   modal.className = 'open';
   modal.querySelector('.x')!.addEventListener('click', closeModal);
@@ -572,7 +593,7 @@ function openList(kind: 'missions' | 'ach') {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${icon(r.icon)}</span><span class="tx"><b>${r.name}</b>${'desc' in r ? `<small class="desc">${r.desc}</small>` : ''}<span class="prog"><span class="ruler"><i style="width:${Math.min(100, (r.prog / r.goal) * 100)}%"></i></span><em>${fmt(r.prog)}/${fmt(r.goal)}</em></span></span><span class="price">${r.claimed ? `<i class="stamp"></i>${t('missions.claimed')}` : `<span class="tagnum">${icon('parts')}${r.reward}</span>${r.done ? `<i class="seal">${t('login.claim')}</i>` : ''}`}</span>`;
+    b.innerHTML = `<span class="ic">${icon(r.icon, kind === 'ach' ? 'badge' : '')}</span><span class="tx"><b>${r.name}</b>${'desc' in r ? `<small class="desc">${r.desc}</small>` : ''}<span class="prog"><span class="ruler"><i style="width:${Math.min(100, (r.prog / r.goal) * 100)}%"></i></span><em>${fmt(r.prog)}/${fmt(r.goal)}</em></span></span><span class="price">${r.claimed ? `<i class="stamp"></i>${t('missions.claimed')}` : `<span class="tagnum">${icon('parts')}${r.reward}</span>${r.done ? `<i class="seal">${t('login.claim')}</i>` : ''}`}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
@@ -696,15 +717,17 @@ function usePower(id: PowerId) {
 // ---- 상점과 기술 트리 (지도에서만) ----
 type ShopTab = 'shop' | 'army' | 'tree';
 let shopTab: ShopTab = 'shop';
+let shopEnter = false;
 function openShop(tab: ShopTab) {
   shopTab = tab;
+  shopEnter = true;
   overlay.className = 'dim scroll';
   renderShop();
 }
 function renderShop() {
   const gold = save.data().gold;
   overlay.innerHTML = `
-    <div class="shop">
+    <div class="shop${shopEnter ? '' : ' no-in'}">
       <div class="shop-head"><b class="h">${t('shop.title')}</b><span class="purse"><small>${t('shop.purse')}</small><b class="bignum">${fmt(gold)}</b></span></div>
       <p class="hint">${t('shop.hint')}</p>
       <div class="tabs">
@@ -714,6 +737,7 @@ function renderShop() {
       </div>
       <div class="pane"></div>
     </div>`;
+  shopEnter = false;
   overlay.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) =>
     b.addEventListener('click', () => {
       shopTab = b.dataset.tab as ShopTab;
@@ -791,8 +815,9 @@ function openSettings() {
   const packs = PACKS.map(
     (p) => `<button class="pack ${getPack() === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><small>${p.desc}</small></button>`,
   ).join('');
+  const again = modal.className === 'open' ? ' no-in' : '';
   modal.innerHTML = `
-    <div class="sheet settings">${closeX()}
+    <div class="sheet settings${again}">${closeX()}
       <p class="sheet-title">${t('settings.title')}</p>
       <div class="mixer">${(['master', 'music', 'fx'] as VolKey[])
         .map((k) => `<label><span>${t('settings.vol.' + k)}</span><input type="range" min="0" max="100" step="5" value="${Math.round(getVol(k) * 100)}" data-vol="${k}"></label>`)
@@ -836,7 +861,18 @@ function openSettings() {
   });
   modal.querySelector('.x')!.addEventListener('click', closeModal);
 }
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function closeModal() {
+  // 닫힘: 창 내용을 바로 비우고(다음 창이 곧바로 열려도 안전), 같은 모양의 그림자 판을 잠깐 가라앉힌다
+  if (modal.className === 'open' && modal.firstElementChild && !reduceMotion.matches) {
+    document.getElementById('modal-ghost')?.remove();
+    const ghost = document.createElement('div');
+    ghost.id = 'modal-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.innerHTML = modal.innerHTML;
+    root.append(ghost);
+    window.setTimeout(() => ghost.remove(), 160);
+  }
   modal.className = '';
   modal.innerHTML = '';
 }
@@ -862,6 +898,7 @@ game.onEvent = (ev) => {
 };
 initTutorial({ root, powers: powersEl, canPower: () => game.powerFree.freeze + meta.owned('powers', 'freeze') > 0 });
 
+document.addEventListener('touchstart', () => {}, { passive: true });
 // 첫 터치에서 소리를 켠다 (모바일 자동 재생 규칙)
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
 
@@ -922,4 +959,4 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV) Object.assign(window as object, { __game: game, __save: save, __meta: meta, __start: startStage, __daily: startDaily, __shop: openShop, __overlay: showOverlay, __stage: openStage, __settings: openSettings, __list: openList, __login: openLogin });
+if (import.meta.env.DEV) Object.assign(window as object, { __game: game, __save: save, __meta: meta, __start: startStage, __daily: startDaily, __shop: openShop, __overlay: showOverlay, __stage: openStage, __settings: openSettings, __list: openList, __login: openLogin, __hearts: openHearts, __dailySheet: openDaily, __story: (c: number) => showStory(root, c, () => {}) });
