@@ -3,7 +3,8 @@
 - 내용 상자로 자르고 목록 크기(docs/art/ui-2026-12-15/asset-list.md)로 줄인다
 - node-boss 에서 깃발을 지우고 색을 바꿔 node-open, node-locked, node-done, node-boss-off 를 만든다
 - panel 의 테두리와 리벳을 잘라 btn-sq, btn-sq-down 을 만든다
-python3 scripts/ui/ui6-clean.py
+python3 scripts/ui/ui6-clean.py && python3 scripts/ui/ui6-webp.py
+받은 그림은 art/flat/ui6/src/<이름>.png 에 넣는다. 따로 받은 그림이 있으면 만들어 내는 그림(node-*, btn-sq)보다 그것을 쓴다
 """
 import os
 from PIL import Image, ImageDraw
@@ -19,6 +20,24 @@ def fit(im, w=None, h=None):
     if w: return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     return im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
 have = lambda n: os.path.exists(SRC + n + '.png')
+# 목록 크기 (asset-list.md). 아래에서 따로 다루지 않는 그림은 내용 상자로 잘라 이 크기로 맞춘다
+SIZES = {'row': (768, None), 'ribbon': (640, 112), 'hud': (900, 128), 'gauge': (600, 56), 'divider': (640, 24),
+         'btn-main': (480, 128), 'btn-main-down': (480, 128), 'btn-main-off': (480, 128), 'btn-tag': (360, 112), 'btn-tag-down': (360, 112),
+         'tab-on': (240, 96), 'tab-off': (240, 96), 'knob': (96, 96), 'stamp-star': (128, 128), 'stamp-star-off': (128, 128),
+         'stamp-check': (128, 128), 'stamp-seal': (128, 128), 'node-open': (160, None), 'node-locked': (160, None), 'node-done': (160, None),
+         'node-boss-off': (220, None), 'btn-sq': (144, 144), 'btn-sq-down': (144, 144)}
+SPECIAL = {'panel', 'frame', 'bubble', 'row', 'pin', 'node-boss'}
+import glob
+for f in sorted(glob.glob(SRC + '*.png')):
+    n = os.path.basename(f)[:-4]
+    if n in SPECIAL: continue
+    if n == 'icons6':  # 8칸 2줄 시트는 자르지 않고 칸 크기만 맞춘다
+        Image.open(f).convert('RGBA').resize((1024, 256), Image.LANCZOS).save(OUT + 'icons6.png'); continue
+    if n == 'badges':  # 배지 시트는 art/flat/ui/badges.png 를 덮고 slice-sprites.py 로 자른다
+        Image.open(f).save('art/flat/ui/badges.png'); continue
+    w, h = SIZES.get(n, (None, None))
+    im = load(n)
+    (fit(im, w, h) if w else im).save(OUT + n + '.png')
 if have('panel'):
     p = load('panel'); fit(p, 512, 512).save(OUT + 'panel.png')
     # 정사각 타일: 판의 네 모서리(리벳 포함)를 잘라 붙인다
@@ -26,7 +45,7 @@ if have('panel'):
     sq = Image.new('RGBA', (T, T))
     sq.paste(P.crop((0, 0, c, c)), (0, 0)); sq.paste(P.crop((512 - c, 0, 512, c)), (T - c, 0))
     sq.paste(P.crop((0, 512 - c, c, 512)), (0, T - c)); sq.paste(P.crop((512 - c, 512 - c, 512, 512)), (T - c, T - c))
-    sq.save(OUT + 'btn-sq.png')
+    if not have('btn-sq'): sq.save(OUT + 'btn-sq.png')
     # 눌림: 조금 어둡게, 아래 어긋난 판 없이 3px 내린다
     dn = Image.new('RGBA', (T, T)); body = sq.crop((0, 0, T - 4, T - 4)).resize((T - 4, T - 4))
     px = body.load()
@@ -34,7 +53,8 @@ if have('panel'):
         for x in range(body.width):
             r, g, b, a = px[x, y]
             if a and r > 150: px[x, y] = (int(r * .93), int(g * .93), int(b * .9), a)
-    dn.paste(body, (2, 4)); dn.save(OUT + 'btn-sq-down.png')
+    dn.paste(body, (2, 4))
+    if not have('btn-sq-down'): dn.save(OUT + 'btn-sq-down.png')
 if have('frame'): fit(load('frame'), 320, 220).save(OUT + 'frame.png')
 if have('bubble'): fit(load('bubble'), 480, 160).save(OUT + 'bubble.png')
 if have('row'): fit(load('row'), 768).save(OUT + 'row.png')
@@ -64,8 +84,8 @@ if have('node-boss'):
                 elif line and r + g + b < 200: px[x, y] = line + (a,)       # 먹 선
         return im
     PAPER, PAPER2, OLIVE, OLIVE_D, INK2, STEEL = (239, 230, 208), (226, 214, 184), (107, 111, 74), (78, 82, 52), (110, 108, 92), (138, 143, 134)
-    fit(recolor(base, PAPER, OLIVE), 160).save(OUT + 'node-open.png')
-    fit(recolor(base, PAPER2, (190, 180, 150), INK2), 160).save(OUT + 'node-locked.png')
-    fit(recolor(base, OLIVE, OLIVE_D), 160).save(OUT + 'node-done.png')
-    fit(recolor(nb, PAPER2, (190, 180, 150), INK2), 220).save(OUT + 'node-boss-off.png')
+    fit(recolor(base, PAPER, OLIVE), 160).save(OUT + 'node-open.png') if not have('node-open') else None
+    fit(recolor(base, PAPER2, (190, 180, 150), INK2), 160).save(OUT + 'node-locked.png') if not have('node-locked') else None
+    fit(recolor(base, OLIVE, OLIVE_D), 160).save(OUT + 'node-done.png') if not have('node-done') else None
+    if not have('node-boss-off'): fit(recolor(nb, PAPER2, (190, 180, 150), INK2), 220).save(OUT + 'node-boss-off.png')
 print('ok')

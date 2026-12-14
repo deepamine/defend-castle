@@ -74,13 +74,13 @@ b, strong { font-weight: 700; }
 .btn:disabled { border-image-source: var(--u-main-off); color: var(--ink3); cursor: default; }
 .btn .ico { width: .9em; height: .9em; }
 /* 보조: 종이 꼬리표 (닫기, 다시 하기, 지도, 공유, 광고) */
-.btn.small, .btn.ad, .btn.go.ad {
+.btn.small, .btn.ad:not(.go) {
   min-height: 56px; padding: 4px 4px 9px; font-family: var(--f-body); font-weight: 700; font-size: 17px; letter-spacing: 0;
   color: var(--ink); border-width: 0 18px 0 30px;
   border-image: var(--u-tag) 0 32 0 56 fill / 0 18px 0 30px stretch;
 }
-.btn.small:active:not(:disabled), .btn.ad:active:not(:disabled) { border-image-source: var(--u-tag-down); padding-top: 9px; padding-bottom: 4px; }
-.btn.small:disabled, .btn.ad:disabled { border-image-source: var(--u-tag); opacity: .5; }
+.btn.small:active:not(:disabled), .btn.ad:not(.go):active:not(:disabled) { border-image-source: var(--u-tag-down); padding-top: 9px; padding-bottom: 4px; }
+.btn.small:disabled, .btn.ad:not(.go):disabled { border-image-source: var(--u-tag); opacity: .5; }
 /* 정사각 종이 타일: 아이콘 버튼 */
 .icon-btn, .mb, .quick button, .mute, .pw, .x {
   position: relative; padding: 0; background: none; box-shadow: none; text-shadow: none;
@@ -598,12 +598,12 @@ b, strong { font-weight: 700; }
 .story-art { position: absolute; inset: 0; background-size: auto 100%; background-repeat: no-repeat; background-position: 0% 50%; animation: storyPan 18s ease-in-out infinite alternate; }
 @keyframes storyPan { to { background-position: 100% 50%; } }
 /* 위아래 먹 띠 (흐린 그라디언트 대신 영화 띠) */
-#story::before, #story::after { content: ''; position: absolute; left: 0; right: 0; height: 84px; background: var(--ink); pointer-events: none; }
+#story::before, #story::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 84px; background: var(--ink); pointer-events: none; }
 #story::before { top: 0; }
 #story::after { bottom: 0; }
-.story-title { position: absolute; z-index: 1; left: 0; right: 0; top: 26px; margin: 0; text-align: center; font-family: var(--f-head); font-weight: 400; font-size: 24px; color: var(--paper); }
+.story-title { position: absolute; z-index: 2; left: 0; right: 0; padding: 0 104px; top: 28px; line-height: 1.15; margin: 0; text-align: center; font-family: var(--f-head); font-weight: 400; font-size: 21px; color: var(--paper); }
 .story-say {
-  position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 100px; display: flex; align-items: center; gap: 12px; min-height: 64px;
+  position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 100px; display: flex; align-items: center; gap: 12px; min-height: 64px;
   color: var(--ink); border-style: solid; border-color: transparent; border-width: 16px 14px 14px 18px; border-image: var(--u-bubble) 32 fill / 16px 14px 14px 18px stretch;
   padding: 0 4px; animation: tutIn .3s cubic-bezier(.2, 1.4, .4, 1) both;
 }

@@ -21,7 +21,7 @@ async def main():
         await ctx.add_init_script(f"localStorage.setItem('dc.save.v1', {json.dumps(json.dumps(save))});localStorage.setItem('muted','1');" + ("" if True else ""))
         pg = await ctx.new_page()
         report = []
-        CHECK = """() => { const out = []; const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight; };
+        CHECK = """() => { const out = []; const rot = document.getElementById('rotate'); if (rot && getComputedStyle(rot).display !== 'none') return ['가로: 세워 달라는 판이 화면을 덮음 (판은 멈춤)']; const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight; };
           for (const e of document.querySelectorAll('#game button, #game input, #rotate')) { if (!vis(e) || e.closest('#overlay:empty')) continue; const r = e.getBoundingClientRect();
             if (e.tagName !== 'DIV' && (r.width < 44 || r.height < 44)) out.push('작은 터치 ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + (e.className || e.id) + ' ' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 14)); }
           for (const e of document.querySelectorAll('#game button, #game b, #game small, #game p, #game span')) { if (!vis(e)) continue; if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible') out.push('넘침 ' + (e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 14)); }
