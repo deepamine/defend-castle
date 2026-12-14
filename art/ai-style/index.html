@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>남산지키기 그림체 후보</title>
+<style>
+:root { --bg:#f6f1ea; --fg:#1d1b24; --muted:#6b6472; --card:#fff; --line:#e3dcd2; --accent:#2747a8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#12141c; --fg:#ece8f0; --muted:#a39dab; --card:#1b1e29; --line:#2b2f3d; --accent:#7f9cff; } }
+:root[data-theme="dark"] { --bg:#12141c; --fg:#ece8f0; --muted:#a39dab; --card:#1b1e29; --line:#2b2f3d; --accent:#7f9cff; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+h1 { font-size:22px; margin:0 0 6px; }
+p.lead { color:var(--muted); margin:0 0 20px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.card img { display:block; width:100%; height:auto; }
+.card div { padding:12px 14px; }
+.card b { display:block; font-size:17px; }
+.card span { color:var(--muted); font-size:14px; }
+.num { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>남산지키기 그림체 후보 4종</h1>
+<p class="lead">같은 장면(저녁 이태원 돌계단, 파란집, 옥상 일꾼, 작업 기체)을 그림체만 바꿔 AI로 그렸습니다. 고르신 그림체로 배경, 파란집, 기체, 일꾼 에셋을 만듭니다. 눌러서 크게 보세요.</p>
+<section class="grid">
+<a class="card" href="style1.jpg"><img src="style1.jpg" alt="1번 손그림 유화풍"><div><b><span class="num">1</span> 손그림 과슈</b><span>붓 질감, 따뜻한 조명, 디테일 많음</span></div></a>
+<a class="card" href="style2.jpg"><img src="style2.jpg" alt="2번 평면 일러스트"><div><b><span class="num">2</span> 평면 포스터</b><span>굵은 면, 주황과 남색, 파란 대문 강조, 게임에서 잘 읽힘</span></div></a>
+<a class="card" href="style3.jpg"><img src="style3.jpg" alt="3번 고해상도 픽셀아트"><div><b><span class="num">3</span> 픽셀아트</b><span>도트 질감, 따뜻하고 차가운 빛 대비</span></div></a>
+<a class="card" href="style4.jpg"><img src="style4.jpg" alt="4번 수채 웹툰 배경"><div><b><span class="num">4</span> 수채 웹툰 배경</b><span>잉크 선과 수채, 아늑하고 쓸쓸함</span></div></a>
+</section>
+</main>
+</body>
+</html>
