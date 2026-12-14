@@ -26,7 +26,8 @@ SIZES = {'row': (768, None), 'ribbon': (640, 112), 'hud': (900, 128), 'gauge': (
          'tab-on': (240, 96), 'tab-off': (240, 96), 'knob': (96, 96), 'stamp-star': (128, 128), 'stamp-star-off': (128, 128),
          'stamp-check': (128, 128), 'stamp-seal': (128, 128), 'node-open': (160, None), 'node-locked': (160, None), 'node-done': (160, None),
          'node-boss-off': (220, None), 'btn-sq': (144, 144), 'btn-sq-down': (144, 144)}
-SPECIAL = {'panel', 'frame', 'bubble', 'row', 'pin', 'node-boss'}
+SPECIAL = {'panel', 'frame', 'bubble', 'row', 'pin', 'node-boss', 'btn-main', 'btn-main-alt', 'btn-tag', 'tab', 'tab-alt', 'ribbon', 'hud', 'knob',
+           'gauge-divider-sheet', 'stamps-sheet', 'icons6', 'node-plain'}
 import glob
 for f in sorted(glob.glob(SRC + '*.png')):
     n = os.path.basename(f)[:-4]
@@ -84,8 +85,86 @@ if have('node-boss'):
                 elif line and r + g + b < 200: px[x, y] = line + (a,)       # 먹 선
         return im
     PAPER, PAPER2, OLIVE, OLIVE_D, INK2, STEEL = (239, 230, 208), (226, 214, 184), (107, 111, 74), (78, 82, 52), (110, 108, 92), (138, 143, 134)
-    fit(recolor(base, PAPER, OLIVE), 160).save(OUT + 'node-open.png') if not have('node-open') else None
-    fit(recolor(base, PAPER2, (190, 180, 150), INK2), 160).save(OUT + 'node-locked.png') if not have('node-locked') else None
-    fit(recolor(base, OLIVE, OLIVE_D), 160).save(OUT + 'node-done.png') if not have('node-done') else None
+    if not have('node-plain'): fit(recolor(base, PAPER, OLIVE), 160).save(OUT + 'node-open.png')
+    if not have('node-plain'): fit(recolor(base, PAPER2, (190, 180, 150), INK2), 160).save(OUT + 'node-locked.png')
+    if not have('node-plain'): fit(recolor(base, OLIVE, OLIVE_D), 160).save(OUT + 'node-done.png')
     if not have('node-boss-off'): fit(recolor(nb, PAPER2, (190, 180, 150), INK2), 220).save(OUT + 'node-boss-off.png')
+
+# ---- 2026-12-15 둘째 묶음 ----
+PAPER, PAPER2, OLIVE, OLIVE_D, INK, INK2 = (239, 230, 208), (226, 214, 184), (107, 111, 74), (78, 82, 52), (38, 48, 42), (110, 108, 92)
+def remap(im, f):
+    im = im.copy(); px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            p = px[x, y]
+            if p[3]: px[x, y] = f(p[:3]) + (p[3],)
+    return im
+is_paper = lambda c: c[0] > 170 and c[1] > 160
+is_red = lambda c: c[0] > 150 and c[1] < 120
+is_ink = lambda c: sum(c) < 200
+def shifted(im, dx, dy):
+    out = Image.new('RGBA', im.size); out.alpha_composite(im.crop((0, 0, im.width - dx, im.height - dy)), (dx, dy)); return out
+def segments(mask_line, gap):
+    segs, start, last = [], None, None
+    for i, v in enumerate(mask_line):
+        if v:
+            if start is None: start = i
+            elif i - last > gap: segs.append((start, last)); start = i
+            last = i
+    if start is not None: segs.append((start, last))
+    return segs
+def split(im, axis, gap):
+    a = im.getchannel('A'); W, H = im.size; px = a.load()
+    if axis == 'x': line = [any(px[x, y] for y in range(0, H, 2)) for x in range(W)]
+    else: line = [any(px[x, y] for x in range(0, W, 2)) for y in range(H)]
+    out = []
+    for s0, s1 in segments(line, gap):
+        c = im.crop((s0, 0, s1 + 1, H)) if axis == 'x' else im.crop((0, s0, W, s1 + 1))
+        out.append(c.crop(c.getchannel('A').getbbox()))
+    return out
+def square(im, n, pad):
+    im = im.copy(); im.thumbnail((n - pad * 2, n - pad * 2), Image.LANCZOS)
+    out = Image.new('RGBA', (n, n)); out.alpha_composite(im, ((n - im.width) // 2, (n - im.height) // 2)); return out
+if have('btn-main'):
+    # 두 판 중 btn-main 을 쓴다: 아래 어긋난 먹 판이 또렷해 누를 것으로 읽힌다 (alt 는 판이 얇다)
+    b = fit(load('btn-main'), 480); b.save(OUT + 'btn-main.png')
+    # 눌림: 판을 어긋난 먹 판 자리로 내리고(먹 판이 가려짐) 주홍을 조금 어둡게
+    dn = remap(shifted(b, 3, 5), lambda c: (int(c[0] * .86), int(c[1] * .86), int(c[2] * .86)) if is_red(c) else c)
+    dn.save(OUT + 'btn-main-down.png')
+    remap(b, lambda c: PAPER2 if is_red(c) else (INK2 if is_ink(c) else c)).save(OUT + 'btn-main-off.png')
+if have('btn-tag'):
+    b = fit(load('btn-tag'), 360); b.save(OUT + 'btn-tag.png')
+    remap(shifted(b, 2, 4), lambda c: (int(c[0] * .93), int(c[1] * .93), int(c[2] * .9)) if is_paper(c) else c).save(OUT + 'btn-tag-down.png')
+if have('tab-alt'):
+    # 견출지는 tab-alt 를 쓴다: 키가 커서 탭 높이(약 56px)로 늘려도 비스듬한 모서리가 덜 일그러진다
+    b = fit(load('tab-alt'), 240); b.save(OUT + 'tab-on.png')
+    off = remap(b, lambda c: PAPER2 if is_paper(c) else c)
+    d = ImageDraw.Draw(off); d.rectangle((0, off.height - 3, off.width, off.height), fill=INK + (255,))
+    off.save(OUT + 'tab-off.png')
+if have('ribbon'): fit(load('ribbon'), 640).save(OUT + 'ribbon.png')
+if have('hud'): fit(load('hud'), 900).save(OUT + 'hud.png')
+if have('knob'): fit(load('knob'), 96, 96).save(OUT + 'knob.png')
+if have('gauge-divider-sheet'):
+    g, dv = split(load('gauge-divider-sheet'), 'y', 6)[:2]
+    fit(g, 600).save(OUT + 'gauge.png'); fit(dv, 640).save(OUT + 'divider.png')
+if have('stamps-sheet'):
+    for n, im in zip(['stamp-star', 'stamp-star-off', 'stamp-check', 'stamp-seal'], split(load('stamps-sheet'), 'x', 12)):
+        square(im, 128, 4).save(OUT + n + '.png')
+if have('icons6'):
+    sheet = Image.new('RGBA', (1024, 256))
+    rows = split(load('icons6'), 'y', 20)[:2]
+    for r, row in enumerate(rows):
+        gap = 14
+        cells = split(row, 'x', gap)
+        while len(cells) > 8:  # 소리 끔의 X 처럼 떨어진 조각은 틈 기준을 넓혀 앞 칸에 붙인다
+            gap += 6; cells = split(row, 'x', gap)
+        for c, im in enumerate(cells[:8]):
+            sheet.alpha_composite(square(im, 128, 10), (c * 128, r * 128))
+    sheet.save(OUT + 'icons6.png')
+if have('node-plain'):
+    np_ = load('node-plain')
+    side = lambda c: (not is_paper(c)) and c[1] > c[0] and c[1] > 90
+    if not have('node-open'): fit(np_, 160).save(OUT + 'node-open.png')
+    if not have('node-locked'): fit(remap(np_, lambda c: PAPER2 if is_paper(c) else ((190, 180, 150) if side(c) else (INK2 if is_ink(c) else c))), 160).save(OUT + 'node-locked.png')
+    if not have('node-done'): fit(remap(np_, lambda c: OLIVE if is_paper(c) else (OLIVE_D if side(c) else c)), 160).save(OUT + 'node-done.png')
 print('ok')

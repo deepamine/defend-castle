@@ -443,6 +443,8 @@ export function tornBanner(g: C2, x: number, y: number, w: number, h: number, co
 // 본문: BB Body (IBM Plex Sans KR 을 줄인 것), 제목: 검은고딕 (Black Han Sans). 둘 다 숫자 너비가 고정이다
 export const KR = "'BB Body', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 export const HEAD = "'Black Han Sans', 'BB Body', 'Apple SD Gothic Neo', sans-serif";
+// 영어 게임 이름(BLUEBIRD) 전용: Big Shoulders Display Black. 부두 창고 간판 같은 좁고 높은 글자 (docs/art/ui-2026-12-15/fonts2.jpg)
+export const TITLE = "'Big Shoulders Display', 'Black Han Sans', 'Arial Narrow', sans-serif";
 // 로고 아래 영문 부제 (예전 Cinzel 자리). 본문 글씨를 자간 넓혀 쓴다
 export const CIN = KR;
 export const GOLD = ['#fff1c8', '#e0a94a', '#8a5a1a'], BONE = ['#ffffff', '#f3e6d0', '#a8987e'], TOXF = ['#e2f3ff', '#6cc6ff', '#1c4592'];
@@ -594,7 +596,7 @@ if (typeof document !== 'undefined' && document.fonts) {
     fontWatchers.forEach((f) => f());
   };
   document.fonts.addEventListener?.('loadingdone', bump);
-  Promise.all([document.fonts.load(`400 40px 'Black Han Sans'`, '블루버드남산지키기웨이브콤보기체등장스테이지골목을지켰다0123456789'), document.fonts.load(`700 40px 'BB Body'`, '블루버드 MILE ZERO 0123456789')]).then(bump, () => 0);
+  Promise.all([document.fonts.load(`400 40px 'Black Han Sans'`, '블루버드남산지키기웨이브콤보기체등장스테이지골목을지켰다0123456789'), document.fonts.load(`700 40px 'BB Body'`, '블루버드 MILE ZERO 0123456789'), document.fonts.load(`900 40px 'Big Shoulders Display'`, 'BLUEBIRD')]).then(bump, () => 0);
 }
 
 
@@ -1249,7 +1251,47 @@ export function groundFront(g: C2, W: number, y0: number, H: number) {
   }
 }
 
-// ---- 타이틀 로고 (시작 화면): 놋쇠 숫자 0 위에 블루버드, 아래 MILE ZERO ----
+// ---- 타이틀 로고 (시작 화면): BLUEBIRD, 아래 먹 판에 MILE ZERO ----
+// 실크스크린 포스터 제목: 올리브 판이 오른쪽 아래로 어긋나 찍히고(인쇄 어긋남), 먹 테두리, 종이색 면에 잉크가 덜 묻은 자국
+export function posterTitle(g: CanvasRenderingContext2D & { letterSpacing?: string }, str: string, x: number, y: number, size: number, maxW: number) {
+  const INKC = '#26302a', PAPER = '#efe6d0', OLIVE = '#6b6f4a', WORN = '#d9ccaa';
+  g.save();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.letterSpacing = `${Math.round(size * 0.03)}px`;
+  g.font = `900 ${size}px ${TITLE}`;
+  const w = g.measureText(str).width;
+  if (w > maxW) {
+    size = Math.floor((size * maxW) / w);
+    g.font = `900 ${size}px ${TITLE}`;
+  }
+  const sw = size * 0.085, mx = size * 0.05, my = size * 0.06;
+  // 어긋난 올리브 판
+  g.fillStyle = g.strokeStyle = OLIVE;
+  g.lineWidth = sw;
+  g.strokeText(str, x + mx, y + my);
+  g.fillText(str, x + mx, y + my);
+  // 먹 테두리와 종이색 면
+  g.strokeStyle = INKC;
+  g.strokeText(str, x, y);
+  g.fillStyle = PAPER;
+  g.fillText(str, x, y);
+  // 잉크가 덜 묻은 자국: 글자 면 위에만(source-atop) 옅은 점과 가로 긁힘
+  let r = 9301;
+  const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+  const hw = Math.min(w, maxW) / 2 + sw, hh = size * 0.5;
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = WORN;
+  for (let i = 0; i < 260; i++) {
+    const px = x - hw + rnd() * hw * 2, py = y - hh + rnd() * hh * 2, rr = 0.6 + rnd() * 2.2;
+    g.beginPath();
+    g.arc(px, py, rr, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 14; i++) g.fillRect(x - hw + rnd() * hw * 2, y - hh + rnd() * hh * 2, 10 + rnd() * 40, 1.2);
+  g.restore();
+}
 export function drawLogo(cv: HTMLCanvasElement) {
   // 평면 포스터풍 로고 (2026-12-15): 놋쇠 0, 빛 번짐, 깎은 글자 대신 종이색 글자에 먹 테두리와 평면 그림자, 먹 판에 종이색 부제
   const W = 700, H = 360, S = Math.min(2, window.devicePixelRatio || 1);
@@ -1279,7 +1321,7 @@ export function drawLogo(cv: HTMLCanvasElement) {
     g.fillText(str, x, y);
   };
   text(t('title.artThe'), `700 22px ${KR}`, 350, 40, 5, '6px');
-  text(t('title.artMain'), `400 112px ${HEAD}`, 350, 166, 12, '2px', 8);
+  posterTitle(g, t('title.artMain'), 350, 168, 150, 640);
   // 부제 판: 먹 판, 안쪽 가는 종이색 선
   const pw = 270, ph = 50, px0 = 350 - pw / 2, py0 = 262;
   g.fillStyle = INKC;

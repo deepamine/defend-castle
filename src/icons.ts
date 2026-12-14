@@ -85,7 +85,9 @@ const PIC: Record<string, string> = {
 export function icon(name: string, cls = '') {
   // PIC 에 없으면 같은 이름의 그림(tree-t1, shop-wall, booster-hp, power-meteor 등)을 찾는다
   // 새 아이콘 시트(art/flat/ui6/icons6.png)가 오면 그것을 먼저 쓴다
-  const pic = spriteUrl(`ui6-ic-${name}` as SpriteName) || spriteUrl((PIC[name] ?? name) as SpriteName);
+  const v6 = spriteUrl(`ui6-ic-${name}` as SpriteName);
+  if (v6) return `<img class="ico pic ${cls}" src="${v6}" alt="" aria-hidden="true">`;
+  const pic = spriteUrl((PIC[name] ?? name) as SpriteName);
   if (pic) return `<img class="ico pic ${name === 'mute' ? 'off' : ''} ${cls}" src="${pic}" alt="" aria-hidden="true">`;
   const body = ICONS[name];
   if (!body) return '';

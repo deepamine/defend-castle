@@ -3,17 +3,17 @@
     "foe": "블랙스완"
   },
   "game": {
-    "name": "블루버드"
+    "name": "BLUEBIRD"
   },
   "title": {
-    "logo": "블루버드",
+    "logo": "BLUEBIRD",
     "tag": "Mile Zero",
     "howTo": "{foe}이 징발한 기체를 장갑으로 들어<br>높이 던지세요. 던진 기체로<br>다른 기체를 맞히면 콤보!<br>파란집 마당에 떨어뜨리면<br>신호가 끊겨 옥상 일꾼이 됩니다.",
     "continue": "이어하기",
     "start": "시작하기",
     "soundSettings": "소리 설정",
     "artThe": "2160 서울 군도, 이태원",
-    "artMain": "블루버드",
+    "artMain": "BLUEBIRD",
     "artSub": "MILE ZERO"
   },
   "play": {
@@ -201,7 +201,7 @@
     "imageAlt": "결과 이미지",
     "rewardReady": "오늘 처음 공유하면 [[parts]] {g}",
     "rewardTaken": "오늘 공유 보상은 받았어",
-    "message": "블루버드 {title}{stars} 점수 {score}, 최대 콤보 {combo}",
+    "message": "BLUEBIRD {title}{stars} 점수 {score}, 최대 콤보 {combo}",
     "now": "[[share]] 공유하기",
     "copied": "링크를 복사했어",
     "shared": "공유했어",

@@ -2,7 +2,7 @@
 // 공유하면 하루 한 번 부품 30.
 
 import { drawSceneAt } from './render';
-import { KR, HEAD } from './art';
+import { KR, HEAD, posterTitle } from './art';
 import { data, save } from './save';
 import { dayKey } from './meta';
 import { t } from './content/texts';
@@ -51,7 +51,7 @@ export function resultImage(info: ShareInfo) {
   ctx.fillStyle = 'rgba(38,48,42,0.82)';
   ctx.fillRect(0, 0, W, 226);
   // 글
-  text(ctx, t('game.name'), W / 2, 62, 46);
+  posterTitle(ctx, t('game.name'), W / 2, 66, 84, W - 160);
   ctx.font = `700 20px ${KR}`;
   ctx.fillStyle = '#efe6d0';
   ctx.textAlign = 'center';

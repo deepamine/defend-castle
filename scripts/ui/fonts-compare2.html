@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:HOLT;src:url(HoltwoodOneSC-Regular.ttf)}
+@font-face{font-family:ALFA;src:url(AlfaSlabOne-Regular.ttf)}
+@font-face{font-family:BIGS;src:url(BigShouldersDisplay.ttf);font-weight:100 900}
+@font-face{font-family:DIRT;src:url(RubikDirt-Regular.ttf)}
+@font-face{font-family:BHS;src:url(BlackHanSans-Regular.ttf)}
+@font-face{font-family:GAS;src:url(GasoekOne-Regular.ttf)}
+@font-face{font-family:PLEX;src:url(IBMPlexSansKR-Bold.ttf);font-weight:700}
+@font-face{font-family:PLEXM;src:url(IBMPlexSansKR-Medium.ttf)}
+body{margin:0;background:#e2d6b8;padding:18px;font-family:PLEXM;color:#26302a;width:1560px}
+h1{font:700 22px PLEX;margin:0 0 12px}
+.row{display:flex;gap:18px;margin-bottom:22px}
+.col{width:375px}
+.cap{font:700 15px PLEX;margin:0 0 6px}.cap small{display:block;font:500 13px PLEXM;color:#5b5a4c}
+.ttl{height:330px;background:url(screen-title.webp) center 10%/cover;position:relative;border:2px solid #26302a;overflow:hidden}
+.top{position:absolute;top:22px;left:0;right:0;text-align:center;color:#efe6d0;font:700 13px PLEX;letter-spacing:5px;text-shadow:0 0 2px #26302a,0 0 2px #26302a}
+.logo{position:absolute;top:46px;left:0;right:0;text-align:center;line-height:1}
+.logo > span:first-child{display:inline-block;position:relative;color:#efe6d0;-webkit-text-stroke:var(--sw) #26302a;paint-order:stroke fill;text-shadow:5px 6px 0 #6b6f4a,0 0 0 #26302a}
+.plate{display:block;width:max-content;margin:16px auto 0;background:#26302a;color:#efe6d0;font:700 17px PLEX;letter-spacing:7px;padding:5px 12px 5px 19px}
+.btn{position:absolute;bottom:20px;left:70px;right:70px;height:60px;display:flex;align-items:center;justify-content:center;color:#efe6d0;font-size:26px;border-style:solid;border-color:transparent;border-width:0 30px;border-image:url(ui6-btn-main.webp) 0 64 fill/0 30px stretch;padding-bottom:6px}
+.kr{display:flex;gap:18px}
+.sheet{width:560px;border:24px solid transparent;border-image:url(ui6-panel.webp) 48 fill/24px stretch;padding:4px 10px 12px;position:relative}
+.head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #26302a;padding-bottom:8px}
+.big{font-size:76px;line-height:1}
+.sub{font:700 13px PLEX;letter-spacing:3px;color:#5b5a4c}
+.name{font:700 16px PLEX}
+.t2{font-size:30px;margin:10px 0 4px}
+.b2{position:relative;height:62px;margin:10px auto 0;width:300px;display:flex;align-items:center;justify-content:center;color:#efe6d0;font-size:26px;border-style:solid;border-color:transparent;border-width:0 30px;border-image:url(ui6-btn-main.webp) 0 64 fill/0 30px stretch;padding-bottom:6px}
+</style><body>
+<h1>영어 제목 후보 (타이틀 화면, 부제 MILE ZERO 그대로). 그림자처럼 보이는 올리브 판은 인쇄 어긋남</h1>
+<div class="row" id="en"></div>
+<h1>한글 제목체 후보 (화면 제목, 큰 숫자, 버튼)</h1>
+<div class="kr" id="kr"></div>
+<script>
+const EN=[['A: Holtwood One SC','나무 활자 포스터. 묵직하지만 글자가 넓어 휴대폰 폭에서는 작게 줄여야 한다','HOLT',400,46,9,'0px'],
+['B: Alfa Slab One','굵은 슬래브 세리프. 단단하지만 흔한 편이고 역시 넓다','ALFA',400,56,9,'1px'],
+['C 추천: Big Shoulders Display Black','좁고 높은 부두 창고 간판 산세리프. 휴대폰 폭에 크게 들어가고, 인쇄 어긋남과 잘 맞는다','BIGS',900,96,8,'3px'],
+['D: Rubik Dirt','잉크가 벗겨진 굵은 산세리프. 질감이 글씨에 이미 들어 있다','DIRT',400,70,9,'1px']];
+for(const [n,d,f,w,sz,sw,tr] of EN) document.getElementById('en').insertAdjacentHTML('beforeend',`<div class="col"><p class="cap">${n}<small>${d}</small></p><div class="ttl"><div class="top">2160 서울 군도, 이태원</div><div class="logo"><span style="font-family:${f};font-weight:${w};font-size:${sz}px;letter-spacing:${tr};--sw:${sw}px">BLUEBIRD</span><span class="plate">MILE ZERO</span></div><div class="btn" style="font-family:BHS">이어하기</div></div></div>`);
+const KR=[['지금: 검은고딕 Black Han Sans','각진 굵은 고딕. 작은 크기에서도 또렷하다. 유지 추천','BHS'],['후보: 가석 Gasoek One','아주 굵은 기하 고딕. 포스터 맛은 강하지만 획이 붙어 작은 버튼 글씨에서 뭉친다','GAS']];
+for(const [n,d,f] of KR) document.getElementById('kr').insertAdjacentHTML('beforeend',`<div><p class="cap">${n}<small>${d}</small></p><div class="sheet" style="font-family:${f}"><div class="head"><b class="big" style="font-weight:400">9</b><div><div class="sub">스테이지</div><div class="name">이태원 골목, 파란 대문 앞</div></div></div><div class="t2">방어선을 지켰다</div><div style="font-size:52px">1,650</div><div class="b2">다음 스테이지 6</div></div></div>`);
+</script>

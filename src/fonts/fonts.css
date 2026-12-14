@@ -2,6 +2,7 @@
    제목: 검은고딕 Black Han Sans (zesstype, OFL-BlackHanSans.txt). 게임 글에 나오는 글자만 남김
    본문: IBM Plex Sans KR 500, 700 (OFL-BBBody-IBMPlexSansKR.txt). 게임 글자와 자주 쓰는 한글 2,350자만 남김.
          예약 이름(Plex) 때문에 줄인 파일의 이름은 BB Body
+   영어 게임 이름: Big Shoulders Display Black (xotypeco, OFL-BigShoulders.txt). 굵기 900 하나, 영문과 숫자만
    다시 만들기: python3 scripts/ui/subset-fonts.py <원본 TTF 폴더> */
 @font-face {
   font-family: 'Black Han Sans';
@@ -19,5 +20,11 @@
   font-family: 'BB Body';
   src: url('./BBBody-Bold.woff2') format('woff2');
   font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('./BigShoulders-Black.woff2') format('woff2');
+  font-weight: 900;
   font-display: swap;
 }

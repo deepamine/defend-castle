@@ -5,12 +5,12 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 F = ImageFont.truetype(sys.argv[1], 30); FS = ImageFont.truetype(sys.argv[1], 22)
 D = 'docs/qa/shots-ui/'
-def sheet(names, out, title):
+def sheet(names, out, title, a='before', b='after'):
     w, h = 390, 844; gap = 14; top = 70; lab = 40
     img = Image.new('RGB', (len(names) * (w + gap) + gap + 60, top + 2 * (h + lab) + gap), (226, 214, 184))
     d = ImageDraw.Draw(img)
     d.text((gap, 18), title, font=F, fill=(38, 48, 42))
-    for r, (k, rowname) in enumerate((('before', '전'), ('after', '후'))):
+    for r, (k, rowname) in enumerate(((a, '전'), (b, '후'))):
         y = top + r * (h + lab)
         d.text((gap, y + h // 2), rowname, font=F, fill=(38, 48, 42))
         for i, (n, label) in enumerate(names):
@@ -22,3 +22,4 @@ def sheet(names, out, title):
     img.save(D + out, quality=84)
 sheet([('01-title', '타이틀'), ('02-map', '지도'), ('04-battle', '전투'), ('06-result', '결과'), ('07-shop', '상점'), ('08-tree', '기술 나무')], 'compare.jpg', '블루버드 UI 전후 (390x844): 타이틀, 지도, 전투, 결과, 상점, 기술 나무')
 sheet([('03-stage', '스테이지 창'), ('05-cards', '카드 고르기'), ('09-achievements', '업적'), ('10-settings', '설정'), ('11-login', '출석'), ('12-tutorial', '튜토리얼 안내')], 'compare-more.jpg', '블루버드 UI 전후 (390x844): 스테이지 창, 카드, 업적, 설정, 출석, 안내')
+sheet([('01-title', '타이틀'), ('02-map', '지도'), ('04-battle', '전투'), ('06-result', '결과'), ('07-shop', '상점'), ('10-settings', '설정')], 'compare2.jpg', '블루버드 UI 둘째 묶음 전후 (390x844): 영어 제목, 그린 버튼과 탭과 도장과 아이콘, 결과 버튼 한 줄', 'after', 'after2')

@@ -9,10 +9,15 @@ python3 scripts/ui/ui6-webp.py       # ui6/*.png -> sprites/ui6-*.webp
 ```
 받은 그림은 `src/<이름>.png` 에 원본 크기로 넣는다. 아직 안 온 그림은 `scripts/ui/ui6-placeholders.py` 가 그린 임시 그림이다(이미 있는 파일은 덮지 않는다).
 
-| 그림 | 지금 (2026-12-15) |
+| 그림 | 지금 (2026-12-15 둘째 묶음 뒤) |
 |---|---|
-| panel, frame, bubble, row, pin, node-boss | 그림 담당이 그린 것 (src/ 원본) |
-| node-open, node-locked, node-done, node-boss-off | node-boss 에서 깃발을 지우고 색을 바꿔 만든 것 |
-| btn-sq, btn-sq-down | panel 모서리를 잘라 만든 것 |
-| btn-main(-down, -off), btn-tag(-down), tab-on, tab-off, ribbon, hud, gauge, divider, knob, stamp-* | 임시 그림 (코드로 그린 손 떨림 선) |
-| icons6, badges | 아직 없음. 아이콘은 art/flat/ui/icons 와 색을 줄인 SVG, 배지는 CSS로 색을 눌러 씀 |
+| panel, frame, bubble, row, pin, node-boss | 그림 담당이 그린 것 |
+| btn-main | 그린 것 (btn-main 과 btn-main-alt 중 아래 먹 판이 또렷한 btn-main). btn-main-down, btn-main-off 는 여기서 만듦 |
+| btn-tag | 그린 것. btn-tag-down 은 여기서 만듦 |
+| tab-on, tab-off | tab-alt 에서 만듦 (키가 커서 탭 높이로 늘려도 모서리가 덜 일그러짐) |
+| ribbon, hud, knob, icons6 | 그린 것 (icons6 은 칸을 찾아 128 칸 시트로 다시 놓음) |
+| gauge, divider | gauge-divider-sheet 를 위아래로 잘라 만듦 |
+| stamp-star, stamp-star-off, stamp-check, stamp-seal | stamps-sheet 를 넷으로 잘라 만듦 |
+| node-open, node-locked, node-done | node-plain 을 색만 바꿔 만듦. node-boss-off 는 node-boss 에서 |
+| btn-sq, btn-sq-down | panel 모서리를 잘라 만듦 |
+| badges | 아직 없음 (CSS 로 색을 눌러 씀) |

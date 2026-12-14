@@ -118,7 +118,7 @@ function toast(msg: string) {
 // 판 그림이 아직 덜 왔으면 작은 막대를 보여 주고, 다 오면 그때 시작한다
 function whenArtReady(chapter: number, go: () => void) {
   if (battleReady(chapter)) return go();
-  modal.innerHTML = `<div class="sheet loading"><p class="sheet-title">${t('loading.title')}</p><div class="load-bar"><i></i></div></div>`;
+  modal.innerHTML = `<div class="sheet loading"><p class="wordmark">${t('game.name')}</p><p class="sheet-title">${t('loading.title')}</p><div class="load-bar"><i></i></div></div>`;
   modal.className = 'open';
   const bar = modal.querySelector<HTMLElement>('.load-bar i')!;
   const tick = window.setInterval(() => (bar.style.width = `${Math.round(battleProgress() * 100)}%`), 100);
@@ -239,9 +239,19 @@ function row(...btns: HTMLElement[]) {
   r.append(...btns);
   return r;
 }
-// 공유 버튼: 오늘 공유 보상이 남았으면 표시
+// 작은 정사각 아이콘 버튼: 아이콘 아래 짧은 숫자 한 줄 (결과 화면의 광고, 공유). 뜻은 aria-label 과 title 로
+function iconButton(ic: string, caption: string, label: string, onClick: () => void) {
+  const b = document.createElement('button');
+  b.className = 'icon-btn cap';
+  b.innerHTML = `${icon(ic)}${caption ? `<small>${caption}</small>` : ''}`;
+  b.setAttribute('aria-label', label);
+  b.title = label;
+  b.addEventListener('click', onClick);
+  return b;
+}
+// 공유 버튼: 오늘 공유 보상이 남았으면 +부품 숫자를 단다
 const shareBtn = (info: () => ShareInfo) =>
-  button(share.shareRewardReady() ? t('share.buttonReward', { g: share.SHARE_GOLD }) : t('share.button'), () => openShare(info()), 'small');
+  iconButton('share', share.shareRewardReady() ? `+${share.SHARE_GOLD}` : '', share.shareRewardReady() ? t('share.buttonReward', { g: share.SHARE_GOLD }).replace(/\[\[\w+\]\]\s?/g, '') : t('share.button').replace(/\[\[\w+\]\]\s?/g, ''), () => openShare(info()));
 
 function renderDailyEnd(win: boolean) {
   save.addGold(game.gold);
@@ -319,7 +329,7 @@ function renderWin(afterStory = false) {
   }
   // 광고 보고 금화 2배: 이번 판에서 번 만큼 한 번 더
   if (game.gold > 0 && ads.rewardedLeft('gold2') > 0) {
-    const b = button(t('clear.adGold', { gold: game.gold }), async () => {
+    const b = iconButton('ad', `+${game.gold}`, t('clear.adGold', { gold: game.gold }).replace(/\[\[\w+\]\]\s?/g, ''), async () => {
       b.disabled = true;
       if (await ads.showRewarded('gold2')) {
         save.addGold(game.gold);
@@ -327,18 +337,18 @@ function renderWin(afterStory = false) {
         b.remove();
         play('clear');
       } else b.disabled = false;
-    }, 'small ad');
-    // 광고 버튼은 주요 버튼 아래 작은 줄에 (아래에서 다시 붙인다)
-    window.setTimeout(() => overlay.querySelector('.row')?.prepend(b));
+    });
+    // 광고 버튼은 주요 버튼 아래 줄 끝의 작은 아이콘 (꼬리표는 다시 하기, 지도 둘만)
+    window.setTimeout(() => overlay.querySelector('.row')?.append(b));
   }
   const shareInfo = () => ({ title: chapterDone ? t('clear.shareChapter', { n: st.chapter + 1 }) : t('clear.shareStage', { n: st.n }), sub: t('clear.shareSub', { chapter: CHAPTERS[st.chapter].name, stage: st.name }), stars, score: game.score, combo: game.maxCombo, chapter: st.chapter });
   if (next > STAGE_COUNT) {
     overlay.querySelector('.result-card')!.insertAdjacentHTML('beforeend', `<p class="meta">${t('clear.allDone')}</p>`);
     overlay.append(button(t('common.toMap'), leave(() => game.toMap()), 'go'));
-    overlay.append(row(button(t('common.retry'), leave(retry), 'small'), shareBtn(shareInfo)));
+    overlay.append(row(button(`${icon('retry')} ${t('common.retry')}`, leave(retry), 'small'), shareBtn(shareInfo)));
   } else if (save.unlocked(next)) {
     overlay.append(button(t('clear.next', { n: next }), leave(() => startStage(next)), 'go pulse'));
-    overlay.append(row(button(t('common.retry'), leave(retry), 'small'), button(t('common.map'), leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
+    overlay.append(row(button(`${icon('retry')} ${t('common.retry')}`, leave(retry), 'small'), button(t('common.map'), leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
   } else {
     overlay.querySelector('.result-card')!.insertAdjacentHTML('beforeend', `<p class="meta">${t('clear.nextLocked', { reason: save.lockReason(next) ?? '' })}</p>`);
     overlay.append(button(t('clear.replayForStars'), leave(retry), 'go'));

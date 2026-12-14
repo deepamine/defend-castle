@@ -34,5 +34,12 @@ def run(src, dst, chars, rename=None):
     f.flavor = 'woff2'; f.save(dst)
     print(dst, os.path.getsize(dst) // 1024, 'KB', len(chars), '자')
 run(f'{SRC}/BlackHanSans-Regular.ttf', OUT + 'BlackHanSans-game.woff2', game | ascii_)
+# 영어 게임 이름: Big Shoulders Display(가변)를 굵기 900 하나로 고정하고 영문만
+if os.path.exists(f'{SRC}/BigShouldersDisplay.ttf'):
+    from fontTools.varLib import instancer
+    f = instancer.instantiateVariableFont(TTFont(f'{SRC}/BigShouldersDisplay.ttf'), {'wght': 900})
+    opt = subset.Options(); opt.flavor = 'woff2'; opt.layout_features = ['*']; opt.name_IDs = ['*']
+    s = subset.Subsetter(opt); s.populate(unicodes=list(range(32, 127)) + [0xA0, 0x2019]); s.subset(f)
+    f.flavor = 'woff2'; f.save(OUT + 'BigShoulders-Black.woff2'); print(OUT + 'BigShoulders-Black.woff2')
 for w in ('Medium', 'Bold'):
     run(f'{SRC}/IBMPlexSansKR-{w}.ttf', OUT + f'BBBody-{w}.woff2', game | ascii_ | ks, 'BB Body')

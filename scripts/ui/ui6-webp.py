@@ -4,7 +4,7 @@ python3 scripts/ui/ui6-webp.py
 import glob, os
 from PIL import Image
 SRC = 'art/flat/ui6/'; DST = 'art/flat/sprites/'
-ICONS = ['star', 'parts', 'box', 'wrench', 'sound', 'mute', 'lock', 'gift', 'clipboard', 'trophy', 'calendar', 'shop', 'tree', 'play', 'close', 'check']
+ICONS = ['star', 'parts', 'box', 'wrench', 'sound', 'mute', 'lock', 'gift', 'clipboard', 'trophy', 'calendar', 'shop', 'tree', 'retry', 'close', 'check']
 for f in sorted(glob.glob(SRC + '*.png')):
     n = os.path.basename(f)[:-4]
     im = Image.open(f).convert('RGBA')
