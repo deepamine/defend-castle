@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:BHS;src:url(BlackHanSans-Regular.ttf)}
+@font-face{font-family:DOH;src:url(DoHyeon-Regular.ttf)}
+@font-face{font-family:SM;src:url(SongMyung-Regular.ttf)}
+@font-face{font-family:PLEX;src:url(IBMPlexSansKR-Medium.ttf);font-weight:500}
+@font-face{font-family:PLEX;src:url(IBMPlexSansKR-Bold.ttf);font-weight:700}
+@font-face{font-family:GA1;src:url(GothicA1-Regular.ttf);font-weight:400}
+@font-face{font-family:GA1;src:url(GothicA1-Bold.ttf);font-weight:700}
+@font-face{font-family:HAH;src:url(../../../../../../../Users/noah/work/defend-castle/src/fonts/Hahmlet-ko.woff2);font-weight:500 800}
+body{margin:0;background:#e3d9c1;display:flex;gap:18px;padding:18px;font-family:sans-serif}
+.col{width:360px}
+.cap{font:700 15px GA1;color:#26302a;margin:0 0 8px;line-height:1.4}
+.cap small{display:block;font-weight:400;color:#5b5a4c}
+.ttl{height:300px;background:url(screen-title.webp) center 12%/cover;position:relative;border:2px solid #26302a}
+.logo{position:absolute;top:34px;left:0;right:0;text-align:center;color:#efe6d0;font-size:62px;line-height:1;-webkit-text-stroke:7px #26302a;paint-order:stroke fill;text-shadow:0 4px 0 #26302a}
+.logo small{display:block;font-size:16px;letter-spacing:6px;-webkit-text-stroke:0;color:#efe6d0;background:#26302a;width:max-content;margin:12px auto 0;padding:3px 10px;text-shadow:none}
+.go{position:absolute;bottom:22px;left:70px;right:70px;height:52px;background:#d8482e;color:#efe6d0;font-size:24px;display:flex;align-items:center;justify-content:center;border:2px solid #26302a;box-shadow:0 4px 0 #26302a}
+.sh{margin-top:14px;background:#efe6d0;border:2px solid #26302a;padding:14px 16px;color:#26302a}
+.sh h2{margin:0;font-size:30px;font-weight:400;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #26302a;padding-bottom:6px}
+.sh h2 span{font-size:15px}
+.sh p{margin:8px 0 0;font-size:15px;line-height:1.5}
+.sh table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.sh td{border-top:1px solid #26302a;padding:5px 0}.sh td:last-child{text-align:right}
+.big{font-size:44px;line-height:1}
+.st{display:flex;justify-content:space-between;align-items:end;margin-top:10px}
+.st .go2{background:#d8482e;color:#efe6d0;font-size:22px;padding:10px 26px;border:2px solid #26302a;box-shadow:0 3px 0 #26302a}
+</style><body>
+<script>
+const C=[['지금: Hahmlet 하나','제목과 본문 모두 함렛','HAH','HAH',800,600],
+['A 추천: 검은고딕 + IBM Plex Sans KR','각진 굵은 포스터 제목, 단정한 본문. 숫자 너비 고정','BHS','PLEX',400,500],
+['B: 도현 + 고딕 A1','납작한 간판 글씨, 숫자 너비가 들쭉날쭉','DOH','GA1',400,400],
+['C: 송명 + 고딕 A1','붓 명조 제목, 차분한 본문','SM','GA1',400,400]];
+for(const [n,d,h,b,hw,bw] of C){document.body.insertAdjacentHTML('beforeend',`<div class="col"><p class="cap">${n}<small>${d}</small></p>
+<div class="ttl"><div class="logo" style="font-family:${h};font-weight:${hw}">블루버드<small style="font-family:${b};font-weight:700">MILE ZERO</small></div><div class="go" style="font-family:${h};font-weight:${hw}">이어하기</div></div>
+<div class="sh" style="font-family:${b};font-weight:${bw}"><h2 style="font-family:${h};font-weight:${hw}">스테이지 9 <span style="font-family:${b};font-weight:700">이태원 골목, 파란 대문 앞</span></h2>
+<table><tr><td>파란집 지키기</td><td>★</td></tr><tr><td>파란집 체력 60% 이상</td><td>★</td></tr><tr><td>최대 콤보 5 이상</td><td>☆</td></tr></table>
+<p>웨이브 4개. 징발 기체, 드론 기체, 장갑 기체, 방패 기체</p>
+<div class="st"><div><small>최고 점수</small><div class="big" style="font-family:${h};font-weight:${hw}">1,830</div><small>0123456789</small></div><div class="go2" style="font-family:${h};font-weight:${hw}">시작</div></div></div></div>`)}
+</script>

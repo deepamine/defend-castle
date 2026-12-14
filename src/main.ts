@@ -906,4 +906,4 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 
-if (import.meta.env.DEV) Object.assign(window as object, { __game: game, __save: save, __meta: meta, __start: startStage, __daily: startDaily, __shop: openShop, __overlay: showOverlay });
+if (import.meta.env.DEV) Object.assign(window as object, { __game: game, __save: save, __meta: meta, __start: startStage, __daily: startDaily, __shop: openShop, __overlay: showOverlay, __stage: openStage, __settings: openSettings, __list: openList, __login: openLogin });
