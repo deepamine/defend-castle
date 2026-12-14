@@ -149,6 +149,64 @@ const ALLY_H = 54; // 옥상 자리를 다 채워도 덜 겹치게 조금 줄임
 const FROST = '#cfe9ff';
 const FREED_H = 48;
 
+// 방패 기체는 징발 기체와 같은 노랑이라 방패를 놓치면 헷갈린다. 그림을 새로 그리지 않고 칠만 바꾼다:
+// 노란 몸통은 올리브색, 앞 어깨는 방패와 같은 노랑검정 사선 줄무늬. 방패(0, 1장의 왼쪽)와 머리 등불은 그대로
+// SHIELD_CUT: 방패가 덮는 칸 (x, y 보다 왼쪽 위는 방패), SHIELD_PAD: 어깨 타원 (가운데 x, y, 반지름 x, y). 원본 그림 px
+const SHIELD_CUT: Record<number, [number, number]> = { 0: [97, 262], 1: [93, 262] };
+const SHIELD_PAD: Record<number, [number, number, number, number]> = { 0: [121, 91, 22, 24], 1: [119, 90, 22, 24], 2: [110, 92, 26, 24], 3: [163, 110, 22, 20] };
+const paintedCache = new Map<string, HTMLCanvasElement | null>();
+function painted(name: SpriteName): HTMLCanvasElement | null {
+  const m = /^pose-shield-(\d)$/.exec(name);
+  if (!m) return null;
+  if (paintedCache.has(name)) return paintedCache.get(name)!;
+  const im = sprite(name);
+  if (!im) return null;
+  const n = Number(m[1]);
+  const c = mk(im.naturalWidth, im.naturalHeight);
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(im, 0, 0);
+  let d: ImageData;
+  try {
+    d = g.getImageData(0, 0, c.width, c.height);
+  } catch {
+    paintedCache.set(name, null); // 그림을 읽지 못하면 원본 그대로
+    return null;
+  }
+  const px = d.data, cut = SHIELD_CUT[n], pad = SHIELD_PAD[n];
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const i = (y * c.width + x) * 4;
+      if (px[i + 3] < 8 || (cut && x < cut[0] && y < cut[1])) continue;
+      const [h, sat, v] = hsv(px[i], px[i + 1], px[i + 2]);
+      // 노란 칠 (녹슨 노랑 포함, 밝은 주황 등불은 뺀다)
+      if (!((h > 0.105 && h < 0.19 && sat > 0.35) || (h > 0.07 && h <= 0.105 && sat > 0.45 && v < 0.8))) continue;
+      let rgb: [number, number, number];
+      const dx = pad ? (x - pad[0]) / pad[2] : 9, dy = pad ? (y - pad[1]) / pad[3] : 9;
+      if (dx * dx + dy * dy < 1) rgb = Math.floor((x + y) / 9) % 2 ? rgbOf(0.14, 0.85, Math.min(1, v * 1.05)) : rgbOf(0.08, 0.3, v * 0.22);
+      else rgb = rgbOf(0.2, sat * 0.5, v * 0.62);
+      px[i] = rgb[0];
+      px[i + 1] = rgb[1];
+      px[i + 2] = rgb[2];
+    }
+  }
+  g.putImageData(d, 0, 0);
+  paintedCache.set(name, c);
+  return c;
+}
+function hsv(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn;
+  let h = 0;
+  if (dl) h = mx === r ? ((g - b) / dl + 6) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4;
+  return [h / 6, mx ? dl / mx : 0, mx / 255];
+}
+function rgbOf(h: number, s: number, v: number): [number, number, number] {
+  const f = (k: number) => {
+    const kk = (k + h * 6) % 6;
+    return Math.round(255 * (v - v * s * Math.max(0, Math.min(kk, 4 - kk, 1))));
+  };
+  return [f(5), f(3), f(1)];
+}
+
 // 맞았을 때(빨강), 얼었을 때(파랑), 풀려난 기체(아이다의 파란 신호) 색을 입힌 그림
 const tints = new Map<string, HTMLCanvasElement>();
 function tinted(name: SpriteName, kind: 'hurt' | 'frozen' | 'freed') {
@@ -158,7 +216,7 @@ function tinted(name: SpriteName, kind: 'hurt' | 'frozen' | 'freed') {
   const im = sprite(name)!;
   c = mk(im.naturalWidth, im.naturalHeight);
   const g = c.getContext('2d')!;
-  g.drawImage(im, 0, 0);
+  g.drawImage(painted(name) ?? im, 0, 0);
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = kind === 'hurt' ? 'rgba(220,60,40,0.3)' : kind === 'frozen' ? 'rgba(130,195,255,0.45)' : 'rgba(60,130,230,0.32)';
   g.fillRect(0, 0, c.width, c.height);
@@ -252,7 +310,7 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
   const tk = e.hurtT > 0 ? 'hurt' : frozen && !e.rag ? 'frozen' : '';
   // 장마다 키가 다르다 (같은 배율로 잘라 둠): 첫 장 키를 art.h 에 맞춘다
   const h = art.h * (im.naturalHeight / ref.naturalHeight);
-  const src: CanvasImageSource = fit(name + tk, tk ? tinted(name, tk) : im, im.naturalWidth, im.naturalHeight, Math.round(h));
+  const src: CanvasImageSource = fit(name + tk, tk ? tinted(name, tk) : painted(name) ?? im, im.naturalWidth, im.naturalHeight, Math.round(h));
   const flip = e.dir > 0; // 그림은 왼쪽을 본다. 왼쪽에서 오는 기체는 뒤집는다
   const w = (im.naturalWidth / im.naturalHeight) * h;
 
@@ -298,21 +356,6 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
     } else {
       const x = e.climb >= 1 ? e.x + e.dir * 12 : e.x;
       drawFoot(ctx, src, im.naturalWidth, im.naturalHeight, x, fy + bob, h, flip, rot);
-    }
-    if (e.kind === 'shield' && !e.shieldUp && e.state !== 'dead') {
-      // 방패를 놓친 방패 기체: 어깨에 노랑검정 줄무늬 띠 (징발 기체와 구분)
-      const bx = e.x + (flip ? 1 : -1) * w * 0.06, by = fy - h * 0.7;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(flip ? 0.25 : -0.25);
-      for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i % 2 ? '#1a1410' : '#f2c21f';
-        ctx.fillRect(-15 + i * 5, -4, 5, 8);
-      }
-      ctx.strokeStyle = '#1a1410';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-15, -4, 30, 8);
-      ctx.restore();
     }
     if (e.shieldUp && e.state !== 'dead') {
       // 방패 앞에 옅은 쇳빛
