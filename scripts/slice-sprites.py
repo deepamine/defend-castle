@@ -16,6 +16,7 @@ PAINT = os.path.join(HERE, '..', 'art', 'bluebird-paint')
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(PAINT, 'bright')
 OUT = os.path.join(os.path.abspath(sys.argv[1]), 'sprites') if len(sys.argv) > 1 else os.path.join(PAINT, 'sprites')
 PIXEL = os.path.basename(ROOT.rstrip('/')) == 'bluebird'
+FLAT = os.path.basename(ROOT.rstrip('/')) == 'flat'  # 평면 포스터풍(art/flat): 인물 시트 장갑 자리가 조금 다르다
 ALPHA_CUT = 96
 SHEETS = {
     # 색과 실루엣으로 나눈 적 그림이 있으면 그것을 쓴다 (enemies-color.png, enemies2-color.png)
@@ -299,11 +300,22 @@ def slice_ui(sheet, names, max_w, max_h):
     rows.append(cur)
     big = [i for r in rows for i in sorted(r, key=lambda i: cen[i][0])]
     groups = {i: {i} for i in big}
-    for i in range(1, k):  # 작은 조각(번개 빛, 스피커 소리 줄, 깃털)은 가까운 그림에
-        if i in groups or st[i][4] == 0:
-            continue
-        j = min(big, key=lambda b: (cen[b][0] - cen[i][0]) ** 2 + (cen[b][1] - cen[i][1]) ** 2)
-        groups[j].add(i)
+    # 작은 조각(번개 빛, 스피커 소리 줄, 깃털)은 가까운 그림에. 이미 붙은 조각까지 이어서 잰다
+    # (스피커 소리 줄 셋 중 바깥 줄이 옆 렌치 그림에 더 가까워도 안쪽 줄을 따라 스피커에 붙게). 거리는 상자 사이 틈
+    def gap(p, q):
+        dx = max(0, max(st[p][0], st[q][0]) - min(st[p][0] + st[p][2], st[q][0] + st[q][2]))
+        dy = max(0, max(st[p][1], st[q][1]) - min(st[p][1] + st[p][3], st[q][1] + st[q][3]))
+        return dx * dx + dy * dy
+    owner = {b: b for b in big}
+    small = [i for i in range(1, k) if i not in groups and st[i][4] >= 40]
+    for i in range(1, k):  # 티끌은 가운데가 가장 가까운 그림에
+        if i not in groups and 0 < st[i][4] < 40:
+            groups[min(big, key=lambda b: (cen[b][0] - cen[i][0]) ** 2 + (cen[b][1] - cen[i][1]) ** 2)].add(i)
+    while small:
+        d, i, t = min((gap(i, t), i, t) for i in small for t in owner)
+        owner[i] = owner[t]
+        groups[owner[t]].add(i)
+        small.remove(i)
     out = []
     for i, n in zip(big, names):
         piece = a.copy()
@@ -436,7 +448,8 @@ if os.path.exists(hf):
         pth = os.path.join(OUT, nm + '.webp')
         c.save(pth, 'WEBP', quality=86, method=6)
         result.append({'name': nm, 'w': 160, 'h': 160, 'kb': round(os.path.getsize(pth) / 1024)})
-    g = clean(remove_white(np.array(him.crop(tuple(round(v * sx) for v in (170, 278, 264, 500))))))
+    glove = (168, 280, 282, 498) if FLAT else (170, 278, 264, 500)
+    g = clean(remove_white(np.array(him.crop(tuple(round(v * sx) for v in glove)))))
     result.append(save_box(g, 'hero-glove', 120, 220))
 # 막 사이 이야기 그림 (story/act<n>-end.png, 가로) 은 긴 변 1344 그대로
 sdir = os.path.join(ROOT, 'story')

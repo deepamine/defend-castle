@@ -1,9 +1,10 @@
 // 그림 파일(배경, 파란집, 기체, 일꾼, 인물)을 불러 둔다.
-// 그림 묶음은 아래 glob 경로 한 곳에서 고른다. 지금은 회화풍(art/bluebird-paint).
-// 픽셀아트로 돌아가려면 경로의 bluebird-paint 를 bluebird 로 바꾼다 (scripts/slice-sprites.py 로 잘라 둔 sprites/ 폴더).
-// 새 시트를 넣으면: python3 scripts/slice-sprites.py art/bluebird-paint 로 sprites/ 를 다시 만든다.
+// 그림 묶음은 아래 glob 경로 한 곳에서 고른다. 지금은 평면 포스터풍(art/flat, 2026-12-15).
+// 회화풍으로 돌아가려면 경로의 flat 을 bluebird-paint 로, 픽셀아트는 bluebird 로 바꾼다 (scripts/slice-sprites.py 로 잘라 둔 sprites/ 폴더).
+// 새 시트를 넣으면: python3 scripts/slice-sprites.py art/flat 로 sprites/ 를 다시 만든다.
+// style.css 의 아트 v5 묶음도 같은 sprites/ 폴더를 가리킨다.
 
-const FILES = import.meta.glob('../art/bluebird-paint/sprites/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FILES = import.meta.glob('../art/flat/sprites/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 export type SpriteName =
   | 'house' | 'bg-c1' | 'bg-c2' | 'bg-c3'

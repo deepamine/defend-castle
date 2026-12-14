@@ -23,7 +23,7 @@ function themeOf(chapter: number) {
 const BG_GROUND = [900, 1000, 1010];
 const BG_K = 1; // 배경 배율 (땅 위쪽이 길게 보이게 크게 잘라 하늘을 줄인다)
 // 파란집 그림(house.webp, 411x720 기준)의 자리: 벽 왼쪽과 오른쪽, 영어 간판, 옥탑 문 창
-const HOUSE_ART = { w: 422, h: 720, bodyL: 10, bodyR: 400, sign: [170, 557, 215, 612], win: [276, 60, 314, 110] }; // 밝은 버전 house (422x720)
+const HOUSE_ART = { w: 422, h: 720, bodyL: 10, bodyR: 400, sign: [170, 557, 215, 612], win: [276, 60, 314, 110] }; // 밝은 버전 house (422x720). 평면 포스터풍 house(423x720)도 같은 자리: 옥탑 문 창이 win, sign 은 대문과 가게 사이 빈 벽
 const HS = (HOUSE.r - HOUSE.l) / (HOUSE_ART.bodyR - HOUSE_ART.bodyL); // 집 그림 1px 이 게임에서 몇 px 인지
 const hx = (x: number) => HOUSE.l + (x - HOUSE_ART.bodyL) * HS;
 const hy = (y: number) => GROUND - (HOUSE_ART.h - y) * HS;
@@ -38,6 +38,15 @@ function drawBg(g: C2, chapter: number, w = W, h = H, ground = GROUND) {
   const k = Math.max(BG_K * (ground / GROUND), w / bg.naturalWidth, h / bg.naturalHeight);
   const dw = bg.naturalWidth * k;
   g.drawImage(bg, (w - dw) / 2, ground - BG_GROUND[chapter] * k, dw, bg.naturalHeight * k);
+  if (chapter === 2) {
+    // 3막 밤: 땅 바로 위 부두 건물이 어두워 같은 어두운 올리브 기체가 묻힌다. 물안개 띠를 깔아 기체 뒤를 한 단계 밝힌다
+    const fog = g.createLinearGradient(0, ground - 190 * (ground / GROUND), 0, ground);
+    fog.addColorStop(0, 'rgba(120,140,178,0)');
+    fog.addColorStop(0.55, 'rgba(120,140,178,0.5)');
+    fog.addColorStop(1, 'rgba(132,152,188,0.62)');
+    g.fillStyle = fog;
+    g.fillRect(0, ground - 190 * (ground / GROUND), w, 190 * (ground / GROUND));
+  }
 }
 
 // 파란집: 그림을 놓고, 영어 간판은 한글 수리 판으로 가린다
@@ -53,11 +62,12 @@ function drawHouse(g: C2) {
   g.drawImage(im, hx(0), hy(0), HOUSE_ART.w * HS, HOUSE_ART.h * HS);
   const [x0, y0, x1, y1] = HOUSE_ART.sign;
   const sx = hx(x0), sy = hy(y0), sw = (x1 - x0) * HS, shh = (y1 - y0) * HS;
-  g.fillStyle = '#3a2c22';
+  // 평면 포스터풍 집(art/flat)은 이 자리가 빈 벽이다: 먹 테두리 종이 판에 먹 글자
+  g.fillStyle = '#26302a';
   g.fillRect(sx - 0.5, sy - 0.5, sw + 1, shh + 1);
-  g.fillStyle = '#6a5038';
+  g.fillStyle = '#efe6d0';
   g.fillRect(sx + 0.8, sy + 0.8, sw - 1.6, shh - 1.6);
-  g.fillStyle = '#f3e6d0';
+  g.fillStyle = '#26302a';
   g.font = `800 ${Math.round(sw * 0.42)}px ${KR}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -155,7 +165,11 @@ const FREED_H = 48;
 const SHIELD_CUT: Record<number, [number, number]> = { 0: [97, 262], 1: [93, 262] };
 const SHIELD_PAD: Record<number, [number, number, number, number]> = { 0: [121, 91, 22, 24], 1: [119, 90, 22, 24], 2: [110, 92, 26, 24], 3: [163, 110, 22, 20] };
 const paintedCache = new Map<string, HTMLCanvasElement | null>();
+// 평면 포스터풍(art/flat)은 방패 기체를 처음부터 올리브 몸에 다른 실루엣으로 그렸으므로 칠을 바꾸지 않는다.
+// 회화풍(art/bluebird-paint)으로 돌아가면 RECOLOR_SHIELD 를 true 로
+const RECOLOR_SHIELD = false;
 function painted(name: SpriteName): HTMLCanvasElement | null {
+  if (!RECOLOR_SHIELD) return null;
   const m = /^pose-shield-(\d)$/.exec(name);
   if (!m) return null;
   if (paintedCache.has(name)) return paintedCache.get(name)!;
@@ -369,11 +383,12 @@ function drawEnemy(ctx: C2, e: Enemy, g: Game) {
   if (e.state !== 'dead' && e.hp < e.maxHp && e.kind !== 'giant') {
     const c = g.center(e);
     const bw = Math.min(64, 22 * e.s), y = c.y - h * 0.6 - 6;
-    ctx.fillStyle = 'rgba(8,10,20,0.85)';
+    // 평면 포스터풍: 먹 테두리에 종이색 막대, 얼마 안 남으면 주홍
+    ctx.fillStyle = 'rgba(28,30,28,0.9)';
     ctx.fillRect(c.x - bw / 2 - 2, y - 2, bw + 4, 10);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillStyle = 'rgba(239,230,208,0.22)';
     ctx.fillRect(c.x - bw / 2, y, bw, 6);
-    ctx.fillStyle = e.hp / e.maxHp > 0.4 ? '#ffd23f' : '#ff5a3a';
+    ctx.fillStyle = e.hp / e.maxHp > 0.4 ? '#efe6d0' : '#d8482e';
     ctx.fillRect(c.x - bw / 2, y, (bw * Math.max(0, e.hp)) / e.maxHp, 6);
   }
 }
@@ -1015,7 +1030,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.save();
     ctx.globalAlpha = a * 0.85;
     const bgW = Math.min(W - 20, t.W * 0.8);
-    ctx.fillStyle = 'rgba(12,16,40,0.55)';
+    ctx.fillStyle = 'rgba(28,30,28,0.55)';
     ctx.fillRect(CASTLE_X - bgW / 2, 266, bgW, 68);
     ctx.restore();
     drawBaked(ctx, t, CASTLE_X, 300, 1, a);
@@ -1024,16 +1039,14 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   if (boss && g.phase === 'play') {
     // 보스 체력 막대
     const w = 300, x = CASTLE_X - w / 2, y = 196; // HUD 나무 판 아래
-    ctx.fillStyle = '#0c1020';
+    // 평면 포스터풍: 먹 바탕에 주홍 한 색, 위에 종이색 가는 선
+    ctx.fillStyle = '#1c1e1c';
     ctx.fillRect(x - 5, y - 5, w + 10, 24);
-    ctx.fillStyle = '#3a1a14';
+    ctx.fillStyle = '#3e3a32';
     ctx.fillRect(x, y, w, 14);
-    const hg = ctx.createLinearGradient(x, 0, x + w, 0);
-    hg.addColorStop(0, '#b8401f');
-    hg.addColorStop(1, '#ffb35a');
-    ctx.fillStyle = hg;
+    ctx.fillStyle = '#d8482e';
     ctx.fillRect(x, y, (w * Math.max(0, boss.hp)) / boss.maxHp, 14);
-    ctx.fillStyle = rgba(PAL.brass, 0.9);
+    ctx.fillStyle = 'rgba(239,230,208,0.9)';
     ctx.fillRect(x - 5, y - 6, w + 10, 2);
     outlinedText(ctx, g.stage!.name, CASTLE_X, y - 16, 16, PAL.bone);
   }

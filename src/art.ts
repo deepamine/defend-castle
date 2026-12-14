@@ -1221,51 +1221,45 @@ export function groundFront(g: C2, W: number, y0: number, H: number) {
 
 // ---- 타이틀 로고 (시작 화면): 놋쇠 숫자 0 위에 블루버드, 아래 MILE ZERO ----
 export function drawLogo(cv: HTMLCanvasElement) {
+  // 평면 포스터풍 로고 (2026-12-15): 놋쇠 0, 빛 번짐, 깎은 글자 대신 종이색 글자에 먹 테두리와 평면 그림자, 먹 판에 종이색 부제
   const W = 700, H = 360, S = Math.min(2, window.devicePixelRatio || 1);
   cv.width = W * S;
   cv.height = H * S;
-  const g = cv.getContext('2d')!;
+  const g = cv.getContext('2d')! as CanvasRenderingContext2D & { letterSpacing?: string };
   g.scale(S, S);
   g.clearRect(0, 0, W, H);
-  seed(20);
-  glow(g, 350, 165, 250, P.orange, 0.22);
-  // 놋쇠 숫자 0 (나루 기둥에 걸린 출발점 표시)
-  brassZero(g, 350, 160, 138);
-  g.save();
-  g.globalAlpha = 0.25;
-  g.fillStyle = P.navy;
-  g.beginPath();
-  g.ellipse(350, 160, 108, 138, 0, 0, 7);
-  g.ellipse(350, 160, 52, 86, 0, 0, 7, true);
-  g.fill('evenodd');
-  g.restore();
-  // 리벳
-  g.fillStyle = '#7a4e16';
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    g.beginPath();
-    g.arc(350 + Math.cos(a) * 82, 160 + Math.sin(a) * 112, 2.6, 0, 7);
-    g.fill();
-  }
-  seed(21);
-  const top = carve(t('title.artThe'), { font: `800 24px ${KR}`, size: 24, S, track: 6, fill: ['#fff6e6', '#f3e6d0', '#c9a27a'], hi: '#ffffff', dk: '#0c1020', bevel: 1.2 });
-  place(g, top, 350, 36, { px: S, sb: 8, so: 3 });
-  seed(22);
-  const main = carve(t('title.artMain'), { font: `800 104px ${KR}`, size: 104, S, jit: 0.025, jy: 3, track: 0, fill: ['#ffd8b0', '#d8452e', '#6e2a1e'], hi: '#ffe6c8', dk: '#120a10', bevel: 3.2, chip: 6 });
-  place(g, main, 350, 168, { glow: P.orange, gb: 26, rot: -0.025, sb: 18, so: 10, px: S });
-  // MILE ZERO 판: 남색 법랑판에 놋쇠 글자
+  const INKC = '#26302a', PAPER = '#efe6d0';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  const text = (str: string, font: string, x: number, y: number, line: number, track = '0px', drop = 0) => {
+    g.font = font;
+    g.letterSpacing = track;
+    if (drop) {
+      g.fillStyle = INKC;
+      g.lineWidth = line;
+      g.strokeStyle = INKC;
+      g.strokeText(str, x, y + drop);
+      g.fillText(str, x, y + drop);
+    }
+    g.lineWidth = line;
+    g.strokeStyle = INKC;
+    g.strokeText(str, x, y);
+    g.fillStyle = PAPER;
+    g.fillText(str, x, y);
+  };
+  text(t('title.artThe'), `800 24px ${KR}`, 350, 40, 5, '6px');
+  text(t('title.artMain'), `800 104px ${KR}`, 350, 166, 9, '0px', 7);
+  // 부제 판: 먹 판, 안쪽 가는 종이색 선
   const pw = 270, ph = 50, px0 = 350 - pw / 2, py0 = 262;
-  g.fillStyle = P.cd;
-  g.fillRect(px0 - 4, py0 - 4, pw + 8, ph + 8);
-  const pg = g.createLinearGradient(0, py0, 0, py0 + ph);
-  pg.addColorStop(0, '#2a3a7a');
-  pg.addColorStop(1, '#141a3a');
-  g.fillStyle = pg;
+  g.fillStyle = INKC;
   g.fillRect(px0, py0, pw, ph);
-  g.strokeStyle = P.brass;
-  g.lineWidth = 2;
+  g.strokeStyle = PAPER;
+  g.lineWidth = 1.5;
   g.strokeRect(px0 + 5, py0 + 5, pw - 10, ph - 10);
-  seed(24);
-  const sub = carve(t('title.artSub'), { font: `900 30px ${CIN}`, size: 30, S, track: 9, fill: ['#fff1c8', '#e0a94a', '#8a5a1a'], hi: '#fff8e0', dk: '#0c1020', bevel: 1.4 });
-  place(g, sub, 350, py0 + ph / 2 + 1, { glow: P.brass, gb: 10, px: S, sb: 6, so: 2 });
+  g.font = `900 28px ${CIN}`;
+  g.letterSpacing = '8px';
+  g.fillStyle = PAPER;
+  g.fillText(t('title.artSub'), 350 + 4, py0 + ph / 2 + 1);
+  g.letterSpacing = '0px';
 }

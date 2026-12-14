@@ -178,7 +178,7 @@ export function claimMission(id: string) {
 }
 
 // ---- 업적 ----
-// 배지 그림 (art/bluebird-paint/bright/ui/badges.png): 1 장갑, 2 흑조 깃털, 3 도시락, 4 파란 대문, 5 돌계단, 6 공구와 부품,
+// 배지 그림 (art/flat/ui/badges.png, 순서는 회화풍과 같다): 1 장갑, 2 흑조 깃털, 3 도시락, 4 파란 대문, 5 돌계단, 6 공구와 부품,
 // 7 숨 참는 핀(콤보를 숨 한 번에 잇기), 8 아이다의 파란 귀, 9 등대, 10 지원선 둥근 창(지금은 안 씀), 11 별, 12 남산. 같은 그림은 같은 기록의 단계에만 다시 쓴다
 export interface Ach { id: string; icon: string; name: string; desc: string; stat: string; goal: number; reward: number }
 export const ACHIEVEMENTS: Ach[] = [
