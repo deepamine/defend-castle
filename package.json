@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:phone": "vite build --config scripts/phone-multi.config.mjs"
   },
   "devDependencies": {
     "typescript": "5.6.3",
