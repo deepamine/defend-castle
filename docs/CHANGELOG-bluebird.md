@@ -90,6 +90,12 @@
 - db5922e 옛 저장 불러오기 확인 `scripts/sim/oldsave.ts`, 긴 판 메모리 확인 `scripts/sim/heap.ts`
 - 화면 스크린샷: 4cebac5, 285789d, 5c4338b, 9c58e3f, aba8ac3, eee3825 (`docs/screenshots/`, `docs/qa/`)
 
+## 마무리 수정 (2026-12-14 저녁)
+
+- 3db071e 설정 창 소리 칸 이름을 소리 켜짐/꺼짐으로 (소리와 진동으로 적혀 옆 진동 칸과 겹치던 것), 소리 버튼은 소리만 끄고 진동은 진동 칸으로 따로. 스크린샷 `docs/qa/shots-final/12-settings*.png`
+- 3bfff3a 휴대폰 여러 파일 빌드 설정을 레포 안 `scripts/phone-multi.config.mjs` 로 옮기고 경로를 설정 파일 기준으로 (`npm run build:phone`)
+- e05c447 방패 기체 몸통을 올리브색, 앞 어깨를 노랑검정 줄무늬로 코드에서 칠해 방패를 놓쳐도 노란 징발 기체와 구분. 스크린샷 `docs/qa/shots-final/23-shield-bot*.png`
+
 ## 그 밖의 바탕 (stacked PR 로 이미 올라가 있는 것)
 
 - 87d3f57 스테이지 지도 30스테이지, 별 3개, 장마다 보스, 진행 저장 (PR #2)
@@ -108,5 +114,5 @@
 1. 이 브랜치 push: `git push -u origin deepamine/name-font-sound` (회사 노트북에서는 push 하지 않았다).
 2. PR 순서: stacked PR #2 → #3 → #4 → #6 → #7 을 차례로 main 에 머지한 뒤 이 브랜치로 main 에 PR 을 연다. 빨리 가려면 #7(stage-art-day)을 base 로 먼저 PR 을 열고, #2~#7 이 머지되면 base 를 main 으로 바꾼다. #5(stage-art-concepts)는 이 브랜치에 들어 있지 않은 별도 시안이라 닫거나 따로 정한다.
 3. GitHub Pages 배포 확인: `.github/workflows/pages.yml` 은 main 에 push 될 때 배포한다 (PR 에서는 빌드만). 머지 뒤 https://deepamine.github.io/defend-castle/ 에서 제목 화면, 1스테이지 안내, 선단 습격을 연다.
-4. 휴대폰 여러 파일 빌드: `defend-castle-phone/multi.config.mjs` 는 회사 노트북 경로(`/Users/noah/work/...`)가 박혀 있다. 개인 PC에서 쓰려면 ROOT 와 outDir 을 그 PC 경로로 고치거나, Pages 주소로 휴대폰에서 바로 연다.
+4. 휴대폰 여러 파일 빌드: 레포 폴더에서 `npm run build:phone` (레포 옆 `../defend-castle-phone/multi/` 에 만든다. 다른 곳은 `PHONE_OUT=경로`). 또는 Pages 주소로 휴대폰에서 바로 연다.
 5. 그림 원본 정리 방법 결정: [art-size.md](art-size.md).
