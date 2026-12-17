@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>서울 군도 생존 4판</title>
-<meta name="claude:search" content="블루버드 서울 군도 세계관의 모바일 웹 생존 게임 시제품. 로미, 아이다, 핀 가운데 한 명을 골라 섬을 뒤덮은 기체들 사이에서 4분 동안 살아남는다. 고철로 포탑과 장벽을 세워 방어선을 만든다. 전기 사슬, 유성 낙하, 회전 톱날, 화염 방사, 냉기 파동, 파랑새 무기와 영웅별 궁극기(대충격파, 흡수, 시간 정지), 무기 진화, 섬마다 보스. 탄막 회피 생존 게임과 비슷하다.">
+<title>서울 군도 생존 4.1판</title>
+<meta name="claude:search" content="블루버드 서울 군도 세계관의 모바일 웹 생존 게임 시제품. 로미, 아이다, 핀 가운데 한 명을 골라 섬을 뒤덮은 기체들 사이에서 섬마다 2분 남짓 살아남는다. 고철로 포탑과 장벽을 세워 방어선을 만든다. 전기 사슬, 유성 낙하, 회전 톱날, 화염 방사, 냉기 파동, 파랑새 무기와 영웅별 궁극기(대충격파, 흡수, 시간 정지), 무기 진화, 섬마다 보스. 탄막 회피 생존 게임과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
@@ -181,7 +181,7 @@ const FONT='"Black Han Sans","IBM Plex Sans KR",sans-serif';
 
 /* ---------- art ---------- */
 const IMG={};
-['romi','aida','finn','e-basic','e-bomber','e-crab','e-drone','e-giant','e-heavy','e-hook','e-shield','e-smoke','e-boss','e-boss2','fx-elec','fx-explode','fx-frost','fx-ring','fx-spark','fx-wave','bg1','bg2','bg3']
+['romi','aida','finn','e-basic','e-bomber','e-crab','e-drone','e-giant','e-heavy','e-hook','e-shield','e-smoke','e-line','e-ringer','e-guard','e-cmd','e-trap','e-blink','e-refl','e-boss','e-boss2','fx-elec','fx-explode','fx-frost','fx-ring','fx-spark','fx-wave','bg1','bg2','bg3']
 .forEach(k=>{try{const im=new Image();im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='a/'+k+'.webp';IMG[k]=im}catch(e){}});
 const ok=im=>!!(im&&im.ok&&im.naturalWidth>0);
 function sprite(im,x,y,h,flip){const w=h*im.naturalWidth/im.naturalHeight;
@@ -312,19 +312,19 @@ const ET={
  dash:{n:'돌격 기체',img:'e-heavy',sh:'giant',c:'#5a5a50',r:15,hp:38,sp:42,dmg:13,xp:3,b:'dash',hint:'붉은 선이 보이면 그 길에서 비켜요'},
  giant:{n:'거인 기체',img:'e-giant',sh:'giant',c:'#7a6a50',r:16,hp:70,sp:32,dmg:14,xp:4,b:'walk',hint:'아주 단단해요. 포탑으로 길을 막아요'},
  eng:{n:'공병 기체',img:'e-hook',sh:'blob',c:'#7a7f6a',r:9,hp:10,sp:58,dmg:5,xp:2,b:'eng',slow:1,hint:'포탑과 벽부터 뜯어요. 먼저 부숴요'},
- line:{n:'대열 병정',img:'e-basic',sh:'blob',c:'#d8b030',r:10,hp:9,sp:120,dmg:9,xp:1,b:'line',hint:'줄을 지어 곧장 쓸고 지나가요. 줄 끝으로 비켜요'},
- ringer:{n:'포위 기체',img:'e-crab',sh:'beast',c:'#b05a3a',r:11,hp:12,sp:40,dmg:8,xp:1,b:'ringer',hint:'둥글게 에워싸고 좁혀 와요. 닫히기 전에 뚫어요'},
- guard:{n:'호위 방패병',img:'e-shield',sh:'giant',c:'#6b6f4a',r:13,hp:30,sp:50,dmg:8,xp:3,b:'guard',hint:'곁의 기체가 받는 피해를 절반으로 줄여요. 먼저 치워요'},
- cmd:{n:'지휘 기체',img:'e-giant',sh:'giant',c:'#7a6a50',r:15,hp:55,sp:36,dmg:10,xp:5,b:'cmd',hint:'둘레 기체를 빠르고 세게 만들어요. 뒤에 숨어 있어요'},
- trap:{n:'함정 기체',img:'e-bomber',sh:'blob',c:'#6b6f4a',r:10,hp:14,sp:50,dmg:20,xp:2,b:'trap',hint:'바닥에 지뢰를 깔아요. 붉게 깜빡이는 곳을 밟지 마요'},
- blink:{n:'점멸 기체',img:'e-drone',sh:'bird',c:'#8a8f86',r:9,hp:12,sp:60,dmg:9,xp:2,b:'blink',fly:1,hint:'빛나다가 곁으로 순간이동해요'},
- refl:{n:'반사 기체',img:'e-heavy',sh:'giant',c:'#5a5a50',r:14,hp:30,sp:40,dmg:11,xp:3,b:'refl',hint:'거울이 켜지면 쏜 탄을 되돌려요. 꺼질 때 쳐요'}
+ line:{n:'대열 병정',img:'e-line',sh:'blob',c:'#d8b030',r:10,hp:9,sp:120,dmg:9,xp:1,b:'line',hint:'줄을 지어 곧장 쓸고 지나가요. 줄 끝으로 비켜요'},
+ ringer:{n:'포위 기체',img:'e-ringer',sh:'beast',c:'#b05a3a',r:11,hp:12,sp:40,dmg:8,xp:1,b:'ringer',hint:'둥글게 에워싸고 좁혀 와요. 닫히기 전에 뚫어요'},
+ guard:{n:'호위 방패병',img:'e-guard',sh:'giant',c:'#6b6f4a',r:13,hp:30,sp:50,dmg:8,xp:3,b:'guard',hint:'곁의 기체가 받는 피해를 절반으로 줄여요. 먼저 치워요'},
+ cmd:{n:'지휘 기체',img:'e-cmd',sh:'giant',c:'#7a6a50',r:15,hp:55,sp:36,dmg:10,xp:5,b:'cmd',hint:'둘레 기체를 빠르고 세게 만들어요. 뒤에 숨어 있어요'},
+ trap:{n:'함정 기체',img:'e-trap',sh:'blob',c:'#6b6f4a',r:10,hp:14,sp:50,dmg:20,xp:2,b:'trap',hint:'바닥에 지뢰를 깔아요. 붉게 깜빡이는 곳을 밟지 마요'},
+ blink:{n:'점멸 기체',img:'e-blink',sh:'bird',c:'#8a8f86',r:9,hp:12,sp:60,dmg:9,xp:2,b:'blink',fly:1,hint:'빛나다가 곁으로 순간이동해요'},
+ refl:{n:'반사 기체',img:'e-refl',sh:'giant',c:'#5a5a50',r:14,hp:30,sp:40,dmg:11,xp:3,b:'refl',hint:'거울이 켜지면 쏜 탄을 되돌려요. 꺼질 때 쳐요'}
 };
 for(const k in ET)ET[k].key=k;
 const mk=(k,from,w,m)=>({...ET[k],from,w,hpM:m||1});
 const CH=[
  {n:'한강 섬',bg:'bg1',base:'#3c4a3a',mk:'#6b6f4a',mk2:'#8a8f86',dec:'reed',
-  story:'서울 군도의 하늘이 갈라지고, 기체들이 강가로 내려앉았어요. 4분 동안 살아남으면 녀석들이 물러가요. 떨어진 고철로 포탑을 세워 방어선을 만들어요.',
+  story:'서울 군도의 하늘이 갈라지고, 기체들이 강가로 내려앉았어요. 끝까지 살아남으면 녀석들이 물러가요. 떨어진 고철로 포탑을 세워 방어선을 만들어요.',
   en:[mk('walker',0,6),mk('swarm',25,2),mk('split',45,2),mk('eng',60,1),mk('bomb',75,2),mk('shoot',95,2),mk('shield',120,1),mk('dash',150,1)],
   boss:{n:'백조 전차',img:'e-boss',c:'#4a4a40',r:40,hp:1000,sp:30,dmg:17,xp:60,atk:'stomp'}},
  {n:'남산 섬',bg:'bg2',base:'#34402f',mk:'#55603e',mk2:'#7a7f6a',dec:'pine',
@@ -925,7 +925,7 @@ function update(dt){
     if(e.ch>0){e.ch-=dt;if(e.ch<.4){e.x+=e.cdx*430*dt;e.y+=e.cdy*430*dt;if(Math.random()<.5)part(e.x,e.y-4,-e.cdx*80+rnd(-30,30),-e.cdy*80,.3,4,'138,143,134',1)}}
     else if(e.kb>0){e.kb-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt}
     else if(b==='bomb'&&e.fuse>0){e.fuse-=dt;if(e.fuse<=0){e.dead=1;e.hp=0;boom(e.x,e.y,72,e.dmg*2.4,12,1);continue}}
-    else if(b==='line'){e.ltt+=dt;e.x+=e.ld[0]*s*dt;e.y+=e.ld[1]*s*dt}
+    else if(b==='line'){if(!e.ld){e.ld=[dx/d,dy/d];e.ltt=0}e.ltt+=dt;e.x+=e.ld[0]*s*dt;e.y+=e.ld[1]*s*dt}
     else if(b==='ringer'&&e.rc){e.rR-=dt*34;const a=e.ra+G.t*.18,gx=e.rc[0]+Math.cos(a)*e.rR,gy=e.rc[1]+Math.sin(a)*e.rR,ddx=gx-e.x,ddy=gy-e.y,dd=Math.hypot(ddx,ddy)||1,v=Math.min(dd,s*4*dt);e.x+=ddx/dd*v;e.y+=ddy/dd*v;if(e.rR<45)e.rc=null}
     else if(b==='cmd'||b==='trap'){const keep=b==='cmd'?250:190,want=d>keep+40?1:d<keep-40?-1:0;e.x+=(dx/d*want+(-dy/d)*.3)*s*dt;e.y+=(dy/d*want+(dx/d)*.3)*s*dt;
       if(b==='trap'){e.mt-=dt;if(e.mt<=0){e.mt=rnd(1.8,2.6);if(G.mines.length<30)G.mines.push({x:e.x,y:e.y,arm:.8,t:12,fuse:0,dmg:e.dmg})}}}
@@ -1119,11 +1119,8 @@ function drawEnemy(e){
   const b=e.t.b;
   if(b==='guard'){cx.strokeStyle='rgba(239,230,208,.35)';cx.lineWidth=1.2;cx.setLineDash([4,6]);cx.beginPath();cx.ellipse(x,y,90,56,0,0,7);cx.stroke();cx.setLineDash([])}
   if(e.gl>0&&b!=='guard'){e.gl-=1/60;cx.fillStyle='#b8bca8';cx.strokeStyle='#1c2420';cx.lineWidth=1;cx.fillRect(x-4,y-r*2.6,8,7);cx.strokeRect(x-4,y-r*2.6,8,7)}
-  if(b==='cmd'){cx.strokeStyle='rgba(240,176,48,.5)';cx.lineWidth=1.4;cx.setLineDash([6,6]);cx.beginPath();cx.ellipse(x,y,130,80,0,0,7);cx.stroke();cx.setLineDash([]);
-    cx.strokeStyle='#1c2420';cx.lineWidth=2;cx.beginPath();cx.moveTo(x+r*.6,y-r*2.4);cx.lineTo(x+r*.6,y-r*3.6);cx.stroke();cx.fillStyle='#d8482e';cx.beginPath();cx.moveTo(x+r*.6,y-r*3.6);cx.lineTo(x+r*1.6,y-r*3.3+Math.sin(G.t*6)*2);cx.lineTo(x+r*.6,y-r*3);cx.closePath();cx.fill();cx.stroke()}
-  if(e.bf2&&b!=='cmd'){cx.fillStyle='#f0b030';cx.beginPath();cx.moveTo(x,y-r*2.9);cx.lineTo(x+3,y-r*2.5);cx.lineTo(x-3,y-r*2.5);cx.closePath();cx.fill()}
-  if(b==='refl'&&!fz){const a=Math.atan2(G.p.y-y,G.p.x-x),on=e.mir>0;cx.save();cx.translate(x+Math.cos(a)*r*.9,y-r*1.1+Math.sin(a)*r*.4);cx.rotate(a);cx.fillStyle=on?'#ffffff':'#5a5a50';cx.strokeStyle='#1c2420';cx.lineWidth=1.6;cx.fillRect(-2,-r*.9,5,r*1.8);cx.strokeRect(-2,-r*.9,5,r*1.8);cx.restore();
-    if(on){cx.globalCompositeOperation='lighter';gl('220,235,255',x+Math.cos(a)*r,y-r*1.1,r*1.4,.55);cx.globalCompositeOperation='source-over'}}
+  if(b==='cmd'){cx.strokeStyle='rgba(240,176,48,.4)';cx.lineWidth=1.2;cx.setLineDash([6,6]);cx.beginPath();cx.ellipse(x,y,130,80,0,0,7);cx.stroke();cx.setLineDash([])}
+  if(b==='refl'&&!fz&&e.mir>0){cx.globalCompositeOperation='lighter';gl('220,235,255',x+(flip?r*.5:-r*.5),y-r*1.3,r*1.6,.5+.2*Math.sin(G.t*12));cx.globalCompositeOperation='source-over'}
   if(b==='blink'&&e.bk<.55){cx.globalCompositeOperation='lighter';gl('200,220,255',x,y-r,r*2.5*(1-e.bk),.8);cx.globalCompositeOperation='source-over'}
   if(e.bounty){cx.strokeStyle='#f0b030';cx.lineWidth=2;const rr=r*2+Math.sin(G.t*8)*3;cx.beginPath();for(const sg of[0,1,2,3]){const an=sg*1.5708+G.t;cx.moveTo(x+Math.cos(an)*rr,y-r+Math.sin(an)*rr*.7);cx.lineTo(x+Math.cos(an)*(rr-7),y-r+Math.sin(an)*(rr-7)*.7)}cx.stroke()}
   if(e.mk){cx.strokeStyle='#d8482e';cx.lineWidth=2;const rr=r*1.7;cx.save();cx.translate(x,y-r);cx.rotate(G.t*3);for(let i=0;i<4;i++){cx.rotate(1.5708);cx.beginPath();cx.moveTo(rr,-5);cx.lineTo(rr,5);cx.stroke()}cx.restore()}
@@ -1431,7 +1428,7 @@ const face=k=>`<img src="a/f-${k}.webp" alt="" onerror="this.style.visibility='h
 function title(){
   G=null;hudEl.hidden=true;bn.hidden=true;
   show(`<div class="card ttl"><div class="logo">BLUEBIRD</div><h1>블루버드</h1><p class="sub">서울 군도 생존</p>
-  <p class="note" style="text-align:center">기체들이 섬마다 쏟아져 내려와요. 4분 동안 살아남으면 기체들이 물러가요.</p>
+  <p class="note" style="text-align:center">기체들이 섬마다 쏟아져 내려와요. 2분 남짓 살아남으면 기체들이 물러가요.</p>
   <div class="stack"><button class="pri" data-a="go">${save.open>1||save.best[0]?'이어서 출격':'출격하기'}</button>
   <div class="two"><button data-a="up">부품 강화</button><button data-a="intro">이야기</button></div></div>${setRow()}</div>`,'tbg');
   bind({...setAct(title),go:()=>{if(!save.intro)intro(heroSel);else heroSel()},up:()=>shop(title),intro:()=>intro(title)});muSync();
@@ -1453,12 +1450,12 @@ function select(){
 }
 function chIntro(i){
   const c=CH[i];
-  show(`<div class="card"><span class="tag">${i+1}번째 섬</span><h2>${c.n}</h2><p>${c.story}</p><div class="foes">${c.en.map(e=>`<span>${e.n}</span>`).join('')}<span>구슬 도둑</span><span class="boss">${c.boss.n}</span></div><p class="note">4분 동안 버텨요. 2분 45초에 ${c.boss.n}이(가) 내려와요. 포탑은 고철로 세우고, 기체에게 맞으면 부서져요.${i?` 앞 섬에서 모은 장비 ${i*2}개를 먼저 골라요.`:''}</p><div class="stack"><button class="pri" data-a="go">${HEROES[save.hero].n}, 출격!</button><button data-a="back">뒤로</button></div></div>`);
+  show(`<div class="card"><span class="tag">${i+1}번째 섬</span><h2>${c.n}</h2><p>${c.story}</p><div class="foes">${c.en.map(e=>`<span>${e.n}</span>`).join('')}<span>구슬 도둑</span><span class="boss">${c.boss.n}</span></div><p class="note">${fmt(LENS[i])} 동안 버텨요. ${fmt(Math.round(LENS[i]*.62))}에 ${c.boss.n}이(가) 내려와요. 포탑은 고철로 세우고, 기체에게 맞으면 부서져요.${i?` 앞 섬에서 모은 장비 ${i*2}개를 먼저 골라요.`:''}</p><div class="stack"><button class="pri" data-a="go">${HEROES[save.hero].n}, 출격!</button><button data-a="back">뒤로</button></div></div>`);
   bind({go:()=>start(i),back:select});
 }
 function start(i){hide();newRun(i,save.hero);hudEl.hidden=false;lastHud='';last=performance.now();
   const h=HEROES[G.hero];$('#hf').src='a/f-'+G.hero+'.webp';$('#uf').src='a/f-'+G.hero+'.webp';$('#ul').textContent=h.u;ub.style.setProperty('--hc',h.c);
-  banner(CH[i].n+'. 4분 동안 살아남아요','');auInit();AU.step=0;AU.next=0}
+  banner(CH[i].n+'. '+fmt(LENS[i])+' 동안 살아남아요','');auInit();AU.step=0;AU.next=0}
 function pause(){
   if(!G||G.state!=='play')return;G.state='pause';joy=null;
   const kit=Object.keys(G.wp).map(k=>`<span>${WP[k].w&&G.wp[k]>=6?WP[k].ev:WP[k].n} ${G.wp[k]}${WP[k].w&&G.wp[k]<6?(lvOf(PAIR[k])?', 짝 있음':', 짝 '+WP[PAIR[k]].n):''}</span>`).join('');
