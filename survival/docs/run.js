@@ -52,7 +52,9 @@ fs.mkdirSync(out, { recursive: true });
         for (let i = 0; i < 3; i++) { await click('#lever'); await pg.waitForTimeout(160); if (i === 1 && !shots['slot-stop2']) await shot('slot-stop2'); } }
       await pg.waitForTimeout(200); if (!shots['slot-done']) await shot('slot-done');
       if (await pg.$('.slot2.jack') && !shots['slot-match']) await shot('slot-match');
-      if (await pg.$('#take:not([hidden])')) await click('#take');
+      if (await pg.$('.reel.choose')) { await pg.waitForTimeout(380); const bi = await pg.evaluate(() => { const R = [...document.querySelectorAll('.reel')]; let b = 0; R.forEach((r, i) => { if (+r.dataset.n > +R[b].dataset.n) b = i }); return { b, n: +R[b].dataset.n } });
+        await click(`.reel[data-i="${bi.b}"]`); await pg.waitForTimeout(280); if (bi.n >= 2 && !shots['slot-win' + bi.n]) await shot('slot-win' + bi.n); await pg.waitForTimeout(bi.n >= 2 ? 1000 : 250); }
+      else if (await pg.$('#take:not([hidden])')) await click('#take');
       else { const k = await pg.evaluate(() => (G.choices || [])[0]); await click(`.opt[data-k="${k}"]`).catch(() => { }); }
       continue;
     }

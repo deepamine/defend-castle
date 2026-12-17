@@ -1188,7 +1188,7 @@ function slotPool(){const ws=Object.keys(G.wp).filter(k=>WP[k].w).length,ps=Obje
   return P}
 function rollReel(P){let s=0;for(const[,w]of P)s+=w;let r=Math.random()*s;for(const[k,w]of P){r-=w;if(r<=0)return k}return P[0][0]}
 // jackpot: weapons evolve on the spot (no pair gear needed), gear and turrets jump to max
-function slotTarget(k,n){const w=WP[k],l=lvOf(k);if(n>=3)return w.w?6:w.max;let t=l+PAY[n];if(w.w){t=t>=6&&lvOf(PAIR[k])?6:Math.min(5,t)}else t=Math.min(w.max,t);return t}
+function slotTarget(k,n){const w=WP[k],l=lvOf(k);if(n>=3)return w.w?(l>=3?6:5):w.max;let t=l+PAY[n];if(w.w){t=t>=6&&lvOf(PAIR[k])?6:Math.min(5,t)}else t=Math.min(w.max,t);return t}
 function grant(k,n,jack){const w=WP[k],l=lvOf(k);let t=jack?slotTarget(k,3):l+n;
   if(!jack){if(w.w){if(t>=6&&lvOf(PAIR[k]))t=6;else t=Math.min(5,t)}else t=Math.min(w.max,t)}
   const over=l+n-t;G.wp[k]=t;if(k==='armor'){const d=t-l;G.p.max+=25*d;G.p.hp=Math.min(G.p.max,G.p.hp+45*d)}
@@ -1199,7 +1199,7 @@ function slotSpin(){
   const res=[rollReel(P)];res.push(Math.random()<COPY?res[0]:rollReel(P));res.push(Math.random()<COPY?res[(Math.random()*2)|0]:rollReel(P));G.slotRes=res;
   const reels=res.map((k,i)=>`<div class="reel" data-i="${i}"><span class="ri" style="background:#3a4436">?</span><small>&nbsp;</small></div>`).join('');
   show(`<div class="card lvcard slot2"><span class="tag">레벨 ${G.p.lv}</span><h2>레버를 당겨요</h2><div class="reels">${reels}</div>
-    <p class="rule">멈춘 칸 중 하나를 눌러 골라요. 한 칸 +1, 두 칸 겹침 +3, 세 칸 겹침은 잭팟 즉시 진화</p><div class="bigwin" id="bigwin"></div><div class="pay" id="pay">&nbsp;</div>
+    <p class="rule">멈춘 칸 중 하나를 눌러 골라요. 한 칸 +1, 두 칸 겹침 +3, 세 칸 겹침은 잭팟(Lv3 이상 무기는 즉시 진화)</p><div class="bigwin" id="bigwin"></div><div class="pay" id="pay">&nbsp;</div>
     <div class="srow"><button id="lever" class="lever" aria-label="레버"><span class="arm"><i></i></span><b id="lvl2">당기기</b></button><button class="pri" id="take" hidden>받기</button><button id="rr" hidden>다시 돌리기 ${G.reroll}번</button></div></div>`);
   const R=[...ov.querySelectorAll('.reel')],lever=$('#lever'),lab=$('#lvl2'),keys=P.map(x=>x[0]);let state='idle',done=0,tick=null,tn=0;
   const face=(r,k)=>{const w=WP[k],ri=r.querySelector('.ri');ri.textContent=w.i;ri.style.background=w.c;r.querySelector('small').textContent=w.n};
@@ -1212,7 +1212,7 @@ function slotSpin(){
   const finish=()=>{state='done';doneAt=performance.now();clearInterval(tick);lever.hidden=true;
     const cnt={};res.forEach(k=>cnt[k]=(cnt[k]||0)+1);const best=Math.max(...Object.values(cnt));
     R.forEach((r,i)=>{const k=res[i],n=cnt[k],l=lvOf(k),t=slotTarget(k,n);r.dataset.n=n;r.classList.add('choose');
-      const lab=document.createElement('em');lab.className='pv'+(n>1?' hot':'');lab.textContent=n===3?'잭팟 진화':n===2?'겹침 +'+(t-l):(l?'+'+(t-l):'새로 장착');r.appendChild(lab)});
+      const lab=document.createElement('em');lab.className='pv'+(n>1?' hot':'');lab.textContent=n===3?(t===6?'잭팟 진화':'잭팟 +'+(t-l)):n===2?'겹침 +'+(t-l):(l?'+'+(t-l):'새로 장착');r.appendChild(lab)});
     ov.querySelector('h2').textContent=best===3?'세 칸 겹침! 잭팟':best===2?'두 칸 겹침!':'하나를 골라요';
     $('#pay').textContent=best>1?'금테 칸을 고르면 겹친 만큼 받아요':'모두 달라요. 하나를 골라 +1';
     if(best>1){ov.querySelector('.slot2').classList.add('jack');if(AU.ctx)SND.jack();if(best===3)vib([30,30,60],1)}
