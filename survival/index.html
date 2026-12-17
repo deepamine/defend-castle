@@ -454,7 +454,7 @@ const ramp=i=>i/(NST-1);
 // past 60% of the run the curve flattens so the last island stays winnable with upgrades
 const bend=(r,k)=>r<.6?r:.6+(r-.6)*k;
 // late islands: boss stages get no extra bump and the island opener is a little softer, since new kinds arrive there
-const soft=S=>(S.i>=3?.94:1)*(S.i>=3&&S.p===0?.9:S===STG[STG.length-1]?.96:1);
+const soft=S=>(S.i>=4?.9:S.i>=3?.94:1)*(S.i>=3&&S.p===0?.9:S===STG[STG.length-1]?.96:1);
 const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:(1.2+bend(ramp(i),.58)*2.6+(S.boss&&S.i<3?.15:0))*soft(S)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:(.6+bend(ramp(i),.6)*.85+(S.elite?.06:0))*(soft(S)<1?.92:1)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
 const TERN={water:'물가',ruins:'폐허',narrow:'좁은 길',mines:'지뢰'};
 const stageHint=S=>S.boss?'. 보스가 내려와요':S.elite?'. 정예가 계속 내려와요':S.ter==='narrow'?'. 양쪽 돌담 사이 좁은 길':S.ter==='mines'?'. 깜빡이는 지뢰를 밟지 마요':S.ter==='water'?'. 물에서는 느려져요':S.ter==='ruins'?'. 돌담이 길을 막아요':'';
@@ -635,7 +635,7 @@ const ISLE=[{},{giant:1,eng:1},{giant:1,shield:1,refl:1},{giant:2,dash:1,cmd:0},
 function planNow(){const f=G.t/LEN;let P=PLAN[0];for(const q of PLAN)if(f>=q.f)P=q;return P}
 function setTerrain(S){G.tide=null;
   if(S.ter==='water'){const z=[];for(let i=0;i<9;i++){const a=i*2.4+rnd(-.3,.3),r=200+i*70;z.push({x:Math.cos(a)*r,y:70+Math.sin(a)*r,r:rnd(80,130)})}G.tide={t:1e9,perm:1,z}}
-  if(S.ter==='mines'){for(let i=0;i<26;i++){const a=i*2.39,r=160+i*32;G.mines.push({x:Math.cos(a)*r,y:70+Math.sin(a)*r,arm:0,t:1e9,fuse:0,dmg:18+G.si*2,field:1})}}
+  if(S.ter==='mines'){for(let i=0;i<26;i++){const a=i*2.39,r=160+i*32;G.mines.push({x:Math.cos(a)*r,y:70+Math.sin(a)*r,arm:0,t:1e9,fuse:0,dmg:14+G.si,field:1})}}
   if(S.ter==='narrow'){for(const sg of[-1,1])for(let k=-6;k<=6;k++){const x=sg*150+rnd(-8,8),y=70+k*130;G.walls.push({x1:x,y1:y-58,x2:x,y2:y+58,cx:x,cy:y,len:116,hp:1e9,max:1e9,fl:0,up:0,st:1})}}
   if(S.ter==='ruins'){for(let i=0;i<12;i++){const a=i*2.1+rnd(-.3,.3),r=170+i*55,cx0=Math.cos(a)*r,cy0=70+Math.sin(a)*r,an=Math.random()*3.14,L=rnd(60,110),ux=Math.cos(an)*L/2,uy=Math.sin(an)*L/2;
     G.walls.push({x1:cx0-ux,y1:cy0-uy,x2:cx0+ux,y2:cy0+uy,cx:cx0,cy:cy0,len:L,hp:1e9,max:1e9,fl:0,up:0,st:1})}}}
@@ -730,7 +730,7 @@ function spawnLoop(dt){
 const PROP={n:'보급 드럼통',prop:1,r:11,c:'#6b6f4a'};
 function spawnProp(x,y){G.en.push({t:PROP,x,y,hp:18*chMul(),max:18*chMul(),sp:0,r:11,dmg:0,vx:0,vy:0,kb:0,slow:0,fl:0,frz:0,stun:0,wob:0,prop:1,orbT:0,sawT:0})}
 function spawnBoss(){
-  const b=C().boss,a0=Math.random()*6.283,x=G.p.x+Math.cos(a0)*210,y=G.p.y+Math.sin(a0)*170;
+  const b=C().boss,a0=Math.random()*6.283,x=G.p.x+Math.cos(a0)*125,y=G.p.y-20+Math.sin(a0)*210;
   const hp=b.hp*(1+save.clear[G.ch]*.25);
   G.boss={t:{...b,boss:1},x,y,hp,max:hp,sp:b.sp,r:b.r,dmg:b.dmg,vx:0,vy:0,kb:0,slow:0,fl:0,frz:0,stun:0,wob:0,boss:1,aT:3.5,n:0,orbT:0,sawT:0};
   G.boss.drop=.7;G.warn.push({x,y,r:b.r*2.3,t:0,dur:.7,dmg:b.dmg*.6});G.en.push(G.boss);flashS('216,72,46',.25);vib([80,40,160],1);banner(b.n+'이(가) 내려왔어요! 붉은 원을 피해요','bad');
@@ -958,7 +958,7 @@ function buildWall(){const p=G.p;if(!wallCan())return false;G.scrap-=wallCost();
   ring(cx0,cy0,6,half,.3,'239,230,208',5);debris(cx0,cy0,10,1.1);flashAt(cx0,cy0-8,30,'255,240,210',.12);if(AU.ctx)SND.build();vib(20);return true}
 function hitWall(w,d){if(w.dead||w.st)return;w.hp-=d;w.fl=.1;if(w.hp<=0){w.dead=1;debris(w.cx,w.cy-8,14,1.3);burst(w.cx,w.cy-10,12,240,'230,220,200',.4,4,2);txt(w.cx,w.cy-30,'벽 무너짐','#ffb0a0',14);if(AU.ctx)SND.twBreak()}}
 function inTide(x,y){if(!G.tide)return false;for(const z of G.tide.z)if((x-z.x)**2+((y-z.y)/.6)**2<z.r*z.r)return true;return false}
-function mineTick(dt){const p=G.p;for(const m of G.mines){m.t-=dt;m.arm-=dt;if(m.arm<=0&&!m.fuse&&(p.x-m.x)**2+(p.y-m.y)**2<36*36){m.fuse=.35;if(AU.ctx)SND.fuse()}
+function mineTick(dt){const p=G.p;for(const m of G.mines){m.t-=dt;m.arm-=dt;if(m.arm<=0&&!m.fuse&&(p.x-m.x)**2+(p.y-m.y)**2<(m.field?28:36)**2){m.fuse=.35;if(AU.ctx)SND.fuse()}
   if(m.fuse){m.fuse-=dt;if(m.fuse<=0){m.t=0;boom(m.x,m.y,52,m.dmg,0)}}}G.mines=G.mines.filter(m=>m.t>0)}
 
 /* ---------- turrets ---------- */
@@ -1180,7 +1180,9 @@ function update(dt){
   if(G.bossWarn>0)G.bossWarn-=dt;bossDeathTick(dt);if(G.gap){G.gap.t-=dt;if(G.gap.t<=0)G.gap=null}
   for(const d of G.dying)d.t-=dt;G.dying=G.dying.filter(d=>d.t>0);
   for(const f of G.fls)f.life-=dt;G.fls=G.fls.filter(f=>f.life>0);for(const o of G.arcs)o.t-=dt;G.arcs=G.arcs.filter(o=>o.t>0);for(const o of G.lines)o.t-=dt;G.lines=G.lines.filter(o=>o.t>0);for(const k of G.spikes)k.t-=dt;G.spikes=G.spikes.filter(k=>k.t>0);
-  if(G.band){G.band.t-=dt;if(G.band.t<=0)G.band=null}
+  // the new-enemy band waits while the boss arrives
+  const bossIn=G.bossWarn>0||(G.boss&&(G.boss.drop>0||(G.boss.n||0)<1));
+  if(G.band&&!bossIn){G.band.t-=dt;if(G.band.t<=0)G.band=null}
   G.hpLag+=(p.hp/p.max-G.hpLag)*Math.min(1,dt*2.5);if(G.hpLag<p.hp/p.max)G.hpLag=p.hp/p.max;
   const low=p.hp/p.max;if(low<.35){const per=low<.18?.55:.8;if(G.t-G.lastHeart>per){G.lastHeart=G.t;if(AU.ctx)SND.heart();if(low<.18)vib(25)}}
   G.shake=Math.max(0,G.shake-dt*3);G.hitFlash=Math.max(0,G.hitFlash-dt);
@@ -1611,7 +1613,7 @@ function draw(){
     const off=(G.t*80)%60;cx.fillStyle=`rgba(20,24,20,${.35*a})`;for(let x=-60+off;x<W;x+=60){cx.beginPath();cx.moveTo(x,by-bh/2);cx.lineTo(x+22,by-bh/2);cx.lineTo(x+2,by+bh/2);cx.lineTo(x-20,by+bh/2);cx.fill()}
     cx.globalAlpha=a;cx.textAlign='center';cx.font='14px '+FONT;cx.fillStyle='#efe6d0';cx.fillText('경고',W/2,by-12);cx.font='30px '+FONT;cx.lineWidth=6;cx.strokeStyle='#1c2420';cx.strokeText(C().boss.n,W/2,by+20);cx.fillText(C().boss.n,W/2,by+20);cx.globalAlpha=1}
   drawEvScreen(p);drawMini(p);
-  if(G.band&&!(G.bossWarn>0)&&!G.evBand){const B=G.band,k=1-B.t/B.max,a=Math.min(1,k*6,B.t*2.5),by=(MM.y||110)+MM.sz+46+(bnT>0?56:0),sl=Math.min(1,k*5);cx.globalAlpha=a;
+  if(G.band&&!(G.bossWarn>0)&&!(G.boss&&(G.boss.drop>0||(G.boss.n||0)<1))&&!G.evBand){const B=G.band,k=1-B.t/B.max,a=Math.min(1,k*6,B.t*2.5),by=(MM.y||110)+MM.sz+46+(bnT>0?56:0),sl=Math.min(1,k*5);cx.globalAlpha=a;
     cx.fillStyle='rgba(28,36,32,.9)';cx.fillRect(W*(1-sl)*.5,by-24,W*sl,48);cx.strokeStyle='rgba(239,230,208,.6)';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(0,by-21);cx.lineTo(W,by-23);cx.moveTo(0,by+23);cx.lineTo(W,by+21);cx.stroke();
     cx.textAlign='center';cx.font='12px '+FONT;cx.fillStyle='#f0b030';cx.fillText('새 기체',W/2,by-7);cx.font='20px '+FONT;cx.fillStyle='#efe6d0';cx.fillText(B.n,W/2,by+13);
     cx.font='600 12.5px "IBM Plex Sans KR",sans-serif';cx.lineWidth=4;cx.strokeStyle='rgba(20,24,20,.9)';cx.strokeText(B.h,W/2,by+42);cx.fillStyle='#efe6d0';cx.fillText(B.h,W/2,by+42);cx.globalAlpha=1}

@@ -18,6 +18,7 @@ fs.mkdirSync(out, { recursive: true });
     window.__bot = G => {
       const p = G.p; let mx = 0, my = 0;
       for (const e of G.en) { if (e.prop) continue; const dx = p.x - e.x, dy = p.y - e.y, d2 = dx * dx + dy * dy; if (d2 < 220 * 220) { const w = (e.boss ? 6 : 1) / (d2 + 200); mx += dx * w; my += dy * w; } }
+      for (const m of G.mines) { const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (d < 75) { mx += dx / (d + 1) * .04; my += dy / (d + 1) * .04; } }
       for (const w of G.warn) { const dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy); if (d < w.r + 30) { mx += dx / (d + 1) * .05; my += dy / (d + 1) * .05; } }
       let best = null, bd = 1e9; for (const k of G.pk) { const d = ((k.x - p.x) ** 2 + (k.y - p.y) ** 2) / (k.k === 'box' ? 100 : 1); if (d < bd && (k.k !== 'xp' || d < 300 * 300)) { bd = d; best = k; } }
       if (best) { const dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy) || 1; const wgt = best.k === 'box' ? .03 : .004; mx += dx / d * wgt; my += dy / d * wgt; }
