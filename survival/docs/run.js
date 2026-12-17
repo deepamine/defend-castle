@@ -10,9 +10,10 @@ fs.mkdirSync(out, { recursive: true });
   const errs = [];
   pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   pg.on('pageerror', e => errs.push('pageerror: ' + e.message));
-  await pg.addInitScript(([isl, god]) => {
-    localStorage.setItem('bluebird-seoul-survival-v1', JSON.stringify({ open: 4, intro: true, hero: 'romi', parts: 0 }));
+  await pg.addInitScript(([isl, god, upg]) => {
+    localStorage.setItem('bluebird-seoul-survival-v1', JSON.stringify({ stg: 12, open: 4, intro: true, hero: 'romi', parts: 0, up: upg ? { hp: 4, dmg: 4, spd: 2, mag: 2, ult: 2, rev: 1, twc: 2, rr: 2, pick: 1 } : {} }));
     if (god === '1') window.__god = 1;
+    window.__learnN = 2 + (+isl);
     // bot: flee crowd, lean to pickups, dodge telegraphs
     window.__bot = G => {
       const p = G.p; let mx = 0, my = 0;
@@ -27,13 +28,14 @@ fs.mkdirSync(out, { recursive: true });
       for (const t of G.tw) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > 140 && d < 500) { mx += dx / d * .0008; my += dy / d * .0008; } }
       const l = Math.hypot(mx, my); return l > 1e-5 ? [mx / l, my / l] : [0, 0];
     };
-  }, [island, god]);
+  }, [island, god, process.env.UPG === '1']);
   await pg.goto('file://' + html);
   await pg.waitForTimeout(800);
   const click = async sel => { const el = await pg.$(sel); if (el) await el.click(); };
   await click('[data-a="go"]'); await pg.waitForTimeout(300);
   await click('[data-a="h_romi"]'); await pg.waitForTimeout(300);
-  await click(`[data-a="c${island}"]`); await pg.waitForTimeout(300);
+  await click(`[data-a="s${island}"]`); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: `${out}/story.png` });
   await click('[data-a="go"]'); await pg.waitForTimeout(200);
   const shots = {}; const shot = async (n) => { if (shots[n]) return; shots[n] = 1; await pg.screenshot({ path: `${out}/${n}.png` }); console.log('shot', n); };
   const t0 = Date.now(); let lastLog = 0;
@@ -45,13 +47,13 @@ fs.mkdirSync(out, { recursive: true });
     if (!st) { await pg.waitForTimeout(200); continue; }
     if (Date.now() - lastLog > 10000) { lastLog = Date.now(); console.log(JSON.stringify({ t: Math.round(st.t), s: st.s, n: st.n, tw: st.tw, sc: st.sc, wave: st.wave, q: st.q, hp: st.hp.toFixed(2), wp: st.wp })); }
     if (st.s === 'lvl') {
-      await pg.waitForTimeout(150); if (!shots['slot-spin']) await shot('slot-spin');
-      for (let i = 0; i < 25 && await pg.$('.opt[disabled]'); i++) await pg.waitForTimeout(80);
-      await pg.waitForTimeout(120); if (!shots['slot-done']) await shot('slot-done');
-      if (await pg.$('.opt.bon') && !shots['slot-bonus']) await shot('slot-bonus');
-      const k = await pg.evaluate(() => { const L = G.choices || []; const nw = Object.keys(G.wp).filter(k => WP[k].w).length; const pr = (L.includes('_heal') ? '_heal' : null) || L.find(k => WP[k].w && lvOf(k) === 5) || L.find(k => WP[k].tw && !lvOf(k)) || L.find(k => !WP[k].w && !lvOf(k) && pairsOf(k).some(w => lvOf(w))) || (nw < 4 && L.find(k => WP[k].w && !lvOf(k))) || L.find(k => lvOf(k) && WP[k].w) || L.find(k => WP[k].w) || L[0]; return pr || '_heal'; });
-      if (k && k !== '_heal' && WP_isEvo(st, k)) await shot('evolution-pick');
-      await click(`.opt[data-k="${k}"]`).catch(() => { });
+      await pg.waitForTimeout(120); if (!shots['slot-idle']) await shot('slot-idle');
+      if (await pg.$('#lever:not([hidden])')) { await click('#lever'); await pg.waitForTimeout(260); if (!shots['slot-spin']) await shot('slot-spin');
+        for (let i = 0; i < 3; i++) { await click('#lever'); await pg.waitForTimeout(160); if (i === 1 && !shots['slot-stop2']) await shot('slot-stop2'); } }
+      await pg.waitForTimeout(200); if (!shots['slot-done']) await shot('slot-done');
+      if (await pg.$('.slot2.jack') && !shots['slot-match']) await shot('slot-match');
+      if (await pg.$('#take:not([hidden])')) await click('#take');
+      else { const k = await pg.evaluate(() => (G.choices || [])[0]); await click(`.opt[data-k="${k}"]`).catch(() => { }); }
       continue;
     }
     if (st.s === 'chest') {

@@ -87,6 +87,7 @@ button:disabled{opacity:.45}
 .pay{display:grid;gap:3px;min-height:22px;font-size:14px}
 .pay .hot{color:var(--red);font-weight:700}
 .slot2 .srow button.pri{flex:1}
+.lever[hidden],#take[hidden],#rr[hidden]{display:none}
 .lever{display:grid;grid-template-columns:34px auto;align-items:center;gap:8px;min-width:132px;white-space:nowrap;flex:none;background:var(--red);color:var(--paper);font-weight:700}
 .lever .arm{position:relative;width:30px;height:40px}
 .lever .arm:before{content:"";position:absolute;left:12px;top:6px;width:6px;height:30px;background:var(--ink);transform-origin:50% 100%}
@@ -215,7 +216,7 @@ button:disabled{opacity:.45}
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
-const cv=$('#cv'),cx=cv.getContext('2d'),ov=$('#ov'),hudEl=$('#hud'),bn=$('#bn'),ub=$('#ub');
+const cv=$('#cv'),cx=cv.getContext('2d'),_ell=cx.ellipse.bind(cx),ov=$('#ov'),hudEl=$('#hud'),bn=$('#bn'),ub=$('#ub');
 let LEN=140,BOSS_AT=88,CAT_AT=40,RING_AT=66;const ULTK=70,LENS=[120,135,150,150];
 const TT=()=>G.t*2.2; // time on the old 4 minute curve, same pace in every stage
 const FONT='"Black Han Sans","IBM Plex Sans KR",sans-serif';
@@ -502,6 +503,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}
 const upCost=k=>Math.round(35*Math.pow(1.6,save.up[k]||0)*(k==='rev'||k==='pick'?1.6:1));
 
 /* ---------- canvas ---------- */
+cx.ellipse=(x,y,a,b,r,s0,s1,cc)=>_ell(x,y,Math.max(0,a),Math.max(0,b),r,s0,s1,cc); // guard: a shrinking ring can dip below zero for one frame
 let W=0,H=0,DPR=1,vig=null,tile=null,tileCh=-1;
 function resize(){if(typeof MM!=='undefined')MM.y=0;DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);vig=null}
 addEventListener('resize',resize);resize();
@@ -549,7 +551,9 @@ function debris(x,y,n,sc){for(let i=0;i<n;i++){const a=-Math.PI*Math.random(),s=
 let G=null;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const dist2=(a,b)=>{const x=a.x-b.x,y=a.y-b.y;return x*x+y*y};
-const needFor=lv=>Math.round(10+lv*9+lv*lv*1.5);
+const XPM=[.6,1.7,2.4,1.1,1.1,1.35,1,1,1.1,.9,.9,1.05];
+// soft cap: after 4 level-ups inside one stage the next ones cost three times as much
+const needFor=lv=>Math.round((10+lv*9+lv*lv*1.5)*(G?XPM[G.si]:1)*(G&&G.lvGot>=4?3:1));
 function newRun(si,hero){const ch=STG[si].i,U=unlockAt(si);
   const u=save.up;hero=hero||save.hero;
   G={ch,hero,t:0,state:'play',kills:0,shake:0,flash:null,slowmo:0,hitFlash:0,call:null,lvT:0,lvb:0,
@@ -1122,7 +1126,7 @@ function bossAI(e,dt,d){
 }
 
 /* ---------- xp / level ---------- */
-function gainXp(v){const p=G.p;p.xp+=v;while(p.xp>=p.need){p.xp-=p.need;p.lv++;p.need=needFor(p.lv);G.pend++}}
+function gainXp(v){const p=G.p;p.xp+=v;while(p.xp>=p.need){p.xp-=p.need;p.lv++;G.lvGot=(G.lvGot||0)+1;p.need=needFor(p.lv);G.pend++}}
 function avail(k){const w=WP[k];if(w.hero)return w.hero===G.hero;if(w.tw)return G.U.tw.has(k);return G.L.has(k)}
 const evoReady=k=>WP[k].w&&lvOf(k)===5&&lvOf(PAIR[k])>0;
 function canUp(k){if(!avail(k))return false;const l=lvOf(k);if(l>=WP[k].max)return false;if(WP[k].tw)return true;if(WP[k].w&&l===5)return lvOf(PAIR[k])>0;
@@ -1190,7 +1194,7 @@ function slotSpin(){
   const finish=()=>{state='done';clearInterval(tick);lever.hidden=true;
     const cnt={};res.forEach(k=>cnt[k]=(cnt[k]||0)+1);const best=Math.max(...Object.values(cnt));
     $('#pay').innerHTML=Object.entries(cnt).map(([k,n])=>{const l=lvOf(k),w=WP[k];let t=l+PAY[n];if(w.w){t=t>=6&&lvOf(PAIR[k])?6:Math.min(5,t)}else t=Math.min(w.max,t);
-      return`<span class="${n>1?'hot':''}"><b>${w.n}</b> ${n>1?n+'칸 겹침 ':''}${t===6&&l<6?'진화! '+w.ev:'Lv '+l+' > '+t}</span>`}).join('');
+      return`<span class="${n>1?'hot':''}"><b>${w.n}</b> ${n>1?n+'칸 겹침 ':''}${t===6&&l<6?'진화! '+w.ev:l?'Lv '+l+' > '+t:'새로 장착 Lv '+t}</span>`}).join('');
     ov.querySelector('h2').textContent=best===3?'세 칸 겹침!':best===2?'두 칸 겹침!':'모두 달라요';
     if(best>1){ov.querySelector('.slot2').classList.add('jack');if(AU.ctx)SND.jack();if(best===3)vib([30,30,60],1)}
     const take=$('#take');take.hidden=false;take.onclick=e=>{e.stopPropagation();for(const k in cnt)grant(k,PAY[cnt[k]]);hide();G.state='play';last=performance.now();evoFx()};
