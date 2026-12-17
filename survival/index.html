@@ -435,7 +435,9 @@ STG.forEach((S,i)=>{S.p=STG.slice(0,i).filter(x=>x.i===S.i).length});
 const NST=STG.length;
 // difficulty climbs smoothly; the first two stages stay gentle so the basics can be learned
 const ramp=i=>i/(NST-1);
-const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:1.2+ramp(i)*2.6+(S.boss?.15:0)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:.6+ramp(i)*.85+(S.elite?.06:0)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
+// past 60% of the run the curve flattens so the last island stays winnable with upgrades
+const bend=(r,k)=>r<.6?r:.6+(r-.6)*k;
+const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:1.2+bend(ramp(i),.58)*2.6+(S.boss?.15:0)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:.6+bend(ramp(i),.6)*.85+(S.elite?.06:0)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
 const stLab=S=>(S.i+1)+'-'+(S.p+1);
 // skills are learned one per cleared stage; the first stage only knows the hero weapon plus these
 const START_LEARN=['chain','armor'];
