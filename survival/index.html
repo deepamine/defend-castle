@@ -399,7 +399,7 @@ const CH=[
   en:[mk('split',0,4),mk('swarm',15,3),mk('shoot',30,2),mk('dash',40,2),mk('eng',45,2),mk('bomb',60,2),mk('giant',80,1)],
   boss:{n:'관악 거신',img:'e-boss2',c:'#3a3a34',r:46,hp:2600,sp:28,dmg:23,xp:120,atk:'scythe'}},
  {n:'인왕 섬',bg:'bg2',base:'#2e3430',mk:'#50584a',mk2:'#8a9080',dec:'rock',story:'',en:[],
-  boss:{n:'인왕 수호기',img:'e-boss2',c:'#2a2a2c',r:50,hp:3400,sp:28,dmg:30,xp:140,atk:'all'}}
+  boss:{n:'인왕 수호기',img:'e-boss2',c:'#2a2a2c',r:50,hp:3200,sp:28,dmg:27,xp:140,atk:'all'}}
 ];
 const INTRO='서울 군도. 섬과 섬 사이로 파랑새가 날아다니는 곳이에요. 어느 날 하늘에서 기체들이 쏟아져 내려와 섬을 뒤덮었어요. 로미, 아이다, 핀은 파란집으로 돌아가기 위해 섬마다 살아남아야 해요.';
 const ENDING='마지막 기체가 관악 섬 너머로 물러갔어요. 파랑새들이 하늘로 돌아오고, 셋은 파란집으로 가는 배에 올라요.';
@@ -431,7 +431,7 @@ const STG=[
  {i:4,n:'성곽 길',len:85,pal:['#34322e','#5e584a','#9a9282'],tint:'230,200,150',dec:'ruin',ter:'ruins',story:['무너진 성곽 사이로 모든 기체가 몰려와요. 아이다가 표식 폭탄을 꺼냈어요.'],after:'성곽 꼭대기에 안개가 피어올라요.',u:{w:['mark']}},
  {i:4,n:'물안개 계곡',len:85,pal:['#28343a','#466070','#8aa0a8'],tint:'90,150,200',dec:'puddle',ter:'water',story:['계곡에 물안개가 가득해요. 물을 피해 길을 골라요.'],after:'계곡을 건넜어요.',u:{}},
  {i:4,n:'마지막 정예',len:90,elite:1,pal:['#2c2a2e','#544a56','#8a7a8e'],tint:'200,160,220',dec:'rock',ter:'mines',story:['수호기를 지키는 정예들이 길을 막아요. 바닥의 지뢰도 조심해요.'],after:'수호기의 문이 열렸어요.',u:{}},
- {i:4,n:'인왕 수호기',len:100,boss:1,pal:['#26262a','#46424a','#76707a'],tint:'200,60,40',dec:'rock',story:['군도의 마지막 수호기가 깨어났어요. 이것만 넘으면 파란집이에요.'],after:'',u:{}}
+ {i:4,n:'인왕 수호기',len:90,boss:1,pal:['#26262a','#46424a','#76707a'],tint:'200,60,40',dec:'rock',story:['군도의 마지막 수호기가 깨어났어요. 이것만 넘으면 파란집이에요.'],after:'',u:{}}
 ];
 STG.forEach((S,i)=>{S.p=STG.slice(0,i).filter(x=>x.i===S.i).length});
 const NST=STG.length;
@@ -440,7 +440,7 @@ const ramp=i=>i/(NST-1);
 // past 60% of the run the curve flattens so the last island stays winnable with upgrades
 const bend=(r,k)=>r<.6?r:.6+(r-.6)*k;
 // late islands: boss stages get no extra bump and the island opener is a little softer, since new kinds arrive there
-const soft=S=>S.i>=3&&S.p===0?.9:1;
+const soft=S=>S.i>=3&&S.p===0?.9:S===STG[STG.length-1]?.96:1;
 const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:(1.2+bend(ramp(i),.58)*2.6+(S.boss&&S.i<3?.15:0))*soft(S)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:(.6+bend(ramp(i),.6)*.85+(S.elite?.06:0))*(soft(S)<1?.92:1)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
 const TERN={water:'물가',ruins:'폐허',narrow:'좁은 길',mines:'지뢰'};
 const stageHint=S=>S.boss?'. 보스가 내려와요':S.elite?'. 정예가 계속 내려와요':S.ter==='narrow'?'. 양쪽 돌담 사이 좁은 길':S.ter==='mines'?'. 깜빡이는 지뢰를 밟지 마요':S.ter==='water'?'. 물에서는 느려져요':S.ter==='ruins'?'. 돌담이 길을 막아요':'';

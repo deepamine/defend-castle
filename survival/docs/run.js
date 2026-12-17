@@ -11,7 +11,7 @@ fs.mkdirSync(out, { recursive: true });
   pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   pg.on('pageerror', e => errs.push('pageerror: ' + e.message));
   await pg.addInitScript(([isl, god, upg]) => {
-    localStorage.setItem('bluebird-seoul-survival-v1', JSON.stringify({ stg: 12, open: 4, intro: true, hero: 'romi', parts: 0, up: upg ? { hp: 4, dmg: 4, spd: 2, mag: 2, ult: 2, rev: 1, twc: 2, rr: 2, pick: 1 } : {} }));
+    localStorage.setItem('bluebird-seoul-survival-v1', JSON.stringify({ stg: 40, open: 4, intro: true, hero: 'romi', parts: 0, up: upg === 2 ? { hp: 6, dmg: 6, spd: 3, mag: 3, ult: 3, rev: 1, twc: 3, rr: 3, pick: 1 } : upg ? { hp: 4, dmg: 4, spd: 2, mag: 2, ult: 2, rev: 1, twc: 2, rr: 2, pick: 1 } : {} }));
     if (god === '1') window.__god = 1;
     window.__learnN = 2 + (+isl);
     // bot: flee crowd, lean to pickups, dodge telegraphs
@@ -28,7 +28,7 @@ fs.mkdirSync(out, { recursive: true });
       for (const t of G.tw) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > 140 && d < 500) { mx += dx / d * .0008; my += dy / d * .0008; } }
       const l = Math.hypot(mx, my); return l > 1e-5 ? [mx / l, my / l] : [0, 0];
     };
-  }, [island, god, process.env.UPG === '1']);
+  }, [island, god, +(process.env.UPG || 0)]);
   await pg.goto('file://' + html);
   await pg.waitForTimeout(800);
   const click = async sel => { const el = await pg.$(sel); if (el) await el.click(); };

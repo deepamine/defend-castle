@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+const [,, html, out, wpj] = process.argv;
+(async () => {
+  const b = await chromium.launch();
+  const pg = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  await pg.addInitScript(() => { localStorage.setItem('bluebird-seoul-survival-v1', JSON.stringify({ stg: 40, intro: true, hero: 'romi' })); window.__god = 1; window.__bot = () => [0, 0]; });
+  await pg.goto('file://' + html); await pg.waitForTimeout(700);
+  await pg.click('[data-a="go"]'); await pg.waitForTimeout(250); await pg.click('[data-a="h_romi"]'); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { start(12); G.pend = 0; G.state = 'play'; hide(); });
+  await pg.waitForTimeout(400);
+  await pg.evaluate((wp) => { G.wp = JSON.parse(wp); G.p.need = 1e9; G.spawnAcc = -1e9; G.evs = []; const K = ['walker', 'split', 'shield', 'dash', 'guard', 'giant', 'blink']; for (let i = 0; i < 300; i++) { const a = Math.random() * 6.283, r = 140 + Math.random() * 380; const e = spawnAt(ET[K[i % 7]], G.p.x + Math.cos(a) * r, G.p.y + Math.sin(a) * r); e.hp = e.max = 5000; } window.__perf.log.length = 0; }, wpj);
+  const cdp = await pg.context().newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +(process.env.THR || 1) });
+  const ql = []; for (let i = 0; i < 9; i++) { await pg.waitForTimeout(2500); ql.push(await pg.evaluate(() => Q.lv)); } console.log('quality over time', ql.join(','));
+  await pg.evaluate(() => { window.__perf.log.length = 0; window.__acc = { u: 0, d: 0, n: 0 }; const u0 = update, d0 = draw; update = function (dt) { const t = performance.now(); u0(dt); __acc.u += performance.now() - t; }; draw = function () { const t = performance.now(); d0(); __acc.d += performance.now() - t; __acc.n++; }; }); await pg.waitForTimeout(8000);
+  console.log('split ms per frame', await pg.evaluate(() => JSON.stringify({ u: (__acc.u / __acc.n).toFixed(2), d: (__acc.d / __acc.n).toFixed(2), n: __acc.n })));
+  await pg.evaluate(() => { G.state = 'pause' }); await pg.waitForTimeout(80); await pg.screenshot({ path: out });
+  const perf = await pg.evaluate(() => { const L = window.__perf.log.slice().sort((a, b) => a - b); return { frames: L.length, p50: L[L.length >> 1], p95: L[Math.floor(L.length * .95)], max: L[L.length - 1], q: Q.lv, en: G.en.length, parts: G.pc }; });
+  console.log(JSON.stringify(perf), 'errors', errs);
+  await b.close();
+})();
