@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>서울 군도 생존 5판</title>
+<title>서울 군도 생존 6판</title>
 <meta name="claude:search" content="블루버드 서울 군도 세계관의 모바일 웹 생존 게임 시제품. 로미, 아이다, 핀 가운데 한 명을 골라 섬을 뒤덮은 기체들 사이에서 섬마다 2분 남짓 살아남는다. 고철로 포탑과 장벽을 세워 방어선을 만든다. 전기 사슬, 유성 낙하, 회전 톱날, 화염 방사, 냉기 파동, 파랑새 무기와 영웅별 궁극기(대충격파, 흡수, 시간 정지), 무기 진화, 섬마다 보스. 탄막 회피 생존 게임과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,6 +88,19 @@ button:disabled{opacity:.45}
 .pay .hot{color:var(--red);font-weight:700}
 .slot2 .srow button.pri{flex:1}
 .lever[hidden],#take[hidden],#rr[hidden]{display:none}
+.reel{position:relative}
+.reel.choose{cursor:pointer}
+.reel .pv{font-style:normal;font-size:12px;font-weight:700;color:var(--paper);background:var(--olive);padding:0 6px;border-radius:2px}
+.reel .pv.hot{background:var(--gold);color:var(--ink)}
+.reel.picked{transform:translateY(-4px);box-shadow:inset 0 0 0 3px #fff}
+.bigwin{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;opacity:0}
+.slot2{position:relative}
+.bigwin.on{animation:bw .7s cubic-bezier(.2,1.6,.4,1) forwards}
+.bigwin b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:56px;color:var(--gold);-webkit-text-stroke:2px var(--ink);line-height:1}
+.bigwin small{display:inline-block;margin-top:4px;background:var(--ink);color:var(--paper);font-weight:700;padding:2px 10px;border-radius:2px}
+.bigwin.j3 b{font-size:72px}
+.bigwin.j3:before{content:"";position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:-1;background:repeating-conic-gradient(rgba(240,176,48,.5) 0 7deg,rgba(240,176,48,0) 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%);animation:spin 6s linear infinite}
+@keyframes bw{0%{opacity:0;transform:scale(2.2)}35%{opacity:1;transform:scale(.92)}55%{transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
 .lever{display:grid;grid-template-columns:34px auto;align-items:center;gap:8px;min-width:132px;white-space:nowrap;flex:none;background:var(--red);color:var(--paper);font-weight:700}
 .lever .arm{position:relative;width:30px;height:40px}
 .lever .arm:before{content:"";position:absolute;left:12px;top:6px;width:6px;height:30px;background:var(--ink);transform-origin:50% 100%}
@@ -194,7 +207,7 @@ button:disabled{opacity:.45}
 .set{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
 .set button{font-size:13px;padding:6px 4px;min-height:40px}
 .set button[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
-@media (prefers-reduced-motion:reduce){.reel.spinning .ri,.reel.landed,.opt.spinning .ic,.lever.pulled .arm{animation:none}.chest.open .rays,.chest.shake .box,.clock.hot b,.bar i{animation:none}}
+@media (prefers-reduced-motion:reduce){.bigwin.on,.bigwin.j3:before,.reel.spinning .ri,.reel.landed,.opt.spinning .ic,.lever.pulled .arm{animation:none}.chest.open .rays,.chest.shake .box,.clock.hot b,.bar i{animation:none}}
 .hero .ty{font-size:11px;font-weight:700;color:var(--paper);border-radius:2px;padding:0 8px;margin-left:6px;vertical-align:middle;font-family:"IBM Plex Sans KR",sans-serif}
 </style>
 </head>
@@ -424,7 +437,7 @@ const STG=[
   story:['군도의 마지막 섬에 최후의 거신이 내려왔어요.','여기만 넘으면 파란집이에요. 셋이 함께 섰어요.'],after:'',
   u:{w:['gust','mark']}}
 ];
-const SCALE=[1,1.15,1.35,1.6,1.8,2.0,2.05,2.25,2.45,2.8,3.0,3.3],RATE=[.32,.5,.65,.75,.82,.88,.95,1,1.05,1.1,1.15,1.25],CAPS=[40,80,120,160,190,220,250,270,290,310,330,340];
+const SCALE=[1,1.18,1.45,1.72,1.95,2.15,2.22,2.42,2.65,3.0,3.2,3.5],RATE=[.32,.55,.74,.84,.92,.98,1.05,1.1,1.16,1.22,1.28,1.38],CAPS=[40,90,140,180,215,250,280,300,320,340,350,360];
 // skills are learned one per cleared stage; the first stage only knows the hero weapon plus these
 const START_LEARN=['chain','armor'];
 const LEARN_ORDER=[...START_LEARN,...STG.flatMap(S=>[...(S.u.w||[]),...(S.u.g||[])])].filter((k,i,a)=>a.indexOf(k)===i);
@@ -709,7 +722,8 @@ function hurt(e,d,kx,ky,kb,noCrit){
   if(G.guards&&G.guards.length&&e.t.b!=='guard'&&!e.prop){for(const g of G.guards)if(!g.dead&&(g.x-e.x)**2+(g.y-e.y)**2<90*90){d*=.5;e.gl=.15;g.gl=.15;break}}
   if(e.t.b==='shield'&&!HN&&!(e.frz>0)){const ax=HX-e.x,ay=HY-e.y,al=Math.hypot(ax,ay)||1;if((ax*e.fx+ay*e.fy)/al>.45){d*=.2;e.blk=.12;if(Math.random()<.3)txt(e.x,e.y-e.r*2.2,'막음','#b8bca8',12);if(AU.ctx)SND.clink();kb=0}}e.hp-=d;e.fl=.1;
   if(!e.prop)G.dmg[CUR]=(G.dmg[CUR]||0)+Math.min(d,Math.max(0,e.hp+d));
-  if(kb&&!e.boss&&!e.prop&&!(e.frz>0)){const l=Math.hypot(kx,ky)||1;e.kb=.14;e.vx=kx/l*kb;e.vy=ky/l*kb}
+  e.sq=.1;if(d>=25&&!noCrit)shake(.05,.16);
+  if(kb&&!e.boss&&!e.prop&&!(e.frz>0)){kb*=1.35;const l=Math.hypot(kx,ky)||1;e.kb=.16;e.vx=kx/l*kb;e.vy=ky/l*kb}
   if(e.boss)G.ult=Math.min(1,G.ult+d/e.max*.8*G.ultM);
   if(c&&G.sfx.length<30)fx('fx-spark',e.x,e.y-e.r*.2,e.r,e.r*2.6,.2,Math.random()*6,1);
   if(c&&d>=30)stop(35);
@@ -740,7 +754,7 @@ function kill(e){
   const cy=e.y-e.r*.7,big=e.r>=13||e.elite||e.boss||e.cat;
   debris(e.x,cy,Math.ceil((big?9:4)*Q.p),big?1.3:1);
   burst(e.x,cy,big?10:5,big?220:150,'255,190,90',.35,big?5:3.5,2);
-  part(e.x,cy,0,0,.22,e.r*2.2,'255,230,170',0);
+  part(e.x,cy,0,0,.22,e.r*2.2,'255,230,170',0);flashAt(e.x,cy,e.r*2.4,'255,245,225',.1);if(!big)ring(e.x,e.y,e.r*.4,e.r*2.6,.22,'255,230,180',3);
   if(big){fx('fx-explode',e.x,e.y,e.r*2,e.r*(e.boss?7:4),.5,Math.random()*6,0);shake(.2,.5);if(AU.ctx)SND.boom()}
   if(e.elite){stop(60);vib(30)}
   if(e.boss){G.bossDead=true;G.boss=null;for(let i=0;i<16;i++)G.pk.push({x:e.x+rnd(-60,60),y:e.y+rnd(-60,60),v:2,k:'xp'});G.pk.push({x:e.x,y:e.y,k:'box',boss:1});G.pk.push({x:e.x+30,y:e.y,k:'heal'});G.pk.push({x:e.x-30,y:e.y,k:'mag'});
@@ -857,7 +871,7 @@ function flameTick(dt){
 const PRGB={fist:'255,210,120',drain:'255,120,130',ice:'200,235,255',bird:'120,170,255',tb:'255,220,150',lance:'255,245,215',disc:'220,225,230',boomer:'255,200,90'};
 /* ---------- impact helpers ---------- */
 function flashAt(x,y,r,rgb,life){if(G.fls.length<80)G.fls.push({x,y,r,rgb,life,max:life})}
-function hitFx(x,y,a,rgb,n,big){flashAt(x,y,big?26:14,rgb,big?.14:.09);n=n||4;for(let i=0;i<n;i++){const aa=a+rnd(-.7,.7),s=rnd(180,380)*(big?1.4:1);part(x,y,Math.cos(aa)*s,Math.sin(aa)*s,rnd(.12,.22),big?3.5:2.5,i?rgb:'255,255,240',2)}}
+function hitFx(x,y,a,rgb,n,big){flashAt(x,y,big?34:20,rgb,big?.16:.11);flashAt(x,y,big?14:8,'255,255,245',.06);n=(n||4)+2;for(let i=0;i<n;i++){const aa=a+rnd(-.7,.7),s=rnd(180,380)*(big?1.4:1);part(x,y,Math.cos(aa)*s,Math.sin(aa)*s,rnd(.12,.22),big?3.5:2.5,i?rgb:'255,255,240',2)}}
 function muzzle(x,y,a,rgb,sz){flashAt(x+Math.cos(a)*6,y+Math.sin(a)*6,sz||16,rgb,.08);for(let i=0;i<3;i++){const aa=a+rnd(-.35,.35),s=rnd(220,420);part(x,y,Math.cos(aa)*s,Math.sin(aa)*s,.1,2.5,'255,250,225',2)}}
 function spikes(x,y,R,n,big){for(let i=0;i<n;i++){const a=Math.random()*6.283,r=R*rnd(.35,1);if(G.spikes.length<90)G.spikes.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*.6,h:rnd(10,20)*(big?1.6:1),t:.55,max:.55,d:rnd(0,.15)})}}
 
@@ -1011,7 +1025,7 @@ function update(dt){
   mineTick(dt);for(const w of G.walls){w.fl-=dt;w.up=Math.max(0,w.up-dt)}G.walls=G.walls.filter(w=>!w.dead);
   for(const e of G.en){
     if(e.dead)continue;
-    e.fl-=dt;e.orbT-=dt;e.sawT-=dt;if(e.slow>0)e.slow-=dt;if(e.caught>0)e.caught-=dt;if(e.blk>0)e.blk-=dt;
+    e.fl-=dt;if(e.sq>0)e.sq-=dt;e.orbT-=dt;e.sawT-=dt;if(e.slow>0)e.slow-=dt;if(e.caught>0)e.caught-=dt;if(e.blk>0)e.blk-=dt;
     if(e.prop){if(dist2(e,p)>(Math.hypot(W,H)*1.2)**2)e.dead=1;continue}
     if(e.frz>0){e.frz-=dt;if(e.frz<=0){e.ice=0;if(e.shat){const s=e.shat;e.shat=0;CUR=e.shatSrc||'frost';HN=1;hurt(e,s,0,0,0,true);burst(e.x,e.y-e.r*.6,8,220,'200,235,255',.45,4,2);debris(e.x,e.y-e.r*.6,3,.9);flashAt(e.x,e.y-e.r,e.r*2,'220,240,255',.12)}}continue}
     let dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
@@ -1167,22 +1181,25 @@ function cardHTML(k,bonus){const w=WP[k]||{n:'정비하기',c:'#8cd890',i:'회',
 function levelUp(){G.state='lvl';joy=null;slotSpin()}
 // slot rule: every reel gives its skill +1. Two alike +3, three alike +5 or evolution
 const PAY=[0,1,3,5];
+const COPY=.3; // chance a reel lands on a skill already showing, so overlaps come more often
 function slotPool(){const ws=Object.keys(G.wp).filter(k=>WP[k].w).length,ps=Object.keys(G.wp).filter(k=>!WP[k].w&&!WP[k].tw).length,P=[];
   for(const k in WP){if(!avail(k))continue;const l=lvOf(k),w=WP[k];if(l>=w.max)continue;if(w.w&&l===5&&!lvOf(PAIR[k]))continue;
     if(!l&&!w.tw&&(w.w?ws>=MAXW:ps>=MAXP))continue;P.push([k,l?3:2])}
   return P}
 function rollReel(P){let s=0;for(const[,w]of P)s+=w;let r=Math.random()*s;for(const[k,w]of P){r-=w;if(r<=0)return k}return P[0][0]}
-function grant(k,n){const w=WP[k],l=lvOf(k);let t=l+n;
-  if(w.w){if(t>=6&&lvOf(PAIR[k]))t=6;else t=Math.min(5,t)}else t=Math.min(w.max,t);
+// jackpot: weapons evolve on the spot (no pair gear needed), gear and turrets jump to max
+function slotTarget(k,n){const w=WP[k],l=lvOf(k);if(n>=3)return w.w?6:w.max;let t=l+PAY[n];if(w.w){t=t>=6&&lvOf(PAIR[k])?6:Math.min(5,t)}else t=Math.min(w.max,t);return t}
+function grant(k,n,jack){const w=WP[k],l=lvOf(k);let t=jack?slotTarget(k,3):l+n;
+  if(!jack){if(w.w){if(t>=6&&lvOf(PAIR[k]))t=6;else t=Math.min(5,t)}else t=Math.min(w.max,t)}
   const over=l+n-t;G.wp[k]=t;if(k==='armor'){const d=t-l;G.p.max+=25*d;G.p.hp=Math.min(G.p.max,G.p.hp+45*d)}
   if(w.tw)bb(1);if(w.w&&t===6&&l<6)G.evoQ=k;if(over>0){G.p.hp=Math.min(G.p.max,G.p.hp+15*over)}return t-l}
 function slotSpin(){
   const P=slotPool();G.slots++;
   if(!P.length){G.p.hp=Math.min(G.p.max,G.p.hp+50);G.state='play';last=performance.now();txt(G.p.x,G.p.y-50,'정비 +50','#8cff9a',16);return}
-  const res=[rollReel(P),rollReel(P),rollReel(P)];
+  const res=[rollReel(P)];res.push(Math.random()<COPY?res[0]:rollReel(P));res.push(Math.random()<COPY?res[(Math.random()*2)|0]:rollReel(P));G.slotRes=res;
   const reels=res.map((k,i)=>`<div class="reel" data-i="${i}"><span class="ri" style="background:#3a4436">?</span><small>&nbsp;</small></div>`).join('');
   show(`<div class="card lvcard slot2"><span class="tag">레벨 ${G.p.lv}</span><h2>레버를 당겨요</h2><div class="reels">${reels}</div>
-    <p class="rule">칸마다 그 스킬 +1. 두 칸이 겹치면 +3, 세 칸이 겹치면 +5 또는 진화</p><div class="pay" id="pay">&nbsp;</div>
+    <p class="rule">멈춘 칸 중 하나를 눌러 골라요. 한 칸 +1, 두 칸 겹침 +3, 세 칸 겹침은 잭팟 즉시 진화</p><div class="bigwin" id="bigwin"></div><div class="pay" id="pay">&nbsp;</div>
     <div class="srow"><button id="lever" class="lever" aria-label="레버"><span class="arm"><i></i></span><b id="lvl2">당기기</b></button><button class="pri" id="take" hidden>받기</button><button id="rr" hidden>다시 돌리기 ${G.reroll}번</button></div></div>`);
   const R=[...ov.querySelectorAll('.reel')],lever=$('#lever'),lab=$('#lvl2'),keys=P.map(x=>x[0]);let state='idle',done=0,tick=null,tn=0;
   const face=(r,k)=>{const w=WP[k],ri=r.querySelector('.ri');ri.textContent=w.i;ri.style.background=w.c;r.querySelector('small').textContent=w.n};
@@ -1191,14 +1208,25 @@ function slotSpin(){
     // light up reels that already match a stopped neighbour
     const st=R.filter(x=>x.dataset.st).map(x=>res[+x.dataset.i]);R.forEach(x=>{if(x.dataset.st&&st.filter(k=>k===res[+x.dataset.i]).length>1)x.classList.add('match')});
     if(AU.ctx)SND.stopR(i);vib(15);if(++done===3)finish()};
-  const finish=()=>{state='done';clearInterval(tick);lever.hidden=true;
+  let doneAt=0;
+  const finish=()=>{state='done';doneAt=performance.now();clearInterval(tick);lever.hidden=true;
     const cnt={};res.forEach(k=>cnt[k]=(cnt[k]||0)+1);const best=Math.max(...Object.values(cnt));
-    $('#pay').innerHTML=Object.entries(cnt).map(([k,n])=>{const l=lvOf(k),w=WP[k];let t=l+PAY[n];if(w.w){t=t>=6&&lvOf(PAIR[k])?6:Math.min(5,t)}else t=Math.min(w.max,t);
-      return`<span class="${n>1?'hot':''}"><b>${w.n}</b> ${n>1?n+'칸 겹침 ':''}${t===6&&l<6?'진화! '+w.ev:l?'Lv '+l+' > '+t:'새로 장착 Lv '+t}</span>`}).join('');
-    ov.querySelector('h2').textContent=best===3?'세 칸 겹침!':best===2?'두 칸 겹침!':'모두 달라요';
+    R.forEach((r,i)=>{const k=res[i],n=cnt[k],l=lvOf(k),t=slotTarget(k,n);r.dataset.n=n;r.classList.add('choose');
+      const lab=document.createElement('em');lab.className='pv'+(n>1?' hot':'');lab.textContent=n===3?'잭팟 진화':n===2?'겹침 +'+(t-l):(l?'+'+(t-l):'새로 장착');r.appendChild(lab)});
+    ov.querySelector('h2').textContent=best===3?'세 칸 겹침! 잭팟':best===2?'두 칸 겹침!':'하나를 골라요';
+    $('#pay').textContent=best>1?'금테 칸을 고르면 겹친 만큼 받아요':'모두 달라요. 하나를 골라 +1';
     if(best>1){ov.querySelector('.slot2').classList.add('jack');if(AU.ctx)SND.jack();if(best===3)vib([30,30,60],1)}
-    const take=$('#take');take.hidden=false;take.onclick=e=>{e.stopPropagation();for(const k in cnt)grant(k,PAY[cnt[k]]);hide();G.state='play';last=performance.now();evoFx()};
     const rr=$('#rr');if(G.reroll>0){rr.hidden=false;rr.onclick=e=>{e.stopPropagation();G.reroll--;G.slots--;slotSpin()}}};
+  const choose=i=>{if(state!=='done'||performance.now()-doneAt<350)return;state='taken';const k=res[i],n=+R[i].dataset.n,w=WP[k],l=lvOf(k);
+    R.forEach((r,j)=>r.classList.toggle('picked',res[j]===k));$('#rr').hidden=true;
+    const t=slotTarget(k,n);grant(k,PAY[n],n===3);const gain=t-l;
+    const close=()=>{hide();G.state='play';last=performance.now();
+      if(n>=2){const big=n===3;callout(big?'잭팟!':'겹침!',w.n+(G.wp[k]===6&&l<6?' 진화: '+w.ev:' +'+gain),big?'240,176,48':'255,230,170');flashS(big?'255,235,170':'255,245,220',big?.7:.4);stop(big?220:120);shake(big?.6:.3);
+        const p=G.p;ring(p.x,p.y-12,10,big?320:200,.6,'240,176,48',big?14:9);burst(p.x,p.y-20,big?70:36,big?520:360,'255,220,130',.8,6,2);if(big)fx('fx-ring',p.x,p.y+120,40,360,.7,0,1)}
+      evoFx()};
+    if(n>=2){const bw=$('#bigwin');bw.innerHTML=`<b>${n===3?'잭팟!':'겹침!'}</b><small>${w.n} ${G.wp[k]===6&&l<6?'진화 '+w.ev:'+'+gain}</small>`;bw.className='bigwin on'+(n===3?' j3':'');if(AU.ctx)SND.jack();if(n===3&&AU.ctx)setTimeout(()=>SND.evo(),180);setTimeout(close,n===3?1100:700)}
+    else{if(AU.ctx)SND.pick();setTimeout(close,180)}};
+  R.forEach((r,i)=>r.addEventListener('click',()=>choose(i)));
   const pull=()=>{state='spin';lever.classList.remove('pulled');void lever.offsetWidth;lever.classList.add('pulled');lab.textContent='멈추기';ov.querySelector('h2').textContent='눌러서 하나씩 멈춰요';
     R.forEach(r=>r.classList.add('spinning'));if(AU.ctx)SND.lever();tick=setInterval(spinTick,55)};
   lever.onclick=e=>{e.stopPropagation();if(state==='idle')pull();else if(state==='spin')stopOne(R.findIndex(r=>!r.dataset.st))};
@@ -1243,8 +1271,8 @@ function drawEnemy(e){
   shadow(x,y,r*1.05);
   if(e.elite||e.boss){cx.globalCompositeOperation='lighter';gl(e.boss?'216,72,46':'240,176,48',x,y-r*.8,r*2.2,.45+.15*Math.sin(G.t*5));cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   const im=IMG[t.img],flip=G.p.x>x;
-  if(ok(im)){const h=r*(t.sc||(e.boss?2.9:2.7));sprite(im,x,y+bob,h,flip);
-    if(e.fl>0){cx.globalAlpha=Math.min(1,e.fl*10)*(SET.fx?.95:.5);spriteC(whiteOf(im),x,y+bob,h,flip);cx.globalAlpha=1}}
+  if(ok(im)){const h=r*(t.sc||(e.boss?2.9:2.7)),q=e.sq>0?e.sq/.1:0;if(q)spriteC(im,x,y+bob,h,flip,1+.16*q,1-.14*q);else sprite(im,x,y+bob,h,flip);
+    if(e.fl>0){cx.globalAlpha=Math.min(1,e.fl*10)*(SET.fx?.95:.5);spriteC(whiteOf(im),x,y+bob,h,flip,q?1+.16*q:1,q?1-.14*q:1);cx.globalAlpha=1}}
   else{fallbackEnemy(e,x,y+bob,r);if(e.fl>0){cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(x,y-r*.8,r,0,7);cx.fill()}}
   const b=e.t.b;
   if(b==='guard'){cx.strokeStyle='rgba(239,230,208,.35)';cx.lineWidth=1.2;cx.setLineDash([4,6]);cx.beginPath();cx.ellipse(x,y,90,56,0,0,7);cx.stroke();cx.setLineDash([])}
