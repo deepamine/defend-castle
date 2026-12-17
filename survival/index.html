@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>서울 군도 생존 3판</title>
+<title>서울 군도 생존 4판</title>
 <meta name="claude:search" content="블루버드 서울 군도 세계관의 모바일 웹 생존 게임 시제품. 로미, 아이다, 핀 가운데 한 명을 골라 섬을 뒤덮은 기체들 사이에서 4분 동안 살아남는다. 고철로 포탑과 장벽을 세워 방어선을 만든다. 전기 사슬, 유성 낙하, 회전 톱날, 화염 방사, 냉기 파동, 파랑새 무기와 영웅별 궁극기(대충격파, 흡수, 시간 정지), 무기 진화, 섬마다 보스. 탄막 회피 생존 게임과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -472,7 +472,7 @@ const cdM=()=>1-.09*lvOf('engine');
 const spd=()=>128*G.spdM*(1+.09*lvOf('boots'));
 const mag=()=>100*G.magM*(1+.35*lvOf('coil'));
 const critP=()=>.08+.07*lvOf('scope');
-const chMul=()=>[1,1.75,2.35,2.6][G.ch];
+const chMul=()=>[1,1.55,2.1,2.4][G.ch];
 function callout(s,sub,rgb){G.call={s,sub,rgb,life:1.5,max:1.5}}
 function flashS(rgb,a){G.flash={rgb,a:a*(SET.fx?1:.35)}}
 function shake(v,c){G.shake=Math.max(G.shake,Math.min(c||1,G.shake+v))}
@@ -502,7 +502,7 @@ function pickType(){
 function spawnAt(t,x,y,o){
   const tt=TT(),sc=Math.pow(1+tt/85,1.3)*chMul()*(o&&o.elite?5:1)*(t.hpM||1)*(o&&o.child?.3:1);
   if(t.hint&&!G.seen[t.key]&&!(o&&o.child)){G.seen[t.key]=1;G.band={n:t.n,h:t.hint,t:2.6,max:2.6}}
-  const e={t,x,y,hp:t.hp*sc,max:t.hp*sc,sp:t.sp*rnd(.9,1.1)*(1+G.ch*.07),r:t.r*(o&&o.elite?1.5:1),dmg:t.dmg*1.35*(1+G.ch*.25)*(1+tt/260),
+  const e={t,x,y,hp:t.hp*sc,max:t.hp*sc,sp:t.sp*rnd(.9,1.1)*(1+G.ch*.07),r:t.r*(o&&o.elite?1.5:1),dmg:t.dmg*1.28*(1+G.ch*.2)*(1+tt/260),
     vx:0,vy:0,kb:0,slow:0,fl:0,frz:0,stun:0,wob:Math.random()*9,elite:o&&o.elite,child:o&&o.child,ct:rnd(1.5,3),st:rnd(1,2.5),orbT:0,sawT:0,fx:0,fy:1,tw:0,mt:rnd(1,2.5),bk:rnd(1.5,3),mir:0,mirT:rnd(.5,2)};
   if(o&&o.child){e.r*=.65;e.sp*=1.3}
   G.en.push(e);return e;
@@ -562,7 +562,7 @@ function spawnLoop(dt){
   AU.layers=Math.max(1,Math.min(5,1+Math.floor(G.t/LEN*4)+(wn==='surge'||last?1:0)+(G.boss?1:0)));
   const P=planNow();if(P!==G.planP){G.planP=P;G.setT={}}
   for(const[k,iv]of P.set){G.setT[k]=(G.setT[k]===undefined?iv*.4:G.setT[k])-dt;if(G.setT[k]<=0){G.setT[k]=iv;SETS[k]()}}
-  const rate=(1.9+TT()/26)*[.95,1.3,1.5,1.6][G.ch]*wm;
+  const rate=(1.9+TT()/26)*[.95,1.15,1.35,1.5][G.ch]*wm;
   G.spawnAcc+=rate*dt;
   while(G.spawnAcc>=1){G.spawnAcc--;if(G.en.length<cap()){
     let p;if((wn==='surge'||last)&&Math.random()<.75)p=edgePos(G.surgeA+rnd(-.5,.5)+(last?Math.floor(G.t/6)*2.1:0));else p=edgePos();
@@ -1477,7 +1477,7 @@ function records(won){const ch=G.ch,r={t:Math.floor(G.t)>save.best[ch],k:G.kills
   r.pt=save.best[ch];r.pk=save.bk[ch]||0;r.pc=save.bc[ch]||0;save.bk[ch]=Math.max(r.pk,G.kills);save.bc[ch]=Math.max(r.pc,G.bestCombo);return r}
 const NR=b=>b?'<span class="newrec">새 기록</span>':'';
 function statGrid(r){return`<div class="stats"><div><b>${fmt(Math.min(G.t,LEN))}${NR(r.t)}</b>버틴 시간</div><div><b>${G.kills}${NR(r.k)}</b>부순 기체</div><div><b>${G.bestCombo}${NR(r.c)}</b>최고 연속</div></div>
-  <p class="note">세운 포탑 ${G.built}개, 받은 피해 ${Math.round(G.dmgTaken)}.</p><p class="note">이 섬 최고: ${fmt(Math.max(r.pt,Math.floor(G.t)))} 버팀, ${Math.max(r.pk,G.kills)}대, 연속 ${Math.max(r.pc,G.bestCombo)}. 레벨 ${G.p.lv}.</p>`}
+  <p class="note">세운 포탑과 벽 ${G.built}개, 받은 피해 ${Math.round(G.dmgTaken)}.</p><p class="note">이 섬 최고: ${fmt(Math.max(r.pt,Math.floor(G.t)))} 버팀, ${Math.max(r.pk,G.kills)}대, 연속 ${Math.max(r.pc,G.bestCombo)}. 레벨 ${G.p.lv}.</p>`}
 function partsFor(won){return Math.round(G.kills/5+G.t/3.5+(won?70+G.ch*45:0)+(G.bossDead?30:0))}
 let lastGain=0;
 function endRun(won){

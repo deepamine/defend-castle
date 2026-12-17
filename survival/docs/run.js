@@ -22,7 +22,8 @@ fs.mkdirSync(out, { recursive: true });
       if (best) { const dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy) || 1; const wgt = best.k === 'box' ? .03 : .004; mx += dx / d * wgt; my += dy / d * wgt; }
       for (const e of G.en) if (e.prop) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 400) { mx += dx / d * .002; my += dy / d * .002; } }
       const hx = -p.x, hy = -p.y, hd = Math.hypot(hx, hy); if (hd > 500) { mx += hx / hd * .003; my += hy / hd * .003; }
-      if (!G.__bt || G.t - G.__bt > 1.2) { G.__bt = G.t; const ks = ['twall', 'tgun', 'tpost', 'tgun'].filter(k => lvOf(k) > 0); const k = ks[G.built % ks.length]; if (k && !G.tw.some(t => (t.x - p.x) ** 2 + (t.y - p.y) ** 2 < 110 * 110)) build(k); }
+      if (!G.__bt || G.t - G.__bt > 1.2) { G.__bt = G.t; const ks = ['tgun', 'tpost', 'tgun'].filter(k => lvOf(k) > 0); const k = ks[G.built % ks.length]; if (k && !G.tw.some(t => (t.x - p.x) ** 2 + (t.y - p.y) ** 2 < 110 * 110)) build(k); }
+      if (!G.__wt || G.t - G.__wt > 2.2) { G.__wt = G.t; let ax = 0, ay = 0, n = 0; for (const e of G.en) { if (e.prop || e.t.fly) continue; const dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy < 260 * 260) { ax += dx; ay += dy; n++; } } if (n >= 5) { const l = Math.hypot(ax, ay) || 1, fx = p.fx, fy = p.fy; p.fx = ax / l; p.fy = ay / l; build('twall'); p.fx = fx; p.fy = fy; } }
       for (const t of G.tw) { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > 140 && d < 500) { mx += dx / d * .0008; my += dy / d * .0008; } }
       const l = Math.hypot(mx, my); return l > 1e-5 ? [mx / l, my / l] : [0, 0];
     };
@@ -39,14 +40,17 @@ fs.mkdirSync(out, { recursive: true });
   while (Date.now() - t0 < (+secs) * 1000) {
     const st = await pg.evaluate(() => {
       if (!window.G && typeof G === 'undefined') return null;
-      return { s: G.state, t: G.t, wave: G.wave, bw: G.bossWarn, boss: !!G.boss, n: G.en.length, combo: G.combo, call: G.call && G.call.s, ch: !!document.querySelector('.chest.open'), items: document.querySelectorAll('.chest .it').length, cok: !!document.querySelector('#cok:not([hidden])'), choices: G.choices, wp: G.wp, hp: G.p.hp / G.p.max, q: Q.lv, tw: G.tw.length, sc: G.scrap, mn: (G.__maxEn = Math.max(G.__maxEn || 0, G.en.length)) };
+      return { s: G.state, t: G.t, wave: G.wave, bw: G.bossWarn, boss: !!G.boss, n: G.en.length, combo: G.combo, call: G.call && G.call.s, ch: !!document.querySelector('.chest.open'), items: document.querySelectorAll('.chest .it').length, cok: !!document.querySelector('#cok:not([hidden])'), choices: G.choices, wp: G.wp, hp: G.p.hp / G.p.max, q: Q.lv, tw: G.tw.length, sc: G.scrap, walls: G.walls.length, evb: G.evBand && G.evBand.t < 2.2 ? G.evLog[G.evLog.length - 1] : null, mn: (G.__maxEn = Math.max(G.__maxEn || 0, G.en.length)) };
     }).catch(() => null);
     if (!st) { await pg.waitForTimeout(200); continue; }
     if (Date.now() - lastLog > 10000) { lastLog = Date.now(); console.log(JSON.stringify({ t: Math.round(st.t), s: st.s, n: st.n, tw: st.tw, sc: st.sc, wave: st.wave, q: st.q, hp: st.hp.toFixed(2), wp: st.wp })); }
     if (st.s === 'lvl') {
-      await pg.waitForTimeout(420);
-      const k = await pg.evaluate(() => { const L = G.choices || []; const nw = Object.keys(G.wp).filter(k => WP[k].w).length; const pr = L.find(k => WP[k].w && lvOf(k) === 5) || L.find(k => WP[k].tw && !lvOf(k)) || L.find(k => !WP[k].w && !lvOf(k) && pairsOf(k).some(w => lvOf(w))) || (nw < 4 && L.find(k => WP[k].w && !lvOf(k))) || L.find(k => lvOf(k) && WP[k].w) || L.find(k => WP[k].w) || L[0]; return pr || '_heal'; });
-      if (k && WP_isEvo(st, k)) await shot('evolution-pick');
+      await pg.waitForTimeout(150); if (!shots['slot-spin']) await shot('slot-spin');
+      for (let i = 0; i < 25 && await pg.$('.opt[disabled]'); i++) await pg.waitForTimeout(80);
+      await pg.waitForTimeout(120); if (!shots['slot-done']) await shot('slot-done');
+      if (await pg.$('.opt.bon') && !shots['slot-bonus']) await shot('slot-bonus');
+      const k = await pg.evaluate(() => { const L = G.choices || []; const nw = Object.keys(G.wp).filter(k => WP[k].w).length; const pr = (L.includes('_heal') ? '_heal' : null) || L.find(k => WP[k].w && lvOf(k) === 5) || L.find(k => WP[k].tw && !lvOf(k)) || L.find(k => !WP[k].w && !lvOf(k) && pairsOf(k).some(w => lvOf(w))) || (nw < 4 && L.find(k => WP[k].w && !lvOf(k))) || L.find(k => lvOf(k) && WP[k].w) || L.find(k => WP[k].w) || L[0]; return pr || '_heal'; });
+      if (k && k !== '_heal' && WP_isEvo(st, k)) await shot('evolution-pick');
       await click(`.opt[data-k="${k}"]`).catch(() => { });
       continue;
     }
@@ -64,13 +68,15 @@ fs.mkdirSync(out, { recursive: true });
       if (st.call === '진화!') await shot('evolution');
       if (st.t > 215) await shot('last30');
       if (st.combo >= 50) await shot('combo');
+      if (st.evb) await shot('event-' + st.evb);
+      if (st.walls >= 3) await shot('walls');
       if (st.tw >= 4) await shot('turrets');
       if (st.hp < .3) await shot('lowhp');
     }
     await pg.waitForTimeout(120);
   }
   const perf = await pg.evaluate(() => { const L = window.__perf.log.slice().sort((a, b) => a - b); const avg = L.reduce((a, b) => a + b, 0) / L.length; return { frames: L.length, avg: +avg.toFixed(2), p50: L[L.length >> 1], p95: L[Math.floor(L.length * .95)], p99: L[Math.floor(L.length * .99)], max: L[L.length - 1], q: Q.lv, best: { pMax: G && G.pMax } }; });
-  const final = await pg.evaluate(() => ({ state: G.state, t: G.t, kills: G.kills, lv: G.p.lv, wp: G.wp, dmg: G.dmg, bestCombo: G.bestCombo, built: G.built, towers: G.tw.length, dmgTaken: Math.round(G.dmgTaken), minHp: +G.minHp.toFixed(2), maxEn: G.__maxEn }));
+  const final = await pg.evaluate(() => ({ state: G.state, t: G.t, kills: G.kills, lv: G.p.lv, wp: G.wp, dmg: G.dmg, bestCombo: G.bestCombo, built: G.built, towers: G.tw.length, LEN, evs: G.evLog, jack: G.jack, slots: G.slots, dmgTaken: Math.round(G.dmgTaken), minHp: +G.minHp.toFixed(2), maxEn: G.__maxEn }));
   fs.writeFileSync(`${out}/report.json`, JSON.stringify({ errs, perf, final }, null, 1));
   console.log('errors', errs.length, errs.slice(0, 10)); console.log('perf', perf); console.log('final', JSON.stringify(final));
   await b.close();

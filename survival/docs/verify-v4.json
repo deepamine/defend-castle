@@ -1,0 +1,198 @@
+[
+ {
+  "run": 1,
+  "island": 1,
+  "build": "조정 전",
+  "result": "over",
+  "t": 100,
+  "len": 120,
+  "lv": 19,
+  "kills": 695,
+  "dmgTaken": 141,
+  "minHp": 0.07,
+  "events": [
+   "supply",
+   "cage"
+  ],
+  "maxEnemies": 345,
+  "errors": 0,
+  "p95ms": 5.7,
+  "p99ms": 11.9
+ },
+ {
+  "run": 2,
+  "island": 1,
+  "build": "조정 전",
+  "result": "win",
+  "t": 120,
+  "len": 120,
+  "lv": 17,
+  "kills": 1567,
+  "dmgTaken": 363,
+  "minHp": 0.45,
+  "events": [
+   "tide",
+   "elites"
+  ],
+  "maxEnemies": 354,
+  "errors": 0,
+  "p95ms": 4.3,
+  "p99ms": 10.6
+ },
+ {
+  "run": 3,
+  "island": 1,
+  "build": "조정 전",
+  "result": "over",
+  "t": 100,
+  "len": 120,
+  "lv": 11,
+  "kills": 522,
+  "dmgTaken": 272,
+  "minHp": 0.06,
+  "events": [
+   "elites",
+   "tide"
+  ],
+  "maxEnemies": 348,
+  "errors": 0,
+  "p95ms": 4.7,
+  "p99ms": 11.1
+ },
+ {
+  "run": 4,
+  "island": 1,
+  "build": "조정 전",
+  "result": "over",
+  "t": 115,
+  "len": 120,
+  "lv": 13,
+  "kills": 946,
+  "dmgTaken": 313,
+  "minHp": 0.16,
+  "events": [
+   "cage",
+   "bounty"
+  ],
+  "maxEnemies": 370,
+  "errors": 0,
+  "p95ms": 3.1,
+  "p99ms": 7
+ },
+ {
+  "run": 5,
+  "island": 1,
+  "build": "조정 전",
+  "result": "over",
+  "t": 75,
+  "len": 120,
+  "lv": 11,
+  "kills": 412,
+  "dmgTaken": 261,
+  "minHp": 0.1,
+  "events": [
+   "cage"
+  ],
+  "maxEnemies": 315,
+  "errors": 0,
+  "p95ms": 3.1,
+  "p99ms": 5.6
+ },
+ {
+  "run": 6,
+  "island": 2,
+  "build": "조정 전",
+  "result": "over",
+  "t": 58,
+  "len": 135,
+  "lv": 8,
+  "kills": 181,
+  "dmgTaken": 182,
+  "minHp": 0.18,
+  "events": [
+   "elites"
+  ],
+  "maxEnemies": 353,
+  "errors": 0,
+  "p95ms": 3.4,
+  "p99ms": 6.6
+ },
+ {
+  "run": 7,
+  "island": 1,
+  "build": "최종",
+  "result": "win",
+  "t": 120,
+  "len": 120,
+  "lv": 14,
+  "kills": 671,
+  "dmgTaken": 223,
+  "minHp": 0.37,
+  "events": [
+   "cage",
+   "fog"
+  ],
+  "maxEnemies": 390,
+  "errors": 0,
+  "p95ms": 4.6,
+  "p99ms": 9.9
+ },
+ {
+  "run": 8,
+  "island": 1,
+  "build": "최종",
+  "result": "over",
+  "t": 71,
+  "len": 120,
+  "lv": 12,
+  "kills": 423,
+  "dmgTaken": 319,
+  "minHp": 0.08,
+  "events": [
+   "cage"
+  ],
+  "maxEnemies": 236,
+  "errors": 0,
+  "p95ms": 4.1,
+  "p99ms": 9.9
+ },
+ {
+  "run": 9,
+  "island": 1,
+  "build": "최종",
+  "result": "over",
+  "t": 101,
+  "len": 120,
+  "lv": 9,
+  "kills": 559,
+  "dmgTaken": 184,
+  "minHp": 0.1,
+  "events": [
+   "tide",
+   "supply"
+  ],
+  "maxEnemies": 380,
+  "errors": 0,
+  "p95ms": 4.9,
+  "p99ms": 10
+ },
+ {
+  "run": 10,
+  "island": 2,
+  "build": "최종",
+  "result": "over",
+  "t": 65,
+  "len": 135,
+  "lv": 10,
+  "kills": 279,
+  "dmgTaken": 209,
+  "minHp": 0.09,
+  "events": [
+   "fog"
+  ],
+  "maxEnemies": 342,
+  "errors": 0,
+  "p95ms": 4.7,
+  "p99ms": 11.5
+ }
+]
