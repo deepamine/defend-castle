@@ -395,7 +395,7 @@ const CH=[
  {n:'관악 섬',bg:'bg1',base:'#2f3a3e',mk:'#4c5a5a',mk2:'#8a8f86',dec:'rock',
   story:'군도의 마지막 섬이에요. 모든 기체가 한꺼번에 내려와요. 거신이 쏘는 일렬 포격은 옆으로 피하고, 발이 무거워지면 포탑 곁으로 물러나요.',
   en:[mk('split',0,4),mk('swarm',15,3),mk('shoot',30,2),mk('dash',40,2),mk('eng',45,2),mk('bomb',60,2),mk('giant',80,1)],
-  boss:{n:'관악 거신',img:'e-boss2',c:'#3a3a34',r:46,hp:2850,sp:28,dmg:27,xp:120,atk:'scythe'}},
+  boss:{n:'관악 거신',img:'e-boss2',c:'#3a3a34',r:46,hp:2600,sp:28,dmg:23,xp:120,atk:'scythe'}},
  {n:'인왕 섬',bg:'bg2',base:'#2e3430',mk:'#50584a',mk2:'#8a9080',dec:'rock',story:'',en:[],
   boss:{n:'인왕 수호기',img:'e-boss2',c:'#2a2a2c',r:50,hp:3400,sp:28,dmg:30,xp:140,atk:'all'}}
 ];
@@ -423,7 +423,7 @@ const STG=[
  {i:3,n:'젖은 골짜기',len:80,pal:['#2f3a3e','#4c5a5a','#8a8f86'],tint:'47,100,160',dec:'puddle',ter:'water',story:['관악 골짜기에는 비가 그치지 않아요. 점멸 기체가 곁으로 뛰어들어요.'],after:'골짜기 끝에서 파란집 지붕이 작게 보여요.',u:{w:['boomer'],e:['blink'],ev:['cage']}},
  {i:3,n:'거울 고개',len:85,pal:['#33393c','#58606a','#9aa2aa'],tint:'220,230,240',dec:'ruin',ter:'ruins',story:['고개마다 반사 기체가 거울을 세웠어요. 거울이 꺼질 때를 노려요.'],after:'거울을 다 깨뜨렸어요.',u:{w:['escort'],g:['amp'],e:['refl']}},
  {i:3,n:'거인의 길',len:85,elite:1,pal:['#2c3236','#4a5258','#7a8288'],tint:'180,150,110',dec:'rock',ter:'narrow',story:['좁은 길로 거인 기체들이 줄지어 내려와요.'],after:'거인들의 발소리가 멎었어요.',u:{e:['giant']}},
- {i:3,n:'관악 거신',len:95,boss:1,pal:['#2a2c30','#4a4a52','#7a7a82'],tint:'180,40,30',dec:'rock',story:['관악 꼭대기에 거신이 내려왔어요.'],after:'거신이 쓰러졌어요. 마지막 섬 인왕이 보여요.',u:{}},
+ {i:3,n:'관악 거신',len:90,boss:1,pal:['#2a2c30','#4a4a52','#7a7a82'],tint:'180,40,30',dec:'rock',story:['관악 꼭대기에 거신이 내려왔어요.'],after:'거신이 쓰러졌어요. 마지막 섬 인왕이 보여요.',u:{}},
  // 인왕 섬
  {i:4,n:'바위 문',len:80,pal:['#2e3430','#50584a','#8a9080'],tint:'110,160,130',dec:'rock',story:['인왕의 바위 문이 열렸어요. 핀이 바람을 부르는 법을 떠올렸어요.'],after:'문 너머로 성곽 길이 이어져요.',u:{w:['gust']}},
  {i:4,n:'성곽 길',len:85,pal:['#34322e','#5e584a','#9a9282'],tint:'230,200,150',dec:'ruin',ter:'ruins',story:['무너진 성곽 사이로 모든 기체가 몰려와요. 아이다가 표식 폭탄을 꺼냈어요.'],after:'성곽 꼭대기에 안개가 피어올라요.',u:{w:['mark']}},
@@ -437,7 +437,9 @@ const NST=STG.length;
 const ramp=i=>i/(NST-1);
 // past 60% of the run the curve flattens so the last island stays winnable with upgrades
 const bend=(r,k)=>r<.6?r:.6+(r-.6)*k;
-const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:1.2+bend(ramp(i),.58)*2.6+(S.boss?.15:0)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:.6+bend(ramp(i),.6)*.85+(S.elite?.06:0)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
+// late islands: boss stages get no extra bump and the island opener is a little softer, since new kinds arrive there
+const soft=S=>S.i>=3&&S.p===0?.9:1;
+const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:(1.2+bend(ramp(i),.58)*2.6+(S.boss&&S.i<3?.15:0))*soft(S)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:(.6+bend(ramp(i),.6)*.85+(S.elite?.06:0))*(soft(S)<1?.92:1)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
 const stLab=S=>(S.i+1)+'-'+(S.p+1);
 // skills are learned one per cleared stage; the first stage only knows the hero weapon plus these
 const START_LEARN=['chain','armor'];
@@ -871,6 +873,7 @@ function flameTick(dt){
   for(const d of dirs)for(let i=0;i<(E?3:4);i++){const aa=d+rnd(-ha,ha)*.8,s=rnd(Rg*1.6,Rg*2.6);part(p.x+Math.cos(d)*10,p.y-16+Math.sin(d)*10,Math.cos(aa)*s,Math.sin(aa)*s,rnd(.28,.42),rnd(5,9)*(E?1.4:1)*(1+.06*l),E&&i===0?'255,245,220':Math.random()<.5?'255,120,40':'255,190,70',0,-60)}
   if(f.tk<=0){f.tk=.12;for(const e of G.en){const dx=e.x-p.x,dy=e.y-e.r*.6-(p.y-16),d=Math.hypot(dx,dy);if(d>Rg+e.r)continue;const ea=Math.atan2(dy,dx);
     for(const dd of dirs){const df=Math.abs(Math.atan2(Math.sin(ea-dd),Math.cos(ea-dd)));if(df<ha||d<20){hurt(e,dmg,dx,dy,30);e.burnT=.5;break}}}}
+  if(E&&Math.random()<dt*6)ring(p.x+Math.cos(f.a)*14,p.y-16+Math.sin(f.a)*14,3,22,.2,'255,220,160',3);
   if(f.t<=0)G.flame=null}
 
 const PRGB={fist:'255,210,120',drain:'255,120,130',ice:'200,235,255',bird:'120,170,255',tb:'255,220,150',lance:'255,245,215',disc:'220,225,230',boomer:'255,200,90'};
@@ -1006,7 +1009,7 @@ function update(dt){
   // projectiles
   for(const q of G.pr){
     if(q.home){if(!q.tg||q.tg.dead)q.tg=nearest(q.x,q.y,320,q.hit);if(q.tg){const ta=Math.atan2(q.tg.y-q.tg.r*.6-q.y,q.tg.x-q.x),ca=Math.atan2(q.vy,q.vx);const na=ca+Math.max(-q.home*dt,Math.min(q.home*dt,Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca))));q.vx=Math.cos(na)*q.sp;q.vy=Math.sin(na)*q.sp}}
-    q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;q.rot=Math.atan2(q.vy,q.vx);q.tr-=dt;if(q.back===1&&q.life<=0){q.back=2;q.life=3;q.hit=[]}if(q.back===2){const bx=p.x-q.x,by=p.y-14-q.y,bd=Math.hypot(bx,by)||1;q.vx=bx/bd*q.sp*1.15;q.vy=by/bd*q.sp*1.15;if(bd<18)q.life=0}
+    q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;q.rot=Math.atan2(q.vy,q.vx);q.tr-=dt;if(q.back===1&&q.life<=0){q.back=2;q.life=3;q.hit=[]}if(q.back===2){const bx=p.x-q.x,by=p.y-14-q.y,bd=Math.hypot(bx,by)||1;q.vx=bx/bd*q.sp*1.15;q.vy=by/bd*q.sp*1.15;if(bd<18){q.life=0;q.hitEnd=1;flashAt(p.x,p.y-14,16*(q.vs||1),'255,220,140',.1);if(q.E)ring(p.x,p.y-8,4,26,.18,'240,176,48',3)}}
     if(!q.tp)q.tp=[];q.tp.push(q.x,q.y);if(q.tp.length>(q.E?18:12))q.tp.splice(0,2);
     if(q.tr<=0){q.tr=q.E?.016:.03;if(q.E)part(q.x,q.y,-q.vx*.15,-q.vy*.15,.22,q.r*.5,'255,250,235',2);const rgb=q.k==='bird'?'80,150,255':q.k==='drain'?'226,80,70':q.k==='ice'?'190,230,255':'255,200,90';part(q.x,q.y,rnd(-20,20),rnd(-20,20),.3,q.k==='fist'?q.r*.6:4,rgb,0)}
     if(q.k==='rock'){if((q.x-p.x)**2+(q.y-p.y+12)**2<15*15){hurtP(q.dmg);q.life=0;hitFx(q.x,q.y,q.rot,'255,120,80',5)}else{for(const t of G.tw)if(!t.dead&&(q.x-t.x)**2+(q.y-t.y+10)**2<18*18){hitTw(t,q.dmg);q.life=0;hitFx(q.x,q.y,q.rot,'255,120,80',4);break}if(q.life>0)for(const w of G.walls)if(!w.dead&&segD(q.x,q.y+6,w).d<9){hitWall(w,q.dmg);q.life=0;hitFx(q.x,q.y,q.rot+3.14,'255,120,80',4);break}}continue}
@@ -1357,7 +1360,7 @@ function drawEvGround(p){
     if(w.hp<w.max){cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(w.cx-14,w.cy-26,28,3);cx.fillStyle='#efe6d0';cx.fillRect(w.cx-14,w.cy-26,28*Math.max(0,w.hp/w.max),3)}
     cx.lineCap='butt';cx.globalAlpha=1}
   for(const d of G.drones){if(d.x===undefined)continue;cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(d.x,d.y+20,6,2.5,0,0,7);cx.fill();
-    cx.fillStyle='#6b6f4a';cx.strokeStyle='#1c2420';cx.lineWidth=1.3;cx.fillRect(d.x-6,d.y-4,12,8);cx.strokeRect(d.x-6,d.y-4,12,8);cx.fillStyle='#9cc8ff';cx.fillRect(d.x-2,d.y-2,4,4);
+    const dE=lvOf('escort')>=6,ds=dE?1.4:1+.06*Math.min(5,lvOf('escort'));cx.fillStyle=dE?'#c8b088':'#6b6f4a';cx.strokeStyle='#1c2420';cx.lineWidth=1.3;cx.fillRect(d.x-6*ds,d.y-4*ds,12*ds,8*ds);cx.strokeRect(d.x-6*ds,d.y-4*ds,12*ds,8*ds);cx.fillStyle=dE?'#f0b030':'#9cc8ff';cx.fillRect(d.x-2*ds,d.y-2*ds,4*ds,4*ds);if(dE){cx.strokeStyle='rgba(240,176,48,.6)';cx.beginPath();cx.ellipse(d.x,d.y,11,7,0,0,7);cx.stroke()}
     cx.strokeStyle='rgba(239,230,208,.8)';cx.lineWidth=1.5;const rr=7*Math.cos(G.t*40);cx.beginPath();cx.moveTo(d.x-rr,d.y-7);cx.lineTo(d.x+rr,d.y-7);cx.stroke()}}
 function drawEvScreen(p){
   if(G.fog>0){const a=Math.min(1,G.fog,16-G.fog)*.93,sx=W/2,sy=H/2+20-12,g=cx.createRadialGradient(sx,sy,110,sx,sy,190);g.addColorStop(0,'rgba(24,30,27,0)');g.addColorStop(1,`rgba(24,30,27,${a})`);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
