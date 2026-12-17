@@ -147,14 +147,15 @@ button:disabled{opacity:.45}
 .map{display:grid;gap:10px;margin:10px 0}
 .isle{border-top:1px solid rgba(38,48,42,.25);padding-top:6px}
 .iname{font-family:"Black Han Sans",sans-serif;font-size:15px;color:var(--olive)}
-.nodes{display:grid;grid-template-columns:1fr 14px 1fr 14px 1fr;align-items:center;margin-top:4px}
-.path{height:2px;background:var(--ink);opacity:.5}
-.node{position:relative;min-height:62px;padding:6px 4px;display:grid;place-items:center;gap:0;background:var(--shade);border-left:6px solid var(--tone);line-height:1.15}
+.nodes{display:flex;align-items:center;margin-top:4px}
+.path{height:2px;width:6px;flex:none;background:var(--ink);opacity:.5}
+.node{flex:1;min-width:0;position:relative;min-height:58px;padding:6px 4px;display:grid;place-items:center;gap:0;background:var(--shade);border-left:6px solid var(--tone);line-height:1.15}
 .node b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:17px}
-.node small{font-size:11px;font-weight:600;color:#4d5340}
+.node small{font-size:10px;font-weight:600;color:#4d5340;word-break:keep-all;text-align:center}
+.node.elite{background:#e6dcb4}
 .node.boss{background:#d9ccad}
 .node.open{box-shadow:inset 0 0 0 3px var(--red)}
-.node.clear i{position:absolute;right:3px;top:3px;font-style:normal;font-size:11px;font-weight:700;background:var(--gold);color:var(--ink);padding:0 4px;border-radius:2px}
+.node.clear i{position:absolute;right:2px;top:2px;font-style:normal;font-size:9.5px;font-weight:700;background:var(--gold);color:var(--ink);padding:0 4px;border-radius:2px}
 .node.lock{opacity:.45}
 .story p{margin:6px 0}
 .learn{margin:8px 0}.lrow{display:grid;gap:6px}
@@ -394,50 +395,48 @@ const CH=[
  {n:'관악 섬',bg:'bg1',base:'#2f3a3e',mk:'#4c5a5a',mk2:'#8a8f86',dec:'rock',
   story:'군도의 마지막 섬이에요. 모든 기체가 한꺼번에 내려와요. 거신이 쏘는 일렬 포격은 옆으로 피하고, 발이 무거워지면 포탑 곁으로 물러나요.',
   en:[mk('split',0,4),mk('swarm',15,3),mk('shoot',30,2),mk('dash',40,2),mk('eng',45,2),mk('bomb',60,2),mk('giant',80,1)],
-  boss:{n:'최후의 거신',img:'e-boss2',c:'#3a3a34',r:46,hp:2850,sp:28,dmg:27,xp:120,atk:'scythe'}}
+  boss:{n:'관악 거신',img:'e-boss2',c:'#3a3a34',r:46,hp:2850,sp:28,dmg:27,xp:120,atk:'scythe'}},
+ {n:'인왕 섬',bg:'bg2',base:'#2e3430',mk:'#50584a',mk2:'#8a9080',dec:'rock',story:'',en:[],
+  boss:{n:'인왕 수호기',img:'e-boss2',c:'#2a2a2c',r:50,hp:3400,sp:28,dmg:30,xp:140,atk:'all'}}
 ];
 const INTRO='서울 군도. 섬과 섬 사이로 파랑새가 날아다니는 곳이에요. 어느 날 하늘에서 기체들이 쏟아져 내려와 섬을 뒤덮었어요. 로미, 아이다, 핀은 파란집으로 돌아가기 위해 섬마다 살아남아야 해요.';
 const ENDING='마지막 기체가 관악 섬 너머로 물러갔어요. 파랑새들이 하늘로 돌아오고, 셋은 파란집으로 가는 배에 올라요.';
 /* ---------- stages: 4 islands x 3, each one opens a little more ---------- */
 const STG=[
- {i:0,n:'강가의 첫 소리',len:60,pal:['#3c4a3a','#6b6f4a','#8a8f86'],tint:'60,110,120',dec:'reed',
-  story:['하늘이 갈라지고 짐꾼 기체들이 강가에 내려앉았어요.','파란집으로 돌아가는 길은 강을 따라 나 있어요. 우선 살아남아요.'],after:'첫 기체들이 물러갔어요. 강물 소리가 다시 들려요.',
-  u:{w:['bird'],g:['boots'],e:['walker']}},
- {i:0,n:'물 빠진 둔치',len:70,pal:['#34463e','#5a6a50','#7f8f86'],tint:'47,123,180',dec:'puddle',ter:'water',
-  story:['둔치 곳곳에 물웅덩이가 남았어요. 물에 들어가면 발이 느려져요.','갈대 사이에 분열 게 기체와 연막 포수가 숨어 있어요.'],after:'게 껍데기가 둔치에 수북하게 쌓였어요.',
-  u:{w:['meteor'],g:['coil'],e:['swarm','split','shoot']}},
- {i:0,n:'다리 밑 백조',len:90,boss:1,pal:['#3a3f38','#6b6f4a','#8a8f86'],tint:'200,120,60',dec:'reed',
-  story:['다리 밑에서 백조 전차가 몸을 일으켰어요.','아이다가 낡은 포탑 설계도를 찾았어요. 이제 고철로 포탑을 세울 수 있어요.'],after:'백조 전차가 강물로 가라앉았어요. 남산으로 가는 길이 열렸어요.',
-  u:{w:['saw'],tw:['tgun'],e:['bomb']}},
- {i:1,n:'솔숲 오르막',len:70,pal:['#2f3f2c','#4f6a3a','#7a8a5a'],tint:'80,140,60',dec:'pine',
-  story:['남산 솔숲은 길이 좁아요. 핀이 통나무로 벽을 세우는 법을 알려 줬어요.','이번에는 하늘에서 무슨 일이 생길지 몰라요.'],after:'솔숲 아래로 보급 상자 자국이 길게 났어요.',
-  u:{w:['frost'],tw:['twall'],e:['shield'],ev:['supply']}},
- {i:1,n:'안개 낀 성곽',len:75,pal:['#3a3d36','#6a6a58','#9a9a88'],tint:'200,210,220',dec:'ruin',ter:'ruins',
-  story:['옛 성곽에 안개가 내려앉았어요. 무너진 돌담이 기체의 길을 막아요.','돌격 기체가 붉은 선을 긋고 달려들어요.'],after:'안개가 걷히고 성곽 너머로 탑이 보여요.',
-  u:{w:['flame'],g:['engine'],e:['dash','eng'],ev:['fog']}},
- {i:1,n:'탑 아래 거인',len:90,boss:1,pal:['#2c3628','#55603e','#7a7f6a'],tint:'160,60,40',dec:'pine',
-  story:['탑 아래 철갑 거인이 뿌리를 내리고 서 있어요.','대열 병정이 줄을 맞춰 탑을 지켜요.'],after:'철갑 거인이 쓰러지며 탑의 불이 꺼졌어요.',
-  u:{tw:['tpost'],g:['scope'],e:['line'],ev:['tide']}},
- {i:2,n:'바위 능선',len:75,pal:['#3a3a34','#6a6450','#8a8f86'],tint:'150,140,110',dec:'rock',
-  story:['북악 바위 능선은 바람이 세요. 로미가 창 던지는 법을 익혔어요.','호위 방패병이 다른 기체 곁에 붙어 지켜요.'],after:'능선 끝에 버려진 초소가 보여요.',
-  u:{w:['lance'],e:['guard'],ev:['bounty']}},
- {i:2,n:'무너진 초소',len:80,pal:['#36332e','#6a5a48','#8a7f70'],tint:'120,100,80',dec:'ruin',ter:'ruins',
-  story:['초소는 무너졌지만 돌기둥은 남아 기체의 길을 막아요.','함정 기체가 바닥에 지뢰를 깔아요. 깜빡이는 곳을 밟지 마요.'],after:'초소 지하에서 낡은 원반을 찾았어요.',
-  u:{w:['disc'],g:['wing'],e:['trap'],ev:['bomb']}},
- {i:2,n:'백조 요새',len:90,boss:1,pal:['#2e2c2a','#5a5048','#7a7068'],tint:'90,60,120',dec:'rock',
-  story:['백조 요새가 갈고리를 드리우고 기다려요.','지휘 기체가 깃발을 들자 기체들이 둥글게 에워싸요.'],after:'요새가 무너지고 관악으로 가는 다리가 내려왔어요.',
-  u:{w:['acid'],g:['lens'],e:['cmd','ringer'],ev:['elites']}},
- {i:3,n:'젖은 골짜기',len:80,pal:['#2f3a3e','#4c5a5a','#8a8f86'],tint:'47,100,160',dec:'puddle',ter:'water',
-  story:['관악 골짜기에는 비가 그치지 않아요.','점멸 기체가 빛나다가 곁으로 뛰어들어요.'],after:'골짜기 끝에서 파란집 지붕이 아주 작게 보여요.',
-  u:{w:['boomer'],e:['blink'],ev:['cage']}},
- {i:3,n:'거울 고개',len:85,pal:['#33393c','#58606a','#9aa2aa'],tint:'220,230,240',dec:'ruin',ter:'ruins',
-  story:['고개마다 반사 기체가 거울을 세웠어요.','쏜 탄이 돌아오면 거울이 꺼질 때를 기다려요.'],after:'마지막 고개를 넘었어요. 거신의 발소리가 들려요.',
-  u:{w:['escort'],g:['amp'],e:['refl','giant']}},
- {i:3,n:'최후의 거신',len:90,boss:1,pal:['#2a2c30','#4a4a52','#7a7a82'],tint:'180,40,30',dec:'rock',
-  story:['군도의 마지막 섬에 최후의 거신이 내려왔어요.','여기만 넘으면 파란집이에요. 셋이 함께 섰어요.'],after:'',
-  u:{w:['gust','mark']}}
+ // 한강 섬
+ {i:0,n:'강가의 첫 소리',len:60,pal:['#3c4a3a','#6b6f4a','#8a8f86'],tint:'60,110,120',dec:'reed',story:['하늘이 갈라지고 짐꾼 기체들이 강가에 내려앉았어요. 우선 살아남아요.'],after:'강물 소리가 다시 들려요.',u:{w:['bird'],g:['boots'],e:['walker']}},
+ {i:0,n:'물 빠진 둔치',len:65,pal:['#34463e','#5a6a50','#7f8f86'],tint:'47,123,180',dec:'puddle',ter:'water',story:['둔치에 물웅덩이가 남았어요. 물에 들어가면 느려져요.'],after:'드론 떼가 갈대 너머로 흩어졌어요.',u:{w:['meteor'],e:['swarm']}},
+ {i:0,n:'갈대밭 정예',len:70,elite:1,pal:['#3a4632','#6b7a4a','#9a9f7a'],tint:'200,190,90',dec:'reed',story:['갈대밭에 금빛 정예 기체가 숨어 있어요. 부수면 상자가 떨어져요.'],after:'정예의 상자에서 낡은 코일이 나왔어요.',u:{g:['coil'],e:['split','shoot']}},
+ {i:0,n:'다리 밑 백조',len:85,boss:1,pal:['#3a3f38','#6b6f4a','#8a8f86'],tint:'200,120,60',dec:'reed',story:['다리 밑에서 백조 전차가 몸을 일으켰어요. 아이다가 포탑 설계도를 찾았어요.'],after:'백조 전차가 강물로 가라앉았어요. 남산으로 가요.',u:{w:['saw'],tw:['tgun'],e:['bomb']}},
+ // 남산 섬
+ {i:1,n:'솔숲 오르막',len:70,pal:['#2f3f2c','#4f6a3a','#7a8a5a'],tint:'80,140,60',dec:'pine',story:['솔숲은 길이 좁아요. 핀이 통나무로 벽을 세우는 법을 알려 줬어요.'],after:'솔숲 아래로 보급 상자 자국이 났어요.',u:{w:['frost'],tw:['twall'],e:['shield'],ev:['supply']}},
+ {i:1,n:'안개 낀 성곽',len:75,pal:['#3a3d36','#6a6a58','#9a9a88'],tint:'200,210,220',dec:'ruin',ter:'ruins',story:['옛 성곽에 안개가 내려앉았어요. 무너진 돌담이 기체의 길을 막아요.'],after:'성곽 너머로 케이블 길이 보여요.',u:{w:['flame'],g:['engine'],e:['dash','eng'],ev:['fog']}},
+ {i:1,n:'케이블 길',len:75,elite:1,pal:['#30382c','#56603e','#8a9068'],tint:'230,190,120',dec:'pine',ter:'narrow',story:['좁은 케이블 길 양쪽이 낭떠러지예요. 대열 병정이 줄을 맞춰 올라와요.'],after:'케이블 끝에 탑이 서 있어요.',u:{g:['scope'],e:['line'],ev:['tide']}},
+ {i:1,n:'탑 아래 거인',len:90,boss:1,pal:['#2c3628','#55603e','#7a7f6a'],tint:'160,60,40',dec:'pine',story:['탑 아래 철갑 거인이 뿌리를 내리고 서 있어요.'],after:'철갑 거인이 쓰러지며 탑의 불이 꺼졌어요.',u:{tw:['tpost']}},
+ // 북악 섬
+ {i:2,n:'바위 능선',len:75,pal:['#3a3a34','#6a6450','#8a8f86'],tint:'150,140,110',dec:'rock',story:['북악 능선은 바람이 세요. 로미가 창 던지는 법을 익혔어요.'],after:'능선 끝에 버려진 초소가 보여요.',u:{w:['lance'],e:['guard'],ev:['bounty']}},
+ {i:2,n:'무너진 초소',len:80,pal:['#36332e','#6a5a48','#8a7f70'],tint:'120,100,80',dec:'ruin',ter:'ruins',story:['초소 돌기둥 사이에 함정 기체가 지뢰를 깔아요.'],after:'초소 지하에서 낡은 원반을 찾았어요.',u:{w:['disc'],g:['wing'],e:['trap'],ev:['bomb']}},
+ {i:2,n:'지뢰 밭',len:80,pal:['#3a342c','#6a5a40','#9a8a6a'],tint:'210,120,70',dec:'rock',ter:'mines',story:['옛 싸움의 지뢰가 아직 묻혀 있어요. 깜빡이는 곳을 피해서 싸워요.'],after:'지뢰 밭 끝에 빗소리가 들려요.',u:{e:['ringer']}},
+ {i:2,n:'깃발 고개',len:85,elite:1,pal:['#2e2c2a','#5a5048','#7a7068'],tint:'90,60,120',dec:'rock',story:['지휘 기체가 깃발을 들자 정예들이 고개를 넘어와요.'],after:'깃발을 꺾었어요. 요새가 코앞이에요.',u:{w:['acid'],g:['lens'],e:['cmd'],ev:['elites']}},
+ {i:2,n:'백조 요새',len:95,boss:1,pal:['#2a2a2c','#4a4a52','#6a6a72'],tint:'120,80,160',dec:'rock',ter:'ruins',story:['백조 요새가 갈고리를 드리우고 기다려요.'],after:'요새가 무너지고 관악으로 가는 다리가 내려왔어요.',u:{}},
+ // 관악 섬
+ {i:3,n:'젖은 골짜기',len:80,pal:['#2f3a3e','#4c5a5a','#8a8f86'],tint:'47,100,160',dec:'puddle',ter:'water',story:['관악 골짜기에는 비가 그치지 않아요. 점멸 기체가 곁으로 뛰어들어요.'],after:'골짜기 끝에서 파란집 지붕이 작게 보여요.',u:{w:['boomer'],e:['blink'],ev:['cage']}},
+ {i:3,n:'거울 고개',len:85,pal:['#33393c','#58606a','#9aa2aa'],tint:'220,230,240',dec:'ruin',ter:'ruins',story:['고개마다 반사 기체가 거울을 세웠어요. 거울이 꺼질 때를 노려요.'],after:'거울을 다 깨뜨렸어요.',u:{w:['escort'],g:['amp'],e:['refl']}},
+ {i:3,n:'거인의 길',len:85,elite:1,pal:['#2c3236','#4a5258','#7a8288'],tint:'180,150,110',dec:'rock',ter:'narrow',story:['좁은 길로 거인 기체들이 줄지어 내려와요.'],after:'거인들의 발소리가 멎었어요.',u:{e:['giant']}},
+ {i:3,n:'관악 거신',len:95,boss:1,pal:['#2a2c30','#4a4a52','#7a7a82'],tint:'180,40,30',dec:'rock',story:['관악 꼭대기에 거신이 내려왔어요.'],after:'거신이 쓰러졌어요. 마지막 섬 인왕이 보여요.',u:{}},
+ // 인왕 섬
+ {i:4,n:'바위 문',len:80,pal:['#2e3430','#50584a','#8a9080'],tint:'110,160,130',dec:'rock',story:['인왕의 바위 문이 열렸어요. 핀이 바람을 부르는 법을 떠올렸어요.'],after:'문 너머로 성곽 길이 이어져요.',u:{w:['gust']}},
+ {i:4,n:'성곽 길',len:85,pal:['#34322e','#5e584a','#9a9282'],tint:'230,200,150',dec:'ruin',ter:'ruins',story:['무너진 성곽 사이로 모든 기체가 몰려와요. 아이다가 표식 폭탄을 꺼냈어요.'],after:'성곽 꼭대기에 안개가 피어올라요.',u:{w:['mark']}},
+ {i:4,n:'물안개 계곡',len:85,pal:['#28343a','#466070','#8aa0a8'],tint:'90,150,200',dec:'puddle',ter:'water',story:['계곡에 물안개가 가득해요. 물을 피해 길을 골라요.'],after:'계곡을 건넜어요.',u:{}},
+ {i:4,n:'마지막 정예',len:90,elite:1,pal:['#2c2a2e','#544a56','#8a7a8e'],tint:'200,160,220',dec:'rock',ter:'mines',story:['수호기를 지키는 정예들이 길을 막아요. 바닥의 지뢰도 조심해요.'],after:'수호기의 문이 열렸어요.',u:{}},
+ {i:4,n:'인왕 수호기',len:100,boss:1,pal:['#26262a','#46424a','#76707a'],tint:'200,60,40',dec:'rock',story:['군도의 마지막 수호기가 깨어났어요. 이것만 넘으면 파란집이에요.'],after:'',u:{}}
 ];
-const SCALE=[1,1.18,1.45,1.72,1.95,2.15,2.22,2.42,2.65,3.0,3.2,3.5],RATE=[.32,.55,.74,.84,.92,.98,1.05,1.1,1.16,1.22,1.28,1.38],CAPS=[40,90,140,180,215,250,280,300,320,340,350,360];
+STG.forEach((S,i)=>{S.p=STG.slice(0,i).filter(x=>x.i===S.i).length});
+const NST=STG.length;
+// difficulty climbs smoothly; the first two stages stay gentle so the basics can be learned
+const ramp=i=>i/(NST-1);
+const SCALE=STG.map((S,i)=>i<2?[1,1.18][i]:1.2+ramp(i)*2.6+(S.boss?.15:0)),RATE=STG.map((S,i)=>i<2?[.32,.55][i]:.6+ramp(i)*.85+(S.elite?.06:0)),CAPS=STG.map((S,i)=>i<2?[40,90][i]:Math.round(120+ramp(i)*260));
+const stLab=S=>(S.i+1)+'-'+(S.p+1);
 // skills are learned one per cleared stage; the first stage only knows the hero weapon plus these
 const START_LEARN=['chain','armor'];
 const LEARN_ORDER=[...START_LEARN,...STG.flatMap(S=>[...(S.u.w||[]),...(S.u.g||[])])].filter((k,i,a)=>a.indexOf(k)===i);
@@ -564,7 +563,7 @@ function debris(x,y,n,sc){for(let i=0;i<n;i++){const a=-Math.PI*Math.random(),s=
 let G=null;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const dist2=(a,b)=>{const x=a.x-b.x,y=a.y-b.y;return x*x+y*y};
-const XPM=[.6,1.7,2.4,1.1,1.1,1.35,1,1,1.1,.9,.9,1.05];
+const XPM=STG.map((S,i)=>(i<4?[.6,1.5,2,2.2][i]:i<8?1.15:i<13?1.05:.95)+(S.boss&&i>3?.15:0));
 // soft cap: after 4 level-ups inside one stage the next ones cost three times as much
 const needFor=lv=>Math.round((10+lv*9+lv*lv*1.5)*(G?XPM[G.si]:1)*(G&&G.lvGot>=4?3:1));
 function newRun(si,hero){const ch=STG[si].i,U=unlockAt(si);
@@ -578,7 +577,7 @@ function newRun(si,hero){const ch=STG[si].i,U=unlockAt(si);
     combo:0,comboT:0,bestCombo:0,comboPop:0,dmg:{},hs:0,hsCd:0,dying:[],chests:[],propT:3,bossWarn:0,wave:'build',waveName:'',gap:null,lastHeart:0,hpLag:1,fr:[]};
   for(const q of PS)q.a=0;
   const S=STG[si];LEN=S.len;BOSS_AT=S.boss?Math.round(LEN*.5):1e9;CAT_AT=si>=1?Math.round(LEN*.35):1e9;RING_AT=si>=2?Math.round(LEN*.45):1e9;pickEvents();setTerrain(S);
-  for(let i=0;i<Math.floor(si/3);i++){G.p.lv++;G.pend++}G.p.need=needFor(G.p.lv);
+  for(let i=0;i<Math.min(4,Math.floor(si/4));i++){G.p.lv++;G.pend++}G.p.need=needFor(G.p.lv);
 }
 const C=()=>CH[G.ch];
 const lvOf=k=>G.wp[k]||0;
@@ -607,10 +606,12 @@ const PLAN=[
  {f:.62,name:'보스',mix:{walker:3,split:2,blink:1,bomb:1},set:[['guardpack',12]]},
  {f:.82,name:'마지막',mix:{walker:2,swarm:2,dash:1,refl:1,blink:1,bomb:2,shoot:1},set:[['ringer',9],['line',6],['cmdpack',12]]}
 ];
-const ISLE=[{},{giant:1,eng:1},{giant:1,shield:1,refl:1},{giant:2,dash:1,cmd:0}];
+const ISLE=[{},{giant:1,eng:1},{giant:1,shield:1,refl:1},{giant:2,dash:1,cmd:0},{giant:2,refl:1,dash:1,guard:1}];
 function planNow(){const f=G.t/LEN;let P=PLAN[0];for(const q of PLAN)if(f>=q.f)P=q;return P}
 function setTerrain(S){G.tide=null;
   if(S.ter==='water'){const z=[];for(let i=0;i<9;i++){const a=i*2.4+rnd(-.3,.3),r=200+i*70;z.push({x:Math.cos(a)*r,y:70+Math.sin(a)*r,r:rnd(80,130)})}G.tide={t:1e9,perm:1,z}}
+  if(S.ter==='mines'){for(let i=0;i<26;i++){const a=i*2.39,r=160+i*32;G.mines.push({x:Math.cos(a)*r,y:70+Math.sin(a)*r,arm:0,t:1e9,fuse:0,dmg:18+G.si*2,field:1})}}
+  if(S.ter==='narrow'){for(const sg of[-1,1])for(let k=-6;k<=6;k++){const x=sg*150+rnd(-8,8),y=70+k*130;G.walls.push({x1:x,y1:y-58,x2:x,y2:y+58,cx:x,cy:y,len:116,hp:1e9,max:1e9,fl:0,up:0,st:1})}}
   if(S.ter==='ruins'){for(let i=0;i<12;i++){const a=i*2.1+rnd(-.3,.3),r=170+i*55,cx0=Math.cos(a)*r,cy0=70+Math.sin(a)*r,an=Math.random()*3.14,L=rnd(60,110),ux=Math.cos(an)*L/2,uy=Math.sin(an)*L/2;
     G.walls.push({x1:cx0-ux,y1:cy0-uy,x2:cx0+ux,y2:cy0+uy,cx:cx0,cy:cy0,len:L,hp:1e9,max:1e9,fl:0,up:0,st:1})}}}
 function pickType(){
@@ -689,6 +690,7 @@ function spawnLoop(dt){
     const t=pickType();if(t.b==='swarm'){const n=6,dir=Math.random()<.5?1:-1;for(let i=0;i<n;i++){const e=spawnAt(t,p[0]+rnd(-30,30),p[1]+rnd(-30,30));e.orb=dir}G.spawnAcc-=2}else spawnAt(t,p[0],p[1])}}
   evTick(dt);
   const ev=G.ev;
+  if(STG[G.si].elite){G.eliteT=(G.eliteT===undefined?8:G.eliteT)-dt;if(G.eliteT<=0){G.eliteT=Math.max(9,16-G.si*.3);const L=[...G.U.e].filter(k=>!['line','ringer','swarm'].includes(k)),k=L[(Math.random()*L.length)|0]||'walker',[x,y]=edgePos();spawnAt(ET[k],x,y,{elite:1})}}
   if(!ev.e1&&G.si>=1&&G.t>=LEN*.25){ev.e1=1;const[x,y]=edgePos();spawnAt(ET.dash,x,y,{elite:1});banner('금빛 정예 기체가 다가와요. 부수면 보급 상자가 떨어져요','')}
   if(!ev.cat&&G.t>=CAT_AT){ev.cat=1;spawnCat()}
   if(!ev.ring&&G.t>=RING_AT){ev.ring=1;ringSpawn(ET.walker,28+G.ch*6,.75);banner('기체들이 둘러쌌어요! 빛나는 빈틈으로 빠져나가요','bad');SND.swell&&AU.ctx&&SND.swell()}
@@ -972,6 +974,7 @@ function update(dt){
   if(window.__bot)[mx,my]=window.__bot(G);
   let sp=spd();if(p.slowT>0){p.slowT-=dt;sp*=.6}if(p.stopT>0){p.stopT-=dt;sp*=.4}
   if(G.tide&&inTide(p.x,p.y))sp*=.55;
+  for(const w of G.walls){if(!w.st)continue;const q=segD(p.x,p.y,w);if(q.d<12){const l=q.d||1;p.x+=(p.x-q.x)/l*(12-l);p.y+=(p.y-q.y)/l*(12-l)}}
   if(Math.hypot(mx,my)>.2){const l=Math.hypot(mx,my);p.fx=mx/l;p.fy=my/l}
   p.x+=mx*sp*dt;p.y+=my*sp*dt;p.mv=Math.hypot(mx,my)>.1;if(Math.abs(mx)>.1)p.dir=mx>0?1:-1;
   if(p.pull){p.pull.t-=dt;const b=p.pull.b;if(p.pull.t<=0||b.dead||b.frz>0)p.pull=null;else{const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1;p.x+=dx/d*62*dt;p.y+=dy/d*62*dt}}
@@ -1127,7 +1130,7 @@ function catAI(e,dt,dx,dy,d){
 }
 function bossAI(e,dt,d){
   const p=G.p;e.aT-=dt;if(e.aT>0)return;e.n++;
-  const a=e.t.atk;
+  const a=e.t.atk==='all'?['stomp','roots','pull','scythe'][e.n%4]:e.t.atk;
   if(a==='stomp'){e.aT=3.8;G.warn.push({x:e.x,y:e.y,r:130,t:0,dur:1.5,dmg:e.dmg*1.1});
     if(e.n%2===0){for(let i=0;i<8;i++){const aa=i/8*Math.PI*2,R=Math.hypot(W,H)/2+20;spawnAt(ET.split,p.x+Math.cos(aa)*R,p.y+Math.sin(aa)*R)}}}
   else if(a==='roots'){e.aT=3.1;const lx=p.x+(G.p.mv?(p.dir*40):0);
@@ -1607,16 +1610,16 @@ function heroSel(){
 function stState(i){return i<(save.stg||0)?'clear':i===(save.stg||0)?'open':'lock'}
 function map(){
   G=null;hudEl.hidden=true;
-  const rows=CH.map((c,ci)=>{const cells=[0,1,2].map(j=>{const si=ci*3+j,st=stState(si),S=STG[si];
-      return`<button class="node ${st}${S.boss?' boss':''}" data-a="s${si}" ${st==='lock'?'disabled':''} style="--tone:rgb(${S.tint})"><b>${ci+1}-${j+1}</b><small>${st==='lock'?'잠김':S.n}</small>${st==='clear'?'<i>깸</i>':''}</button>`}).join('<span class="path"></span>');
+  const rows=CH.map((c,ci)=>{const cells=STG.map((S,si)=>[S,si]).filter(([S])=>S.i===ci).map(([S,si])=>{const st=stState(si);
+      return`<button class="node ${st}${S.boss?' boss':''}${S.elite?' elite':''}" data-a="s${si}" ${st==='lock'?'disabled':''} style="--tone:rgb(${S.tint})"><b>${stLab(S)}</b><small>${st==='lock'?'잠김':S.n}</small>${st==='clear'?'<i>깸</i>':''}</button>`}).join('<span class="path"></span>');
     return`<div class="isle"><span class="iname">${c.n}</span><div class="nodes">${cells}</div></div>`}).join('');
   show(`<div class="card mapc"><span class="tag">${HEROES[save.hero].n} 출격</span><h2>서울 군도 지도</h2><div class="map">${rows}</div>
-    <p class="note">깬 스테이지 ${save.stg||0} / 12. 부품 ${save.parts}</p><p class="newl"><b>배운 스킬</b> ${HEROES[save.hero].n} 무기, ${learnedLine()}</p><div class="two"><button data-a="up">부품 강화</button><button data-a="back">영웅 다시 고르기</button></div></div>`,'tbg');
+    <p class="note">깬 스테이지 ${save.stg||0} / ${NST}. 부품 ${save.parts}</p><p class="newl"><b>배운 스킬</b> ${HEROES[save.hero].n} 무기, ${learnedLine()}</p><div class="two"><button data-a="up">부품 강화</button><button data-a="back">영웅 다시 고르기</button></div></div>`,'tbg');
   const m={back:heroSel,up:()=>shop(map)};STG.forEach((S,si)=>m['s'+si]=()=>stageIntro(si));bind(m);
 }
 function stageIntro(si){
   const S=STG[si],c=CH[S.i],nl=newLine(si);
-  show(`<div class="card story"><span class="tag">${c.n} ${S.i+1}-${si%3+1}</span><h2>${S.n}</h2>${S.story.map(t=>`<p>${t}</p>`).join('')}
+  show(`<div class="card story"><span class="tag">${c.n} ${stLab(S)}${S.boss?' 보스':S.elite?' 정예':''}</span><h2>${S.n}</h2>${S.story.map(t=>`<p>${t}</p>`).join('')}
     ${nl?`<p class="newl"><b>새로 열림</b> ${nl}</p>`:''}<p class="note">슬롯에 나오는 스킬: ${WP[HEROES[save.hero].w].n}, ${learnedLine()}</p><p class="note">${fmt(S.len)} 동안 버텨요.${S.boss?` 중간에 ${c.boss.n}이(가) 내려와요.`:''}</p>
     <div class="stack"><button class="pri" data-a="go">${HEROES[save.hero].n}, 출격!</button><div class="two"><button data-a="up">부품 강화</button><button data-a="back">지도</button></div></div></div>`,'tbg');
   bind({go:()=>start(si),back:map,up:()=>shop(()=>stageIntro(si))});
@@ -1652,7 +1655,7 @@ function partsFor(won){return Math.round(G.kills/8+G.t/4+(won?30+G.si*14:0)+(G.b
 let lastGain=0;
 function endRun(won){
   const g=partsFor(won);lastGain=g;save.parts+=g;
-  if(won){save.sc[G.si]=(save.sc[G.si]||0)+1;save.stg=Math.max(save.stg||0,Math.min(12,G.si+1))}persist();
+  if(won){save.sc[G.si]=(save.sc[G.si]||0)+1;save.stg=Math.max(save.stg||0,Math.min(NST,G.si+1))}persist();
 }
 function gameOver(){
   G.state='over';joy=null;const rec=records(false);endRun(false);hudEl.hidden=true;vib([80,60,200],1);if(AU.ctx){const t=AU.ctx.currentTime;tone(98,0,1.4,'triangle',.18,0,t);tone(73,0,1.8,'triangle',.18,0,t+.35)}
@@ -1665,8 +1668,8 @@ function gameOver(){
 }
 function win(){
   G.state='win';joy=null;const si=G.si,rec=records(true);endRun(true);hudEl.hidden=true;vib([60,40,60,40,160],1);if(AU.ctx){const t=AU.ctx.currentTime;[262,330,392,523,659].forEach((f,i)=>tone(f,0,1.2,'triangle',.14,0,t+i*.12))}
-  const fin=si===11,S=STG[si];
-  show(`<div class="card ${fin?'ttl':''}"><span class="tag">스테이지 ${S.i+1}-${si%3+1} 깸</span><h2>${S.n}</h2>
+  const fin=si===NST-1,S=STG[si];
+  show(`<div class="card ${fin?'ttl':''}"><span class="tag">스테이지 ${stLab(S)} 깸</span><h2>${S.n}</h2>
   <p>${fin?ENDING:S.after}</p>${learnBox(si)}${fin||!newLine(si+1)?'':`<p class="newl"><b>다음에 열림</b> ${newLine(si+1)}</p>`}
   ${statGrid(rec)}${S.boss?`<p class="note">${CH[S.i].boss.n}: ${G.bossDead?'격파':'버팀'}</p>`:''}${report()}
   <p>부품 <b>+${lastGain}</b> (모두 ${save.parts})</p>
