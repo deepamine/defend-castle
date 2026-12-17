@@ -48,6 +48,7 @@ button:disabled{opacity:.45}
 #bn div.good{background:rgba(25,70,160,.92);color:#fff}
 #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,26,22,.62);overflow:auto}
 #ov.tbg{background:linear-gradient(180deg,rgba(20,26,22,.2),rgba(20,26,22,.85)),url(a/title.webp) center/cover,#26302a}
+#ov.dk{background:rgba(14,18,16,.88)}
 #hud[hidden],#ov[hidden],#bn[hidden],#ub[hidden]{display:none}
 .card{width:min(420px,100%);background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:4px 10px 5px 9px/9px 5px 10px 4px;outline:1px solid rgba(38,48,42,.35);outline-offset:-8px;padding:22px 20px;margin:auto}
 .card h1,.card h2{font-family:"Black Han Sans",sans-serif;font-weight:400;margin:0;line-height:1.15}
@@ -105,7 +106,7 @@ button:disabled{opacity:.45}
   -webkit-mask:radial-gradient(circle,#000 0,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 0,#000 18%,transparent 62%);transition:opacity .4s}
 .chest.open .rays{opacity:1;animation:spin 9s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-.chest .box{position:relative;width:118px;height:92px;margin:60px auto 18px;background:#6b6f4a;border:2px solid #1c2420;border-radius:3px 6px 2px 5px}
+.chest .box{position:relative;width:118px;height:92px;margin:96px auto 18px;background:#6b6f4a;border:2px solid #1c2420;border-radius:3px 6px 2px 5px}
 .chest .box:before{content:"";position:absolute;left:-6px;right:-6px;top:-22px;height:28px;background:#5a5e3c;border:2px solid #1c2420;border-radius:4px 8px 2px 3px;transform-origin:10% 100%;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .chest .box:after{content:"";position:absolute;left:50%;top:-22px;bottom:0;width:14px;margin-left:-7px;background:var(--gold);border-left:2px solid #1c2420;border-right:2px solid #1c2420}
 .chest.shake .box{animation:rattle .12s linear infinite}
@@ -778,7 +779,7 @@ function openChest(kind){
   G.state='chest';joy=null;const r=Math.random();
   const n=kind===2?(r<.4?5:3):(r<.07?5:r<.35?3:1);
   const got=[];for(let i=0;i<n;i++){const k=chestPick(),l=lvOf(k);apply(k);got.push({k,l:lvOf(k),evo:k!=='_heal'&&WP[k].w&&lvOf(k)===6&&l===5})}
-  show(`<div class="chest"><div class="rays"></div><h2>보급 상자</h2><div class="box"></div><div class="cnt" id="ccnt">상자가 흔들려요</div><div class="rw" id="crw"></div><button class="pri" id="cok" hidden>받기</button></div>`);
+  show(`<div class="chest"><div class="rays"></div><h2>보급 상자</h2><div class="box"></div><div class="cnt" id="ccnt">상자가 흔들려요</div><div class="rw" id="crw"></div><button class="pri" id="cok" hidden>받기</button></div>`,'dk');
   const el=ov.querySelector('.chest'),rw=$('#crw'),cnt=$('#ccnt'),okb=$('#cok');el.classList.add('shake');
   const T=[];const at=(ms,f)=>T.push(setTimeout(f,ms));
   for(let i=0;i<9;i++)at(i*95,()=>AU.ctx&&SND.chestRoll(i));
@@ -947,7 +948,7 @@ function draw(){
   if(G.flash){cx.fillStyle=`rgba(${G.flash.rgb},${Math.min(.85,G.flash.a)})`;cx.fillRect(0,0,W,H)}
   // off-screen threats
   for(const e of G.en){if(!(e.boss||e.elite||e.cat)||e.dead)continue;const dx=e.x-p.x,dy=e.y-e.r-p.y;if(Math.abs(dx)<W/2-10&&Math.abs(dy)<H/2-10)continue;
-    const a=Math.atan2(dy,dx),m=Math.min((W/2-30)/Math.abs(Math.cos(a)||1e-3),(H/2-70)/Math.abs(Math.sin(a)||1e-3)),x=W/2+Math.cos(a)*m,y=H/2+20+Math.sin(a)*m;
+    const a=Math.atan2(dy,dx),m=Math.min((W/2-30)/Math.abs(Math.cos(a)||1e-3),(H/2-(Math.sin(a)<0?150:110))/Math.abs(Math.sin(a)||1e-3)),x=W/2+Math.cos(a)*m,y=H/2+20+Math.sin(a)*m;
     const d=Math.hypot(dx,dy),sz=e.boss?18:12,pul=1+.15*Math.sin(G.t*9),col=e.boss||e.cat?'216,72,46':'240,176,48';
     cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(pul,pul);cx.fillStyle=`rgba(${col},.95)`;cx.strokeStyle='#1c2420';cx.lineWidth=2;
     cx.beginPath();cx.moveTo(sz,0);cx.lineTo(-sz*.7,-sz*.75);cx.lineTo(-sz*.35,0);cx.lineTo(-sz*.7,sz*.75);cx.closePath();cx.fill();cx.stroke();cx.restore();
@@ -987,7 +988,7 @@ function hud(){
   const s=[p.lv,Math.round(p.xp/p.need*100),Math.ceil(LEN-G.t),G.kills,Math.ceil(p.hp),Math.round(p.max),u,!!G.ultA,Math.round(G.hpLag*100)].join('|');
   if(s===lastHud)return;lastHud=s;
   $('#lvl').textContent='Lv '+p.lv;$('#xpb').style.width=(p.xp/p.need*100)+'%';
-  $('#clk').textContent=fmt(LEN-G.t);$('#chn').textContent=(G.ch+1)+'번째 섬, '+C().n;
+  $('#clk').textContent=fmt(LEN-G.t);$('#chn').textContent=C().n;
   $('#kc').textContent=G.kills+'';$('#hpb').style.width=(p.hp/p.max*100)+'%';$('#hpt').textContent=Math.ceil(p.hp)+' / '+Math.round(p.max);
   ub.style.setProperty('--c',u);ub.classList.toggle('rdy',G.ult>=1&&!G.ultA);
   $('#hpl').style.width=(G.hpLag*100)+'%';$('.clock').classList.toggle('hot',G.t>=LEN-30);
@@ -1044,7 +1045,7 @@ function report(){
 function records(won){const ch=G.ch,r={t:Math.floor(G.t)>save.best[ch],k:G.kills>(save.bk[ch]||0),c:G.bestCombo>(save.bc[ch]||0)};
   r.pt=save.best[ch];r.pk=save.bk[ch]||0;r.pc=save.bc[ch]||0;save.bk[ch]=Math.max(r.pk,G.kills);save.bc[ch]=Math.max(r.pc,G.bestCombo);return r}
 const NR=b=>b?'<span class="newrec">새 기록</span>':'';
-function statGrid(r){return`<div class="stats"><div><b>${fmt(G.t)}${NR(r.t)}</b>버틴 시간</div><div><b>${G.kills}${NR(r.k)}</b>부순 기체</div><div><b>${G.bestCombo}${NR(r.c)}</b>최고 연속</div></div>
+function statGrid(r){return`<div class="stats"><div><b>${fmt(Math.min(G.t,LEN))}${NR(r.t)}</b>버틴 시간</div><div><b>${G.kills}${NR(r.k)}</b>부순 기체</div><div><b>${G.bestCombo}${NR(r.c)}</b>최고 연속</div></div>
   <p class="note">이 섬 최고: ${fmt(Math.max(r.pt,Math.floor(G.t)))} 버팀, ${Math.max(r.pk,G.kills)}대, 연속 ${Math.max(r.pc,G.bestCombo)}. 레벨 ${G.p.lv}.</p>`}
 function partsFor(won){return Math.round(G.kills/5+G.t/3.5+(won?70+G.ch*45:0)+(G.bossDead?30:0))}
 let lastGain=0;
