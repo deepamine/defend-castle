@@ -1350,7 +1350,7 @@ function drawEnemy(e){
   shadow(x,y,r*1.05*(e.drop>0?1-e.drop/.7*.6:1));
   if(e.elite||e.boss){cx.globalCompositeOperation='lighter';gl(e.boss?'216,72,46':'240,176,48',x,y-r*.8,r*2.2,.45+.15*Math.sin(G.t*5));cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   const im=IMG[t.img],flip=G.p.x>x;
-  if(ok(im)){const h=r*(t.sc||(e.boss?2.9:2.7)),q=e.sq>0?e.sq/.1:0;if(q)spriteC(h<=260?sprOf(im,h,false):im,x,y+bob,h,flip,1+.16*q,1-.14*q);else if(h<=260){let c=e.__c;if(!c||e.__h!==h||e.__f!==flip||e.__v!==spcN0){c=e.__c=sprOf(im,h,flip);e.__h=h;e.__f=flip;e.__v=spcN0}cx.drawImage(c,x-c.w*h/c.h/2,y+bob-h,c.w*h/c.h,h)}else sprite(im,x,y+bob,h,flip);
+  if(ok(im)){const h=r*(t.sc||(e.boss?2.9:2.7)),q=e.sq>0?e.sq/.1:0;if(q)spriteC(h<=260?sprOf(im,h,false):im,x,y+bob,h,flip,1+.16*q,1-.14*q);else sprite(im,x,y+bob,h,flip);
     if(e.fl>0&&Q.lv>0){cx.globalAlpha=Math.min(1,e.fl*10)*(SET.fx?.95:.5);spriteC(whiteOf(im),x,y+bob,h,flip,q?1+.16*q:1,q?1-.14*q:1);cx.globalAlpha=1}}
   else{fallbackEnemy(e,x,y+bob,r);if(e.fl>0){cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(x,y-r*.8,r,0,7);cx.fill()}}
   const b=e.t.b;
