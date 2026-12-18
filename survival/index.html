@@ -243,9 +243,9 @@ const IMG={};
 .forEach(k=>{try{const im=new Image();im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='a/'+k+'.webp';IMG[k]=im}catch(e){}});
 const ok=im=>!!(im&&im.ok&&im.naturalWidth>0);
 // pre-drawn copies at the size they are shown (and mirrored), so a frame never scales a large source image
-const OVL={cmd:[],slow:[]};const SPC=new Map();let spcN=0;
+const OVL={cmd:[],slow:[]};const SPC=new Map();let spcN=0,spcN0=0;
 function sprOf(im,h,flip){let m=SPC.get(im);if(!m){m=new Map();SPC.set(im,m)}const hk=Math.round(h),key=hk*2+(flip?1:0);let c=m.get(key);if(c)return c;
-  if(spcN>500){SPC.clear();spcN=0;m=new Map();SPC.set(im,m)}
+  if(spcN>500){SPC.clear();spcN=0;spcN0++;m=new Map();SPC.set(im,m)}
   const w=hk*im.naturalWidth/im.naturalHeight;c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w*DPR));c.height=Math.max(1,Math.ceil(hk*DPR));const g=c.getContext('2d');
   if(flip){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(im,0,0,c.width,c.height);c.w=w;c.h=hk;m.set(key,c);spcN++;return c}
 function sprite(im,x,y,h,flip){if(h<=260){const c=sprOf(im,h,flip),s=h/c.h;cx.drawImage(c,x-c.w*s/2,y-h,c.w*s,h);return}const w=h*im.naturalWidth/im.naturalHeight;
@@ -540,7 +540,7 @@ const upCost=k=>Math.round(35*Math.pow(1.6,save.up[k]||0)*(k==='rev'||k==='pick'
 cx.ellipse=(x,y,a,b,r,s0,s1,cc)=>_ell(x,y,Math.max(0,a),Math.max(0,b),r,s0,s1,cc); // guard: a shrinking ring can dip below zero for one frame
 const Q={p:1,cap:1,lv:2};
 let W=0,H=0,DPR=1,vig=null,tile=null,tileCh=-1;
-function resize(){if(typeof MM!=='undefined')MM.y=0;DPR=Math.min(2,window.devicePixelRatio||1)*(Q.lv===0?.6:1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);vig=null;if(typeof SPC!=='undefined'){SPC.clear();spcN=0;TXC.clear()}}
+function resize(){if(typeof MM!=='undefined')MM.y=0;DPR=Math.min(2,window.devicePixelRatio||1)*(Q.lv===0?.6:1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);vig=null;if(typeof SPC!=='undefined'){SPC.clear();spcN=0;spcN0++;TXC.clear()}}
 addEventListener('resize',resize);resize();
 function makeTile(si){
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),S=STG[si],C={mk:S.pal[1],mk2:S.pal[2],dec:S.dec},ch=si;
@@ -618,7 +618,7 @@ function stop(ms){if(G.hsCd>0&&ms<80)return;G.hs=Math.max(G.hs,ms/1000);G.hsCd=.
 let CUR='etc';
 function ring(x,y,r0,R,life,rgb,w,dl){if(G.rings.length<70)G.rings.push({x,y,r0,R,life,max:life,rgb,w:w||6,dl:dl||0})}
 function fx(img,x,y,s0,s1,life,rot,add){if(G.sfx.length<50)G.sfx.push({img,x,y,s0,s1,life,max:life,rot:rot||0,add})}
-function txt(x,y,s,c,sz){if(G.tx.length<60)G.tx.push({x,y,s,c,sz:sz||13,life:.75,max:.75})}
+function txt(x,y,s,c,sz){if(G.tx.length<(Q.lv?60:25))G.tx.push({x,y,s,c,sz:sz||13,life:.75,max:.75})}
 
 /* ---------- spawning: timetable (편성표) per stretch of the run ---------- */
 // f: share of the run where the stretch starts. mix: kind weights. set: set pieces and how often (s)
@@ -1042,7 +1042,8 @@ function update(dt){
   // weapons
   for(const k in G.cd)G.cd[k]-=dt;
   const rd=k=>lvOf(k)&&!(G.cd[k]>0);
-  for(const[k,f]of[['fist',wFist],['drain',wDrain],['ice',wIce],['chain',wChain],['meteor',wMeteor],['frost',wFrost],['bird',wBird],['lance',wLance],['disc',wDisc],['acid',wAcid],['boomer',wBoomer],['gust',wGust],['mark',wMark]])if(rd(k)){CUR=k;HX=p.x;HY=p.y;HN=0;f()}
+  let fired=0;
+  for(const[k,f]of[['fist',wFist],['drain',wDrain],['ice',wIce],['chain',wChain],['meteor',wMeteor],['frost',wFrost],['bird',wBird],['lance',wLance],['disc',wDisc],['acid',wAcid],['boomer',wBoomer],['gust',wGust],['mark',wMark]]){if(Q.lv===0&&fired>=1)break;if(rd(k)){fired++;CUR=k;HX=p.x;HY=p.y;HN=0;f()}} // lowest quality: one weapon per frame, the rest fire a frame later
   HX=p.x;HY=p.y;HN=0;
   if(rd('flame')&&!G.flame)flameStart();if(G.flame){CUR='flame';flameTick(dt)}
   if(G.ev.w2){G.ev.w2.t-=dt;if(G.ev.w2.t<=0){const w=G.ev.w2;delete G.ev.w2;CUR='frost';w.go(w.R)}}
@@ -1349,7 +1350,7 @@ function drawEnemy(e){
   shadow(x,y,r*1.05*(e.drop>0?1-e.drop/.7*.6:1));
   if(e.elite||e.boss){cx.globalCompositeOperation='lighter';gl(e.boss?'216,72,46':'240,176,48',x,y-r*.8,r*2.2,.45+.15*Math.sin(G.t*5));cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
   const im=IMG[t.img],flip=G.p.x>x;
-  if(ok(im)){const h=r*(t.sc||(e.boss?2.9:2.7)),q=e.sq>0?e.sq/.1:0;if(q)spriteC(h<=260?sprOf(im,h,false):im,x,y+bob,h,flip,1+.16*q,1-.14*q);else sprite(im,x,y+bob,h,flip);
+  if(ok(im)){const h=r*(t.sc||(e.boss?2.9:2.7)),q=e.sq>0?e.sq/.1:0;if(q)spriteC(h<=260?sprOf(im,h,false):im,x,y+bob,h,flip,1+.16*q,1-.14*q);else if(h<=260){let c=e.__c;if(!c||e.__h!==h||e.__f!==flip||e.__v!==spcN0){c=e.__c=sprOf(im,h,flip);e.__h=h;e.__f=flip;e.__v=spcN0}cx.drawImage(c,x-c.w*h/c.h/2,y+bob-h,c.w*h/c.h,h)}else sprite(im,x,y+bob,h,flip);
     if(e.fl>0&&Q.lv>0){cx.globalAlpha=Math.min(1,e.fl*10)*(SET.fx?.95:.5);spriteC(whiteOf(im),x,y+bob,h,flip,q?1+.16*q:1,q?1-.14*q:1);cx.globalAlpha=1}}
   else{fallbackEnemy(e,x,y+bob,r);if(e.fl>0){cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(x,y-r*.8,r,0,7);cx.fill()}}
   const b=e.t.b;
