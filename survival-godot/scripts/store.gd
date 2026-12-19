@@ -26,7 +26,8 @@ func load_all() -> void:
 	# main file first, then the backup kept by the previous save; a broken file never stops the game
 	for p in [PATH, PATH + ".bak"]:
 		var c := ConfigFile.new()
-		if FileAccess.file_exists(p) and c.load(p) == OK and c.has_section("p"):
+		# the end marker is written last, so a cut-off file never passes
+		if FileAccess.file_exists(p) and c.load(p) == OK and c.has_section("p") and c.get_value("z", "end", "") == "ok":
 			_read(c)
 			return
 
@@ -74,6 +75,7 @@ func save_all() -> void:
 	c.set_value("s", "vib", vib)
 	c.set_value("s", "lang", lang)
 	c.set_value("s", "lang_chosen", lang_chosen)
+	c.set_value("z", "end", "ok")
 	var tmp := PATH + ".tmp"
 	if c.save(tmp) != OK:
 		return

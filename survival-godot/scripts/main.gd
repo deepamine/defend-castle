@@ -22,6 +22,18 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	# debug builds on a phone: extra arguments from user://args.txt (for device measurements only)
+	if OS.is_debug_build() and FileAccess.file_exists("user://args.txt"):
+		for a in FileAccess.get_file_as_string("user://args.txt").split(" ", false):
+			var kv2 := a.strip_edges().trim_prefix("--").split("=", true, 1)
+			if kv2[0] != "":
+				args[kv2[0]] = kv2[1] if kv2.size() > 1 else "1"
+	if args.has("debugsave") and OS.is_debug_build():
+		# device test only: pretend some progress and save, e.g. --debugsave=13
+		Store.cleared = int(args.debugsave)
+		Store.parts = 321
+		Store.lang_chosen = true
+		Store.save_all()
 	if args.has("lang"):
 		Store.lang = args.lang
 		Store.apply_lang()
@@ -844,6 +856,9 @@ func _run_perf() -> void:
 	game.setup(int(args.get("stage", "20")), "romi")
 	game.perf_mode = true
 	game.skip_en_draw = args.has("nodraw")
+	game.low_q = args.has("lowq")
+	game.dbg_notext = args.has("notext")
+	game.dbg_noparts = args.has("noparts")
 	game.wp = {fist = 6, chain = 6, bird = 6, flame = 6, meteor = 6, lance = 6, armor = 1, coil = 1, wing = 1, scope = 1}
 	_build_hud()
 	var kinds := ["walker", "swarm", "split", "shield", "dash", "giant", "shoot", "blink", "guard", "cmd"]
@@ -1164,11 +1179,11 @@ func _run_savetest() -> void:
 	out.append("good -> cleared %d parts %d hp %d" % [Store.cleared, Store.parts, Store.upl("hp")])
 	# 3. main file cut in half (as if the app died mid-write), backup present
 	var full := FileAccess.get_file_as_string(P)
-	w.call(P, full.substr(0, full.length() / 3))
+	w.call(P, full.substr(0, full.length() * 2 / 3))
 	Store.load_all()
 	out.append("truncated main -> cleared %d (from backup expects 5 or 6)" % Store.cleared)
 	# 4. wrong types everywhere
-	w.call(P, "[p]\ncleared=\"abc\"\nparts=-50\nup={\"hp\": \"x\", \"dmg\": 99}\nhero=\"nobody\"\n[s]\nlang=7\n")
+	w.call(P, "[p]\ncleared=\"abc\"\nparts=-50\nup={\"hp\": \"x\", \"dmg\": 99}\nhero=\"nobody\"\n[s]\nlang=7\n[z]\nend=\"ok\"\n")
 	Store.load_all()
 	out.append("wrong types -> cleared %d parts %d hp %d dmg %d hero %s lang '%s'" % [Store.cleared, Store.parts, Store.upl("hp"), Store.upl("dmg"), Store.hero, Store.lang])
 	# 5. leftover temp file from a killed save is ignored

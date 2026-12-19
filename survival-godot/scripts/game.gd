@@ -186,6 +186,8 @@ var sep_flip := 0
 var far_flip := 0
 var skip_en_draw := false
 var movie_bot := false
+var dbg_notext := false
+var dbg_noparts := false
 # big-moment effects
 var rays: Array = []      # [x, y, n, r0, r1, life, max, color, width, rot]
 var decals: Array = []    # [x, y, rx, ry, life, max, color, kind]
@@ -298,6 +300,7 @@ func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
 	elayer.z_index = 1
 	add_child(elayer)
 	elayer.setup(shape_cache_src(), Color(isle.line))
+	elayer.setup_orbs()
 	over_node = Over.new()
 	over_node.game = self
 	over_node.z_index = 2
@@ -388,7 +391,7 @@ func _process(delta: float) -> void:
 	if paused or over or bot:
 		return
 	# slow device: after ~2 s of frames over 22 ms, cut particles, numbers and enemy details
-	if not low_q and not perf_mode:
+	if not low_q and (not perf_mode or "--autoq" in OS.get_cmdline_user_args()):
 		slow_acc = maxf(0.0, slow_acc + (delta - 0.022))
 		if slow_acc > 0.5:
 			low_q = true
@@ -404,6 +407,7 @@ func redraw() -> void:
 	if elayer and not skip_en_draw:
 		var td := Time.get_ticks_usec()
 		elayer.refresh()
+		elayer.refresh_orbs()
 		if perf_mode:
 			prof["mm"] = prof.get("mm", 0) + Time.get_ticks_usec() - td
 
@@ -2151,7 +2155,7 @@ func _burst(x: float, y: float, n: int, sp: float, c: Color, life: float, r: flo
 		_part(x, y, cos(a) * s, sin(a) * s, life * rng.randf_range(0.6, 1.2), r * rng.randf_range(0.6, 1.3), c, k)
 
 func _ring(x: float, y: float, r0: float, r1: float, life: float, c: Color, w: float) -> void:
-	if rings.size() < 60:
+	if rings.size() < (24 if low_q else 60):
 		rings.append([x, y, r0, r1, life, life, c, w])
 
 func _text(x: float, y: float, s: String, c: Color, size: int) -> void:
@@ -2216,7 +2220,7 @@ func _fx(dt: float) -> void:
 
 # ---------- big moments ----------
 func _rays(x: float, y: float, n: int, r0: float, r1: float, life: float, c: Color, w: float) -> void:
-	if rays.size() < 12:
+	if rays.size() < (4 if low_q else 12):
 		rays.append([x, y, n, r0, r1, life, life, c, w, rng.randf() * TAU])
 
 func _decal(x: float, y: float, rx: float, ry: float, life: float, c: Color, kind: int) -> void:
@@ -2247,7 +2251,7 @@ func big_moment(x: float, y: float, c: Color, power: float) -> void:
 	_burst(x, y, int(10 + 10 * power), 260, Color(1, 1, 1), 0.5, 2.5, 0)
 
 func _line(a: Vector2, b: Vector2, life: float, c: Color, w: float) -> void:
-	if lines.size() < 80:
+	if lines.size() < (30 if low_q else 80):
 		lines.append([a, b, life, life, c, w])
 
 ## Each weapon finishes a bot in its own way.
@@ -2630,6 +2634,7 @@ func _draw_all() -> void:
 	var line := Color(isle.line)
 	var acc := Color(isle.acc)
 	var red := Color(0.85, 0.3, 0.25)
+	if perf_mode: _pm("ground_marks_scorc")
 	# ground marks: scorch, frost, cracks
 	for d in decals:
 		var k: float = clampf(d[4] / d[5] * 2.0, 0.0, 1.0)
@@ -2645,6 +2650,7 @@ func _draw_all() -> void:
 			draw_colored_polygon(pts, Color(c, c.a * 0.55 * k))
 	for a in acid:
 		_draw_acid(a)
+	if perf_mode: _pm("telegraphs")
 	# telegraphs
 	for w in warns:
 		var k: float = 1.0 - w.t / maxf(0.01, w.mx)
@@ -2675,12 +2681,12 @@ func _draw_all() -> void:
 		draw_circle(Vector2(m[0], m[1]), 8, ink)
 		var blink: bool = int(t * 4.0 + m[0]) % 2 == 0
 		draw_circle(Vector2(m[0], m[1]), 3, red if blink and m[2] <= 0 else Color(line, 0.6))
+	if perf_mode: _pm("pickups")
 	# pickups
 	for p in pk:
 		match p.k:
 			0:
-				var s := 3.0 + minf(4.0, p.v * 0.6)
-				draw_colored_polygon(PackedVector2Array([Vector2(p.x, p.y - s), Vector2(p.x + s * 0.7, p.y), Vector2(p.x, p.y + s), Vector2(p.x - s * 0.7, p.y)]), Color(line, 0.95).lightened(0.25))
+				pass  # orbs are one MultiMesh (orb_mm)
 			1:
 				draw_rect(Rect2(p.x - 6, p.y - 2, 12, 4), Color(0.6, 0.85, 0.6))
 				draw_rect(Rect2(p.x - 2, p.y - 6, 4, 12), Color(0.6, 0.85, 0.6))
@@ -2693,6 +2699,7 @@ func _draw_all() -> void:
 				draw_line(Vector2(p.x - 12, p.y - 2 + bob), Vector2(p.x + 12, p.y - 2 + bob), ink, 1.5)
 			4:
 				draw_arc(Vector2(p.x, p.y), 7, PI, TAU, 12, acc, 3)
+	if perf_mode: _pm("turrets")
 	# turrets
 	for tw in tws:
 		match tw.k:
@@ -2710,18 +2717,22 @@ func _draw_all() -> void:
 				draw_line(a, b, ink, 1.5)
 		if tw.hp < tw.mhp:
 			draw_line(Vector2(tw.x - 12, tw.y + 16), Vector2(tw.x - 12 + 24 * tw.hp / tw.mhp, tw.y + 16), line, 2)
+	if perf_mode: _pm("")
 
 func _draw_over(ci: CanvasItem) -> void:
 	var ink := Color(isle.ink)
 	var line := Color(isle.line)
 	var acc := Color(isle.acc)
 	var red := Color(0.85, 0.3, 0.25)
+	if perf_mode: _pm("enemies")
 	# enemies
 	for e in en:
 		var hop := 0.0
 		if e.land > 0:
 			hop = -e.land * 260.0
 			ci.draw_circle(Vector2(e.x, e.y), e.r * (1.0 - e.land * 0.4), Color(ink, 0.3))
+		if low_q and not e.boss and not e.elite and e.b != "bomb" and e.b != "refl" and e.mark <= 0:
+			continue
 		match e.b:
 			"bomb":
 				if e.st == 1 and int(e.st_t * 10) % 2 == 0:
@@ -2763,8 +2774,10 @@ func _draw_over(ci: CanvasItem) -> void:
 				ci.draw_arc(Vector2(e.x, e.y), e.r + 10 + 30 * e.st_t, 0, TAU, 40, Color(red, 0.7), 2.0)
 		elif e.elite:
 			ci.draw_line(Vector2(e.x - e.r, e.y - e.r - 6), Vector2(e.x - e.r + 2 * e.r * e.hp / e.mhp, e.y - e.r - 6), acc, 2.0)
+	if perf_mode: _pm("player")
 	# player
 	_draw_player(ci)
+	if perf_mode: _pm("weapons_that_live_")
 	# weapons that live around the player
 	if wp.has("saw"):
 		var l := lv("saw")
@@ -2787,6 +2800,7 @@ func _draw_over(ci: CanvasItem) -> void:
 			var R := 50.0 + (i % 4) * 22.0
 			var c := Vector2(px + cos(a) * R, py + sin(a) * R)
 			_chev(ci, c, a + PI / 2, 7.0, Color(Data.WP.flock.col))
+	if perf_mode: _pm("projectiles")
 	# projectiles
 	for p in pr_list:
 		var pos := Vector2(p.x, p.y)
@@ -2824,6 +2838,7 @@ func _draw_over(ci: CanvasItem) -> void:
 		for i in 3:
 			ci.draw_arc(Vector2(ult_x, ult_y), 40 + i * 50 + fmod(t * 120.0, 50.0), t * 4.0 + i, t * 4.0 + i + 4.0, 24, Color(ch.col, 0.7 - i * 0.2), 4.0 - i)
 		ci.draw_circle(Vector2(ult_x, ult_y), 14, Color(ch.col, 0.8))
+	if perf_mode: _pm("first_islands_the_")
 	# first islands: the nearest stone pulses and an arrow shows a bot flying into it
 	if si <= 1 and wall_hits < 3 and t > 5.0 and not bot:
 		var best := Rect2()
@@ -2853,6 +2868,7 @@ func _draw_over(ci: CanvasItem) -> void:
 						ci.draw_circle(q, 3, Color(acc, 0.8))
 					var side := Vector2(-n.y, n.x)
 					ci.draw_colored_polygon(PackedVector2Array([tip + n * 10, tip - n * 6 + side * 8, tip - n * 6 - side * 8]), acc)
+	if perf_mode: _pm("boss_shells_breaki")
 	# boss shells breaking apart
 	for d in dying:
 		if d.t > 0:
@@ -2861,6 +2877,7 @@ func _draw_over(ci: CanvasItem) -> void:
 			var wf: float = 0.5 + 0.5 * sin(d.t * 40.0)
 			ci.draw_colored_polygon(sh, ink.lerp(Color.WHITE, wf))
 			ci.draw_set_transform(Vector2.ZERO)
+	if perf_mode: _pm("light_rays_of_big_")
 	# light rays of big moments
 	for r in rays:
 		var k: float = 1.0 - r[5] / r[6]
@@ -2877,6 +2894,7 @@ func _draw_over(ci: CanvasItem) -> void:
 	for l in lines:
 		var k: float = l[2] / l[3]
 		ci.draw_line(l[0], l[1], Color(l[4], l[4].a * k), l[5])
+	if perf_mode: _pm("lightning")
 	# lightning
 	for a in arcs:
 		var pts: Array = a[0]
@@ -2890,12 +2908,16 @@ func _draw_over(ci: CanvasItem) -> void:
 			seg.append(p1)
 			ci.draw_polyline(seg, Color(Data.WP.chain.col), 3.0 if a[2] else 2.0)
 			ci.draw_polyline(seg, Color(1, 1, 1, 0.8), 1.0)
+	if perf_mode: _pm("particles_and_ring")
 	# particles and rings
 	for p in parts:
+		if dbg_noparts:
+			break
 		var k: float = p.life / p.mx
 		var c: Color = Color(p.c, k)
-		if p.k == 1:
-			ci.draw_rect(Rect2(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r), c)
+		if p.k == 1 or low_q:
+			var rr: float = p.r * (0.5 + 0.5 * k) if p.k != 1 else p.r
+			ci.draw_rect(Rect2(p.x - rr / 2, p.y - rr / 2, rr, rr), c)
 		else:
 			ci.draw_circle(Vector2(p.x, p.y), p.r * (0.5 + 0.5 * k), c)
 	for r in rings:
@@ -2903,9 +2925,12 @@ func _draw_over(ci: CanvasItem) -> void:
 		var rad: float = lerpf(r[2], r[3], 1.0 - pow(1.0 - k, 3))
 		ci.draw_arc(Vector2(r[0], r[1]), rad, 0, TAU, 48, Color(r[6], (1.0 - k) * 0.9), r[7] * (1.0 - k * 0.6))
 	for tx in texts:
+		if dbg_notext:
+			break
 		var a: float = minf(1.0, tx[4] * 3.0)
 		ci.draw_string(font, Vector2(tx[0] - 100, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 200, tx[5], Color(tx[3], a))
 
+	if perf_mode: _pm("")
 
 func _draw_acid(a: Dictionary) -> void:
 	var c := Color(Data.WP.acid.col)
@@ -2930,6 +2955,15 @@ func ci_crack(d: Array, c: Color, k: float) -> void:
 	var a := float(d[0]) * 0.1
 	draw_line(p, p + Vector2(cos(a), sin(a)) * d[2], Color(c, 0.6 * k), 2.0)
 	draw_line(p, p + Vector2(cos(a + 2.2), sin(a + 2.2)) * d[2] * 0.7, Color(c, 0.6 * k), 1.5)
+
+var _pm_k := ""
+var _pm_t := 0
+func _pm(k: String) -> void:
+	var now := Time.get_ticks_usec()
+	if _pm_k != "":
+		prof["d_" + _pm_k] = prof.get("d_" + _pm_k, 0) + now - _pm_t
+	_pm_k = k
+	_pm_t = now
 
 func _chev(ci: CanvasItem, c: Vector2, a: float, s: float, col: Color) -> void:
 	var f := Vector2(cos(a), sin(a))
@@ -3076,6 +3110,40 @@ class EnemyLayer extends Node2D:
 	var eye: MultiMesh
 	var bufs := {}
 
+	var orb: MultiMesh
+	var orb_buf := PackedFloat32Array()
+
+	func setup_orbs() -> void:
+		var o := MultiMeshInstance2D.new()
+		o.multimesh = _mm(_mesh(PackedVector2Array([Vector2(0, -1), Vector2(0.7, 0), Vector2(0, 1), Vector2(-0.7, 0)])))
+		o.z_index = -1
+		add_child(o)
+		orb = o.multimesh
+
+	func refresh_orbs() -> void:
+		var c := Color(Color(game.isle.line), 0.95).lightened(0.25)
+		var n := 0
+		for p in game.pk:
+			if p.k == 0:
+				n += 1
+		n = mini(n, 700)
+		var cap := (int(n + 63) / 64) * 64
+		if orb_buf.size() != cap * 12:
+			orb_buf.resize(cap * 12)
+			orb.instance_count = cap
+		var i := 0
+		for p in game.pk:
+			if p.k != 0 or i >= n:
+				continue
+			var s: float = 3.0 + minf(4.0, p.v * 0.6)
+			var o := i * 12
+			orb_buf[o] = s; orb_buf[o + 1] = 0.0; orb_buf[o + 3] = p.x; orb_buf[o + 4] = 0.0; orb_buf[o + 5] = s; orb_buf[o + 7] = p.y
+			orb_buf[o + 8] = c.r; orb_buf[o + 9] = c.g; orb_buf[o + 10] = c.b; orb_buf[o + 11] = c.a
+			i += 1
+		if i > 0:
+			orb.buffer = orb_buf
+		orb.visible_instance_count = i
+
 	func setup(shapes: Dictionary, line: Color) -> void:
 		for k in shapes:
 			var poly: PackedVector2Array = shapes[k]
@@ -3115,11 +3183,15 @@ class EnemyLayer extends Node2D:
 		mm.transform_format = MultiMesh.TRANSFORM_2D
 		mm.use_colors = true
 		mm.mesh = mesh
-		mm.instance_count = 700
+		mm.instance_count = 0
 		mm.visible_instance_count = 0
 		# never cull: the bounds would otherwise stay where the first instances were
 		mm.custom_aabb = AABB(Vector3(-5000, -5000, -10), Vector3(10000, 10000, 20))
 		return mm
+
+	var ob := {}
+	var bb := {}
+	var eb := PackedFloat32Array()
 
 	func refresh() -> void:
 		var I: Dictionary = game.isle
@@ -3127,57 +3199,74 @@ class EnemyLayer extends Node2D:
 		var line := Color(I.line)
 		var acc := Color(I.acc)
 		var ice := Color(Data.WP.ice.col)
+		# count first, then fill arrays sized exactly (no 90k-float rebuild every frame)
 		var counts := {}
-		var ob := {}
-		var bb := {}
 		for k in mms:
 			counts[k] = 0
-			ob[k] = PackedFloat32Array()
-			ob[k].resize(700 * 12)
-			bb[k] = PackedFloat32Array()
-			bb[k].resize(700 * 12)
-		var eb := PackedFloat32Array()
-		eb.resize(700 * 12)
-		var ne := 0
+		for e in game.en:
+			counts[e.sh] = mini(700, int(counts.get(e.sh, 0)) + 1)
+		# capacity grows and shrinks in steps of 64 so arrays are rarely rebuilt
+		for k in mms:
+			if not ob.has(k):
+				ob[k] = PackedFloat32Array()
+				bb[k] = PackedFloat32Array()
+			var cap := (int(counts[k] + 63) / 64) * 64
+			if ob[k].size() != cap * 12:
+				ob[k].resize(cap * 12)
+				bb[k].resize(cap * 12)
+				var pair0: Array = mms[k]
+				pair0[0].instance_count = cap
+				pair0[1].instance_count = cap
+			counts[k] = 0
+		var ne := mini(700, game.en.size())
+		var ecap := (int(ne + 63) / 64) * 64
+		if eb.size() != ecap * 12:
+			eb.resize(ecap * 12)
+			eye.instance_count = ecap
+		var qi := 0
 		for e in game.en:
 			var k: int = e.sh
 			var i: int = counts[k]
-			if i >= 700:
+			if (i + 1) * 12 > ob[k].size():
 				continue
 			counts[k] = i + 1
 			var y: float = e.y + (-e.land * 260.0 if e.land > 0 else 0.0)
-			# hit squash: wider and flatter for a moment when struck
 			var sq: float = e.flash
 			var sx: float = e.r * e.face * (1.0 + 0.28 * sq)
+			var sy: float = e.r * (1.0 - 0.2 * sq)
 			var o := i * 12
 			var lc: Color = acc if (e.elite or e.boss) else line
 			var bc: Color = ink
 			if e.slow > 0:
 				bc = ink.lerp(ice, 0.3)
-			if e.flash > 0:
-				bc = bc.lerp(Color.WHITE, e.flash * 0.7)
+			if sq > 0:
+				bc = bc.lerp(Color.WHITE, sq * 0.7)
 			var A: PackedFloat32Array = ob[k]
 			var B: PackedFloat32Array = bb[k]
-			var sy: float = e.r * (1.0 - 0.2 * sq)
 			A[o] = sx; A[o + 1] = 0.0; A[o + 3] = e.x; A[o + 4] = 0.0; A[o + 5] = sy; A[o + 7] = y
 			A[o + 8] = lc.r; A[o + 9] = lc.g; A[o + 10] = lc.b; A[o + 11] = 0.9
 			B[o] = sx; B[o + 1] = 0.0; B[o + 3] = e.x; B[o + 4] = 0.0; B[o + 5] = sy; B[o + 7] = y
 			B[o + 8] = bc.r; B[o + 9] = bc.g; B[o + 10] = bc.b; B[o + 11] = 1.0
-			if ne < 700:
-				var q := ne * 12
+			ob[k] = A
+			bb[k] = B
+			if qi < ne:
+				var q := qi * 12
 				var er: float = maxf(1.5, e.r * 0.13)
 				var ec: Color = acc if e.boss else line
 				eb[q] = er; eb[q + 1] = 0.0; eb[q + 3] = e.x + e.r * 0.35 * e.face; eb[q + 4] = 0.0; eb[q + 5] = er; eb[q + 7] = y - e.r * 0.25
 				eb[q + 8] = ec.r; eb[q + 9] = ec.g; eb[q + 10] = ec.b; eb[q + 11] = 1.0
-				ne += 1
+				qi += 1
 		for k in mms:
 			var pair: Array = mms[k]
-			pair[0].buffer = ob[k]
-			pair[1].buffer = bb[k]
-			pair[0].visible_instance_count = counts[k]
-			pair[1].visible_instance_count = counts[k]
-		eye.buffer = eb
-		eye.visible_instance_count = ne
+			var n: int = counts[k]
+			if n > 0:
+				pair[0].buffer = ob[k]
+				pair[1].buffer = bb[k]
+			pair[0].visible_instance_count = n
+			pair[1].visible_instance_count = n
+		if qi > 0:
+			eye.buffer = eb
+		eye.visible_instance_count = qi
 
 
 class Ground extends Node2D:
