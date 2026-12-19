@@ -183,6 +183,7 @@ var perf_mode := false
 var wave_t := 0.0
 var prof := {}
 var sep_flip := 0
+var far_flip := 0
 var skip_en_draw := false
 var movie_bot := false
 var elayer
@@ -316,10 +317,14 @@ func _terrain() -> void:
 			if Vector2(x - px, y - py).length() > 140:
 				walls.append(Rect2(x, y, rng.randf_range(34, 60), rng.randf_range(22, 34)))
 
+var _arena := Rect2()
+var _arena_ok := false
+
 func arena_rect() -> Rect2:
-	if S.ter == "narrow":
-		return Rect2(-170, -AH / 2, 340, AH)
-	return Rect2(-AW / 2, -AH / 2, AW, AH)
+	if not _arena_ok:
+		_arena = Rect2(-170, -AH / 2, 340, AH) if S.ter == "narrow" else Rect2(-AW / 2, -AH / 2, AW, AH)
+		_arena_ok = true
+	return _arena
 
 # ---------- input ----------
 func joy_begin(p: Vector2) -> void:
@@ -746,13 +751,17 @@ func near(x: float, y: float, rad: float) -> Array:
 	return out
 
 func _enemies(dt: float) -> void:
+	var q0 := Time.get_ticks_usec()
 	_grid_build()
+	if perf_mode:
+		prof["e_grid"] = prof.get("e_grid", 0) + Time.get_ticks_usec() - q0
 	var A := arena_rect()
 	var wall_m := float(M.get("wall", 1.0))
 	var chill_m := 1.0 - float(M.get("chill", 0.0))
 	var dt0 := dt
 	var idx := 0
-	var flip := sep_flip
+	far_flip = 1 - far_flip
+	var flip := far_flip
 	for e in en:
 		idx += 1
 		if e.dead:
@@ -959,12 +968,15 @@ func _enemies(dt: float) -> void:
 				e.kx -= mx * 260.0
 				e.ky -= my * 260.0
 				damage(e, 4.0 * dmg_mul, "body", 0.0, 0.0)
+	var q1 := Time.get_ticks_usec()
+	if perf_mode:
+		prof["e_main"] = prof.get("e_main", 0) + q1 - q0
 	# separation: neighbours from the grid cells directly, half the crowd per frame
-	sep_flip = 1 - sep_flip
+	sep_flip = (sep_flip + 1) % 3
 	var sidx := 0
 	for e in en:
 		sidx += 1
-		if e.dead or e.boss or (sidx & 1) == sep_flip:
+		if e.dead or e.boss or (sidx % 3) != sep_flip:
 			continue
 		var cx0 := int(floor(e.x / 48.0))
 		var cy0 := int(floor(e.y / 48.0))
@@ -982,9 +994,11 @@ func _enemies(dt: float) -> void:
 					var d2 := dx * dx + dy * dy
 					if d2 < rr * rr and d2 > 0.01:
 						var d := sqrt(d2)
-						var push := (rr - d) * 0.5 / d
+						var push := (rr - d) * 0.6 / d
 						e.x += dx * push
 						e.y += dy * push
+	if perf_mode:
+		prof["e_sep"] = prof.get("e_sep", 0) + Time.get_ticks_usec() - q1
 	en = en.filter(func(e): return not e.dead)
 
 var wall_cells := {}
