@@ -343,9 +343,17 @@ func joy_end() -> void:
 	joy_v = Vector2.ZERO
 
 # ---------- main loop ----------
+var low_q := false
+var slow_acc := 0.0
+
 func _process(delta: float) -> void:
 	if paused or over or bot:
 		return
+	# slow device: after ~2 s of frames over 22 ms, cut particles, numbers and enemy details
+	if not low_q and not perf_mode:
+		slow_acc = maxf(0.0, slow_acc + (delta - 0.022))
+		if slow_acc > 0.5:
+			low_q = true
 	# one simulation step per frame (variable dt, capped) so a slow frame never triggers extra work
 	step(minf(delta, 1.0 / 30.0))
 	_cam_update(delta)
@@ -1831,7 +1839,7 @@ func _boom(x: float, y: float, R: float, d: float, c: Color) -> void:
 
 # ---------- particles ----------
 func _part(x: float, y: float, vx: float, vy: float, life: float, r: float, c: Color, k: int) -> void:
-	if parts.size() >= 500:
+	if parts.size() >= (160 if low_q else 500):
 		return
 	var p := Part.new()
 	p.x = x
@@ -1858,7 +1866,7 @@ func _ring(x: float, y: float, r0: float, r1: float, life: float, c: Color, w: f
 		rings.append([x, y, r0, r1, life, life, c, w])
 
 func _text(x: float, y: float, s: String, c: Color, size: int) -> void:
-	if texts.size() < 60:
+	if texts.size() < (20 if low_q else 60):
 		texts.append([x, y, s, c, 0.8, size])
 
 func _fx(dt: float) -> void:

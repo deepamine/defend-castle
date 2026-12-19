@@ -164,7 +164,7 @@ func show_title() -> void:
 	v.add_child(btn(tr("B_CHARS"), func(): show_chars()))
 	v.add_child(btn(tr("B_UPGRADES"), func(): show_upgrades()))
 	v.add_child(btn(tr("B_SETTINGS"), func(): show_settings(show_title)))
-	v.add_child(lab(tr("L_PARTS") % Store.parts, 18, K.DIM))
+	v.add_child(lab(tr("L_PARTS") % Store.parts, 20, K.DIM))
 
 # ---------- map ----------
 func show_map() -> void:
@@ -190,7 +190,7 @@ func show_map() -> void:
 			var I: Dictionary = Data.ISLES[cur_isle]
 			var box := VBoxContainer.new()
 			box.add_child(lab(tr("ISLE_" + I.id), 26, Color(I.acc)))
-			box.add_child(lab(tr("ISLE_" + I.id + "_STORY"), 18, K.INK))
+			box.add_child(lab(tr("ISLE_" + I.id + "_STORY"), 20, K.INK))
 			row = HFlowContainer.new()
 			row.add_theme_constant_override("h_separation", 10)
 			row.add_theme_constant_override("v_separation", 10)
@@ -247,23 +247,23 @@ func show_intro(si: int) -> void:
 	v.add_child(btn(tr("B_BACK"), show_map))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
-	box.add_child(lab(tr("ISLE_" + I.id) + "  " + Data.label(si), 20, Color(I.acc)))
+	box.add_child(lab(tr("ISLE_" + I.id) + "  " + Data.label(si), 21, Color(I.acc)))
 	box.add_child(lab(tr("STG_%d" % si), 34))
 	if _isle_first(si):
-		box.add_child(lab(tr("ISLE_" + I.id + "_STORY"), 20))
+		box.add_child(lab(tr("ISLE_" + I.id + "_STORY"), 21))
 	var h := ter_hint(st)
 	if h != "":
-		box.add_child(lab(h, 20, K.ACC))
+		box.add_child(lab(h, 21, K.ACC))
 	var nl := new_line(si)
 	if nl != "":
-		box.add_child(lab(tr("L_NEW") + "  " + nl, 18, K.INK))
-	box.add_child(lab(tr("L_SURVIVE") % int(st.len) + ("" if st.t != "b" else ". " + tr("L_DEFEAT_BOSS") % tr("BOSS_" + Data.BOSSES[I.boss].id)), 18, K.DIM))
+		box.add_child(lab(tr("L_NEW") + "  " + nl, 20, K.INK))
+	box.add_child(lab(tr("L_SURVIVE") % int(st.len) + ("" if st.t != "b" else ". " + tr("L_DEFEAT_BOSS") % tr("BOSS_" + Data.BOSSES[I.boss].id)), 20, K.DIM))
 	v.add_child(panel(box, I.base))
 	var c: Dictionary = Data.char_by_id(Store.hero)
 	var cb := VBoxContainer.new()
 	cb.add_child(lab(tr("L_CHAR") + "  " + tr("CH_" + c.id), 22, c.col))
-	cb.add_child(lab(tr("CH_" + c.id + "_RULE"), 18))
-	cb.add_child(lab(tr("L_WEAK") + "  " + tr("CH_" + c.id + "_WEAK"), 18, K.DIM))
+	cb.add_child(lab(tr("CH_" + c.id + "_RULE"), 20))
+	cb.add_child(lab(tr("L_WEAK") + "  " + tr("CH_" + c.id + "_WEAK"), 20, K.DIM))
 	v.add_child(panel(cb))
 	v.add_child(btn(tr("B_CHANGE_CHAR"), func(): show_chars(func(): show_intro(si))))
 	var gap := Control.new()
@@ -302,8 +302,8 @@ func show_chars(back: Callable = Callable()) -> void:
 		name_row.add_child(nm)
 		box.add_child(name_row)
 		if open:
-			box.add_child(lab(tr("L_RULE") + "  " + tr("CH_" + c.id + "_RULE"), 18))
-			box.add_child(lab(tr("L_WEAK") + "  " + tr("CH_" + c.id + "_WEAK"), 18, K.DIM))
+			box.add_child(lab(tr("L_RULE") + "  " + tr("CH_" + c.id + "_RULE"), 20))
+			box.add_child(lab(tr("L_WEAK") + "  " + tr("CH_" + c.id + "_WEAK"), 20, K.DIM))
 			var id: String = c.id
 			var b := btn(tr("B_PICK"), func():
 				Store.hero = id
@@ -312,7 +312,7 @@ func show_chars(back: Callable = Callable()) -> void:
 			b.custom_minimum_size.y = 52
 			box.add_child(b)
 		else:
-			box.add_child(lab(tr("L_LOCKED") % Data.label(maxi(0, int(c.unlock) - 1)), 18, K.DIM))
+			box.add_child(lab(tr("L_LOCKED") % Data.label(maxi(0, int(c.unlock) - 1)), 20, K.DIM))
 		list.add_child(panel(box, K.PANEL if open else K.DARK))
 
 # ---------- upgrades ----------
@@ -335,7 +335,7 @@ func show_upgrades() -> void:
 		var tb := VBoxContainer.new()
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.add_child(lab(tr("UP_" + k) + "  %d/%d" % [l, u.max], 22))
-		tb.add_child(lab(tr("UP_" + k + "_D"), 17, K.DIM))
+		tb.add_child(lab(tr("UP_" + k + "_D"), 19, K.DIM))
 		box.add_child(tb)
 		var cost := Data.up_cost(k, l)
 		var b := btn(str(cost) if l < u.max else tr("L_MAX"), func():
@@ -390,8 +390,8 @@ func show_settings(back: Callable) -> void:
 		grid.add_child(b)
 	list.add_child(grid)
 	list.add_child(spacer(10))
-	list.add_child(lab(tr("S_PRIVACY"), 17, K.DIM))
-	list.add_child(lab(tr("S_VERSION") % VERSION, 15, K.DIM))
+	list.add_child(lab(tr("S_PRIVACY"), 19, K.DIM))
+	list.add_child(lab(tr("S_VERSION") % VERSION, 17, K.DIM))
 
 # ---------- game ----------
 func start_stage(si: int, hero := "") -> void:
@@ -501,11 +501,11 @@ func pause() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	box.add_child(lab(tr("L_PAUSED"), 32))
-	box.add_child(lab(Data.label(game.si) + "  " + tr("STG_%d" % game.si), 18, K.DIM))
+	box.add_child(lab(Data.label(game.si) + "  " + tr("STG_%d" % game.si), 20, K.DIM))
 	var held := []
 	for k in game.wp:
 		held.append(tr("W_" + k) + " " + str(game.wp[k]))
-	box.add_child(lab(", ".join(held), 17, K.INK))
+	box.add_child(lab(", ".join(held), 19, K.INK))
 	box.add_child(btn(tr("B_RESUME"), func(): _close_overlay(), true))
 	box.add_child(btn(tr("B_SOUND_TOGGLE") + "  " + (tr("S_ON") if Store.snd else tr("S_OFF")), func():
 		Store.snd = not Store.snd
@@ -606,17 +606,17 @@ func _on_end(win: bool, info: Dictionary) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	box.add_child(lab(tr("L_CLEAR") if win else tr("L_DOWN"), 36, K.ACC if win else K.RED))
-	box.add_child(lab(Data.label(si) + "  " + tr("STG_%d" % si), 20))
+	box.add_child(lab(Data.label(si) + "  " + tr("STG_%d" % si), 21))
 	if win and _isle_last(si):
-		box.add_child(lab(tr("ISLE_" + Data.ISLES[Data.STAGES[si].i].id + "_END"), 18))
-	box.add_child(lab(tr("R_STATS") % [int(info.t), info.kills, info.lv, info.wall], 18, K.DIM))
-	box.add_child(lab(tr("R_PARTS") % reward, 20, K.ACC))
+		box.add_child(lab(tr("ISLE_" + Data.ISLES[Data.STAGES[si].i].id + "_END"), 20))
+	box.add_child(lab(tr("R_STATS") % [int(info.t), info.kills, info.lv, info.wall], 20, K.DIM))
+	box.add_child(lab(tr("R_PARTS") % reward, 21, K.ACC))
 	for c in newc:
-		box.add_child(lab(tr("R_NEWCHAR") % tr("CH_" + c), 20, Data.char_by_id(c).col))
+		box.add_child(lab(tr("R_NEWCHAR") % tr("CH_" + c), 21, Data.char_by_id(c).col))
 	if win and si + 1 < Data.stage_count():
 		box.add_child(btn(tr("B_NEXT"), func(): _close_overlay(); show_intro(si + 1), true))
 	elif win:
-		box.add_child(lab(tr("ENDING"), 18))
+		box.add_child(lab(tr("ENDING"), 20))
 	box.add_child(btn(tr("B_RETRY"), func(): _close_overlay(); start_stage(si), not win))
 	box.add_child(btn(tr("B_MAP"), func(): _close_overlay(); show_map()))
 	_overlay(box)
@@ -911,7 +911,7 @@ class SlotUI extends RefCounted:
 			row.add_child(r)
 			reels.append(r)
 		box.add_child(row)
-		info = main.lab(main.tr("L_SLOT_RULE"), 16, K2.DIM)
+		info = main.lab(main.tr("L_SLOT_RULE"), 18, K2.DIM)
 		box.add_child(info)
 		lever = main.btn(main.tr("B_PULL"), _pull, true)
 		box.add_child(lever)
