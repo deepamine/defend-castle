@@ -103,6 +103,9 @@ func _ready() -> void:
 		_run_savetest()
 		get_tree().quit()
 		return
+	if args.has("ults"):
+		_run_ults.call_deferred()
+		return
 	if args.has("firstmin"):
 		_run_firstmin.call_deferred()
 		return
@@ -507,7 +510,11 @@ func start_stage(si: int, hero := "", resuming := false) -> void:
 	game.ended.connect(_on_end)
 	game.want_slot.connect(_on_slot)
 	_build_hud()
-	if game.pend > 0 and not resuming:
+	var capture := false
+	for a in ["movie", "store", "fx", "shots", "ults", "firstmin", "resumetest", "soak"]:
+		if args.has(a):
+			capture = true
+	if game.pend > 0 and not resuming and not capture:
 		_on_slot.call_deferred(game.pend)
 	if si == 0 and not Store.seen_tips.has("move"):
 		game.callout(tr("T_MOVE"))
@@ -1072,6 +1079,9 @@ func _run_fx() -> void:
 	game.bot = true
 	game.wp = {fist = 5, chain = 4, saw = 3, acid = 3, armor = 1, coil = 1, tgun = 1, twall = 1}
 	_build_hud_refresh()
+	game.pinv = 1e9
+	if game.wp.has("slot_dummy"):
+		pass
 	_sim(game.boss_at - 1.0)
 	game.ult = 0.0
 	game.banner_t = 0.0
@@ -1187,6 +1197,27 @@ func _run_soak() -> void:
 		last = Time.get_ticks_usec()
 	f.store_line("end")
 	f.close()
+	get_tree().quit()
+
+func _run_ults() -> void:
+	# every hero's ultimate, 0.3 s after it fires
+	shots_dir = args.ults
+	Store.snd = false
+	for c in Data.CHARS:
+		start_stage(12, c.id)
+		game.pend = 0
+		await get_tree().process_frame
+		_close_overlay()
+		game.want_slot.disconnect(_on_slot)
+		game.pinv = 1e9
+		game.bot = true
+		_sim(8.0)
+		game.bot = false
+		game.movie_bot = true
+		game.ult = 1.0
+		game.use_ult()
+		await get_tree().create_timer(0.3).timeout
+		await _shot("ult_" + c.id)
 	get_tree().quit()
 
 func _run_firstmin() -> void:

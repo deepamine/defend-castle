@@ -42,7 +42,7 @@ S_LANG_ZH,繁體中文,繁體中文,繁體中文,繁體中文
 S_LANG_JA,日本語,日本語,日本語,日本語
 S_PRIVACY,"이 게임은 개인정보를 모으지 않아요. 광고와 인앱 결제가 없고, 인터넷 없이 돌아가요. 진행과 설정은 이 기기에만 저장돼요.","This game collects no personal data. No ads, no in-app purchases, and it runs offline. Progress and settings stay on this device.",本遊戲不蒐集任何個人資料。沒有廣告與應用程式內購買，可離線遊玩。進度與設定只存在這台裝置上。,このゲームは個人情報を集めません。広告もアプリ内課金もなく、オフラインで遊べます。進行と設定はこの端末にだけ保存されます。
 S_VERSION,버전 %s,Version %s,版本 %s,バージョン %s
-T_MOVE,화면 어디든 끌어서 움직여요. 공격은 저절로 나가요,Drag anywhere to move. Attacks fire on their own,在畫面任意處拖曳移動，攻擊會自動發出,画面のどこでもドラッグで移動。攻撃は自動
+T_MOVE,어디든 끌면 움직여요. 공격은 저절로,Drag anywhere to move. Attacks are automatic,任意拖曳即可移動，攻擊自動,どこでもドラッグで移動、攻撃は自動
 L_PAUSED,잠깐 멈춤,Paused,暫停,一時停止
 B_RESUME,계속,Resume,繼續,つづける
 B_SOUND_TOGGLE,소리,Sound,音效,サウンド
@@ -58,14 +58,14 @@ B_MAP,지도,Map,地圖,地図
 ENDING,"마지막 기체가 하늘 너머로 물러갔어요. 파랑새들이 돌아오고, 모두 파란집으로 가는 배에 올라요.","The last bot retreats beyond the sky. The bluebirds return, and everyone boards the boat home.",最後一台機體退到了天空彼端。青鳥們回來了，大家搭上回藍色之家的船。,最後の機体が空の向こうへ退いた。あおい鳥が戻り、みんなは青い家へ向かう船に乗る。
 L_LEVEL,레벨 %d,Level %d,等級 %d,レベル %d
 L_PULL,레버를 당겨요,Pull the lever,拉下拉桿,レバーを引こう
-L_SLOT_RULE,"멈춘 칸 하나를 골라요. 한 칸 +1, 두 칸 겹침 +3, 세 칸 겹침은 잭팟(Lv3 이상 무기는 바로 진화)","Pick one reel. Single +1, a pair +3, three alike is a jackpot (weapons at Lv3+ evolve at once)",選一格。單格 +1，兩格相同 +3，三格相同是頭獎（Lv3 以上的武器立刻進化）,止まった枠をひとつ選ぶ。1枠 +1、2枠そろい +3、3枠そろいはジャックポット（Lv3以上の武器は即進化）
+L_SLOT_RULE,"한 칸 +1, 두 칸 겹침 +3, 세 칸은 잭팟(Lv3 이상 무기 진화)","Single +1, pair +3, three alike is a jackpot (Lv3+ weapons evolve)",單格 +1，兩格相同 +3，三格是頭獎（Lv3 以上武器進化）,1枠 +1、2枠そろい +3、3枠そろいは大当たり（Lv3以上の武器は進化）
 B_PULL,당기기,Pull,拉,引く
 B_REROLL,다시 돌리기 %d번,Spin again (%d),重轉（%d）,もう一回（%d）
-L_JACK_EVO,잭팟 진화,Jackpot evolve,頭獎進化,ジャックポット進化
-L_JACK,잭팟,Jackpot,頭獎,ジャックポット
+L_JACK_EVO,잭팟 진화,Jackpot evolve,頭獎進化,大当たり進化
+L_JACK,잭팟,Jackpot,頭獎,大当たり
 L_PAIR,겹침,Pair,重疊,そろい
 L_NEWITEM,새로,New,新,新規
-L_JACKPOT,세 칸 겹침! 잭팟,Three alike! Jackpot,三格相同！頭獎,3つそろい！ジャックポット
+L_JACKPOT,세 칸 겹침! 잭팟,Three alike! Jackpot,三格相同！頭獎,3つそろい！大当たり
 L_DOUBLE,두 칸 겹침!,A pair!,兩格相同！,2つそろい！
 L_CHOOSE,하나를 골라요,Pick one,選一個,ひとつ選ぶ
 H_BOSS_IN,보스까지 %d,Boss in %d,頭目倒數 %d,ボスまで %d
@@ -163,7 +163,7 @@ BOSS_hive,도봉 벌집,Dobong Hive,道峰蜂巢,道峰の巣
 BOSS_crown,북한 왕관기,Bukhan Crown,北漢王冠機,北漢王冠機
 BOSS_sky,하늘 수호기,Sky Warden,天空守護機,天空守護機
 CH_romi,로미,Romi,蘿米,ロミ
-CH_romi_RULE,충격 주먹으로 밀어낸 기체가 벽에 부딪히면 피해 1.5배,Bots she knocks into walls take 1.5x damage,被衝擊拳擊飛撞牆的機體受到 1.5 倍傷害,衝撃パンチで壁にぶつけた機体に1.5倍ダメージ
+CH_romi_RULE,밀어낸 기체가 벽에 부딪히면 피해 1.5배,Bots she knocks into walls take 1.5x damage,擊飛撞牆的機體受到 1.5 倍傷害,壁にぶつけた機体に1.5倍ダメージ
 CH_romi_WEAK,구슬을 끌어오는 거리가 30% 짧아요,Orb pickup range is 30% shorter,吸取經驗球的距離短 30%,オーブを引き寄せる距離が30%短い
 CH_aida,아이다,Aida,艾達,アイダ
 CH_aida_RULE,흡수 구슬로 준 피해의 6%만큼 체력을 되찾아요,Heals for 6% of the damage her Drain Orb deals,以吸收球造成傷害的 6% 回復體力,吸収オーブのダメージの6%を回復
@@ -175,16 +175,16 @@ CH_sun,순 할매,Granny Sun,順奶奶,スンばあちゃん
 CH_sun_RULE,"돌풍으로 시작하고, 벽치기 피해가 3배예요",Starts with Gust; wall hits deal 3x damage,以狂風開局，撞牆傷害 3 倍,突風で始まり、壁ドンのダメージが3倍
 CH_sun_WEAK,체력이 절반이에요,Half health,體力只有一半,体力が半分
 CH_bora,보라,Bora,寶拉,ボラ
-CH_bora_RULE,자동 공격이 없어요. 손을 떼면 움직이던 쪽으로 큰 돌을 던져요,No auto attacks. Lift your finger to hurl a big stone the way you moved,沒有自動攻擊。放開手指時朝移動方向丟出大石頭,自動攻撃なし。指をはなすと進んでいた方向へ大きな石を投げる
+CH_bora_RULE,자동 공격 없음. 손을 떼면 큰 돌을 던져요,No auto attacks. Lift your finger to hurl a big stone,沒有自動攻擊，放開手指就丟出大石頭,自動攻撃なし。指をはなすと大きな石を投げる
 CH_bora_WEAK,다른 무기와 포탑을 쓸 수 없어요,Cannot use other weapons or turrets,無法使用其他武器與砲塔,ほかの武器とタレットが使えない
 CH_juno,주노,Juno,朱諾,ジュノ
 CH_juno_RULE,이동 속도가 40% 빨라요,Moves 40% faster,移動速度快 40%,移動速度が40%速い
 CH_juno_WEAK,멈추면 무기가 쉬어요. 움직일 때만 공격해요,Weapons rest when you stop; she only attacks while moving,一停下武器就休息，只有移動時才攻擊,止まると武器が休む。動いている間だけ攻撃
 CH_mujin,무진,Mujin,武鎮,ムジン
-CH_mujin_RULE,연사 포탑과 충격 말뚝을 세우고 시작해요. 포탑을 4개 더 세울 수 있어요,Starts with a Gun Turret and a Shock Post; can build 4 more turrets,開局就有連射砲塔與衝擊樁，可多蓋 4 座砲塔,連射タレットと衝撃杭を建てた状態で始まり、タレットを4つ多く建てられる
+CH_mujin_RULE,"포탑 둘을 세우고 시작, 포탑 4개 더",Starts with two turrets; can build 4 more,開局就有兩座砲塔，可多蓋 4 座,タレット2つで始まり、さらに4つ建てられる
 CH_mujin_WEAK,이동 속도가 35% 느려요,Moves 35% slower,移動速度慢 35%,移動速度が35%遅い
 CH_kit,키트,Kit,基特,キット
-CH_kit_RULE,"16초마다 보급 상자가 떨어지고, 열면 슬롯을 두 번 돌려요",A supply chest drops every 16 s; each one spins the slot twice,每 16 秒掉落補給箱，打開後轉兩次拉霸,16秒ごとに補給箱が落ち、開けるとスロットを2回まわす
+CH_kit_RULE,"16초마다 상자, 열면 슬롯 두 번",A chest every 16 s; each one spins the slot twice,每 16 秒一個補給箱，打開轉兩次拉霸,16秒ごとに補給箱、開けるとスロット2回
 CH_kit_WEAK,레벨 업이 없어요. 구슬 대신 고철이 떨어져요,Never levels up; bots drop scrap instead of orbs,不會升級，機體掉落廢鐵而不是經驗球,レベルアップしない。オーブのかわりにスクラップが落ちる
 CH_seo,서하,Seoha,書夏,ソハ
 CH_seo_RULE,가만히 서 있으면 피해가 2.4배예요,Deals 2.4x damage while standing still,站著不動時傷害 2.4 倍,じっと立っているとダメージ2.4倍
@@ -193,7 +193,7 @@ CH_hana,하나,Hana,哈娜,ハナ
 CH_hana_RULE,모든 피해가 2배예요,All damage doubled,所有傷害加倍,すべてのダメージが2倍
 CH_hana_WEAK,체력이 35%뿐이에요,Only 35% health,體力只有 35%,体力が35%しかない
 CH_ollie,올리,Ollie,歐利,オリー
-CH_ollie_RULE,새 무리가 곁을 돌아요. 기체를 6마리 쓰러뜨릴 때마다 새가 늘어요,A flock circles him and grows by one bird every 6 kills,鳥群在身邊盤旋，每擊倒 6 台機體就多一隻鳥,鳥の群れがまわりを飛び、6体倒すごとに1羽ふえる
+CH_ollie_RULE,"새 무리가 곁을 돌고, 6번 처치마다 한 마리씩 늘어요",A flock circles him and grows every 6 kills,鳥群盤旋身邊，每擊倒 6 台多一隻,鳥の群れがまわりを飛び、6体倒すごとに増える
 CH_ollie_WEAK,무기 칸이 2개예요,Only 2 weapon slots,只有 2 個武器欄,武器枠が2つ
 CH_mira,미라,Mira,米拉,ミラ
 CH_mira_RULE,화면의 모든 구슬을 끌어와요,Pulls in every orb on the field,吸取場上所有經驗球,フィールドのオーブをすべて引き寄せる
@@ -284,7 +284,7 @@ UP_rr_D,슬롯 다시 돌리기 +1번,One more slot re-spin,拉霸重轉次數 +
 UP_start,출격 준비,Ready to Sortie,出擊準備,出撃準備
 UP_start_D,2번째 스테이지부터 무기 하나를 더 들고 시작해요,"From stage 2 on, start with one extra weapon",從第 2 關起多帶一把武器出發,2ステージ目から武器をひとつ多く持って出発
 R_WALL,벽치기,Wall hits,撞牆,壁ドン
-T_WALL_HINT,돌 옆에 서 보세요. 밀려난 기체가 돌에 부딪히면 크게 다쳐요,Stand by a stone: bots knocked into it take big damage,站在石頭旁，被擊飛的機體撞上石頭會受重傷,石のそばに立とう。押し出された機体が石にぶつかると大ダメージ
+T_WALL_HINT,돌 옆에 서요. 돌에 부딪힌 기체는 크게 다쳐요,Stand by a stone: bots knocked into it take big damage,站在石頭旁，撞上石頭的機體會受重傷,石のそばに立とう。石にぶつかった機体は大ダメージ
 EV_supply,보급 상자가 떨어져요. 금빛 원으로 가요,A supply crate is dropping. Go to the gold circle,補給箱即將落下，前往金色圓圈,補給箱が落ちてくる。金色の円へ
 EV_fog,안개가 밀려와요. 가까이 붙지 마요,Fog rolls in. Keep your distance,濃霧湧來，別讓機體靠太近,霧が出てきた。近づかせないで
 EV_bounty,현상금 기체가 나타났어요. 금빛 고리를 노려요,A bounty bot appeared. Hunt the gold ring,懸賞機體出現了，鎖定金色圓環,賞金機体が現れた。金色の輪をねらえ
@@ -300,7 +300,7 @@ ULT_freeze,시간 정지,Time Stop,時間停止,時間停止
 B_ULT,궁극기,ULT,大招,必殺
 EV_tide,물이 불어나요. 물에서는 느려져요,The water is rising. Water slows you,水位上漲，在水中會變慢,水かさが増す。水の中は遅くなる
 EV_strike,폭격이 쏟아져요. 붉은 원에서 벗어나요,Airstrike incoming. Leave the red circles,轟炸來襲，離開紅色圓圈,爆撃が来る。赤い円から離れて
-EV_cage,돌담 우리가 솟았어요. 빈틈으로 나가거나 벽치기를 노려요,A stone cage rises. Slip out the gap or use the walls,石牆牢籠升起。從缺口離開，或利用撞牆,石垣の檻がせり上がる。すき間から出るか壁ドンをねらえ
+EV_cage,돌담 우리가 솟아요. 빈틈으로 나가거나 벽치기를,"A stone cage rises. Slip out the gap, or use the walls",石牆牢籠升起，從缺口離開或利用撞牆,石垣の檻が出現。すき間から出るか壁ドンを
 EVN_tide,사건: 물결,Event: Rising tide,事件：漲潮,イベント：満ち潮
 EVN_strike,사건: 폭격,Event: Airstrike,事件：轟炸,イベント：爆撃
 EVN_cage,사건: 우리,Event: Cage,事件：牢籠,イベント：檻

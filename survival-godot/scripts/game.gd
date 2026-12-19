@@ -1409,6 +1409,7 @@ func _boss_ai(e: En, dt: float, dist: float, mx: float, my: float) -> void:
 		e.atk_i += 1
 		e.st = 1
 		e.st_t = 1.2
+		var n0 := warns.size()
 		_text(e.x, e.y - e.r - 20, tr("ATK_" + a), Color(0.95, 0.4, 0.3), 18)
 		match a:
 			"stomp":
@@ -1433,6 +1434,14 @@ func _boss_ai(e: En, dt: float, dist: float, mx: float, my: float) -> void:
 				for i in 6:
 					var an := TAU * i / 6.0
 					_spawn_at("walker", e.x + cos(an) * (e.r + 30), e.y + sin(an) * (e.r + 30))
+					_ring(e.x + cos(an) * (e.r + 30), e.y + sin(an) * (e.r + 30), 30, 4, 0.4, Color(0.85, 0.3, 0.25), 2)
+		# later islands: a slightly longer, more readable warning with rotating marks
+		if e.bid >= 4:
+			for i in range(n0, warns.size()):
+				warns[i]["late"] = true
+				warns[i].t += 0.15
+				warns[i].mx += 0.15
+			_ring(e.x, e.y, e.r * 3.0, e.r, 0.5, Color(0.85, 0.3, 0.25, 0.8), 3)
 
 func _boss_land(e: En) -> void:
 	big_moment(e.x, e.y, Color(isle.acc), 0.7)
@@ -1796,7 +1805,8 @@ func _shoot(k: String, a: float, spd: float, r: float, dmg: float, life: float, 
 	pr_list.append(p)
 	# muzzle flash, bigger at higher levels
 	if not low_q and Data.WP.has(k) and parts.size() < 420:
-		_part(px + cos(a) * (pr + 4), py + sin(a) * (pr + 4), cos(a) * 60, sin(a) * 60, 0.12, 4.0 + l * 0.8, Color(Data.WP[k].col).lightened(0.3), 0)
+		var mc: Color = ch.col if k == ch.w else Color(Data.WP[k].col)
+		_part(px + cos(a) * (pr + 4), py + sin(a) * (pr + 4), cos(a) * 60, sin(a) * 60, 0.12, (5.0 if k == ch.w else 4.0) + l * 0.8, mc.lightened(0.3), 0)
 	if pr_list.size() > 260:
 		pr_list.pop_front()
 	return p
@@ -2301,6 +2311,7 @@ func _fx(dt: float) -> void:
 		l[2] -= dt
 	lines = lines.filter(func(l): return l[2] > 0)
 	frame_glow = maxf(0.0, frame_glow - dt * 1.2)
+	sig_cd -= dt
 	banner_t = maxf(0.0, banner_t - dt)
 	dark = maxf(0.0, dark - dt * 0.8)
 	for d in dying:
@@ -2321,6 +2332,7 @@ func _fx(dt: float) -> void:
 			big_moment(d.x, d.y, Color(isle.acc), 1.0)
 			_ring(d.x, d.y, 10, 1100, 1.4, Color(isle.acc), 12)
 			_rays(d.x, d.y, 30, d.r, 900, 1.3, Color(1, 1, 1, 0.9), 6)
+			_boss_death_sig(d)
 			_decal(d.x, d.y, d.r * 2.2, d.r * 1.1, 20.0, Color(isle.ink), 0)
 			show_banner(tr("T_BOSS_DOWN"), tr("BOSS_" + Data.BOSSES[isle.boss].id), Color(isle.acc), 2.0)
 			Sfx.play("boom")
@@ -2360,6 +2372,38 @@ func big_moment(x: float, y: float, c: Color, power: float) -> void:
 	_rays(x, y, 10 + int(14 * power), 30, 260 + 420 * power, 0.6 + 0.4 * power, c, 7 + 6 * power)
 	_burst(x, y, int(16 + 20 * power), 380 * (0.6 + power), c, 0.8, 3.5, 2)
 	_burst(x, y, int(10 + 10 * power), 260, Color(1, 1, 1), 0.5, 2.5, 0)
+
+## Each later boss breaks apart in its own way (shards, drones, crown pieces, feathers).
+func _boss_death_sig(d: Dictionary) -> void:
+	var bid: int = isle.boss
+	var acc := Color(isle.acc)
+	for i in 3 + bid / 2:
+		_ring(d.x, d.y, 10, 300 + i * 160, 0.9 + i * 0.25, acc if i % 2 == 0 else Color(1, 1, 1, 0.8), 6)
+	for i in 16 + bid * 4:
+		var a := rng.randf() * TAU
+		var sp := rng.randf_range(200, 620)
+		_part(d.x, d.y, cos(a) * sp, sin(a) * sp, rng.randf_range(0.7, 1.4), rng.randf_range(5, 10), Color(isle.mk2).lightened(0.2), 1)
+	match bid:
+		4:
+			for i in 4:
+				_ring(d.x, d.y, 20, 500, 0.8 + i * 0.2, [acc, Color(0.85, 0.3, 0.25), Color(1, 1, 1), Color(isle.line)][i], 5)
+		5:
+			for i in 10:
+				var a := TAU * i / 10.0
+				_line(Vector2(d.x, d.y), Vector2(d.x, d.y) + Vector2(cos(a), sin(a)) * 420, 0.6, acc, 5.0)
+		6:
+			for i in 30:
+				var a := rng.randf() * TAU
+				_part(d.x, d.y, cos(a) * 380, sin(a) * 380, 1.2, 4, Color(isle.line), 1)
+		7:
+			for i in 20:
+				var a := rng.randf() * TAU
+				_part(d.x, d.y, cos(a) * 300, sin(a) * 300 - 200, 1.6, 7, acc, 1)
+		8:
+			for i in 40:
+				var a := rng.randf() * TAU
+				_part(d.x, d.y, cos(a) * 240, sin(a) * 240, 2.0, 4, Color(1, 1, 1, 0.95), 0)
+			_rays(d.x, d.y, 48, d.r, 1400, 1.8, acc, 8)
 
 func _line(a: Vector2, b: Vector2, life: float, c: Color, w: float) -> void:
 	if lines.size() < (30 if low_q else 80):
@@ -2420,6 +2464,40 @@ func _kill_fx(e: En, src: String) -> void:
 			pass
 	if e.elite:
 		_rays(e.x, e.y, 10, e.r, e.r + 90, 0.45, Color(isle.acc), 5)
+	if (src == ch.w or src == "ult") and sig_cd <= 0.0:
+		sig_cd = 0.06
+		_hero_sig(e)
+
+var sig_cd := 0.0
+
+## A small mark of the hero on each defeat by the hero's own weapon.
+func _hero_sig(e: En) -> void:
+	var c: Color = ch.col
+	var p := Vector2(e.x, e.y)
+	match ch.id:
+		"romi", "tae", "mujin":
+			_ring(e.x, e.y, 2, e.r + 12, 0.22, c, 4)
+		"aida":
+			for i in 3:
+				_part(e.x, e.y, rng.randf_range(-40, 40), rng.randf_range(-90, -40), 0.6, 3, Color(0.85, 0.3, 0.27), 0)
+		"finn", "rin":
+			for i in 4:
+				var a := TAU * i / 4.0 + 0.4
+				_line(p, p + Vector2(cos(a), sin(a)) * (e.r + 8), 0.25, Color(0.85, 0.94, 1.0), 2.0)
+		"sun", "juno":
+			_line(p - Vector2(e.r + 6, 0), p + Vector2(e.r + 6, 0), 0.2, Color(c, 0.9), 2.0)
+		"bora", "dodam":
+			_burst(e.x, e.y, 4, 160, Color(isle.mk2).lightened(0.3), 0.5, 3.5, 1)
+		"kit":
+			_part(e.x, e.y, 0, -70, 0.6, 3.5, Color(0.94, 0.82, 0.44), 1)
+		"seo":
+			_line(p, p + Vector2(0, -40), 0.3, Color(c, 0.8), 3.0)
+		"hana":
+			_part(e.x, e.y - 4, 0, -80, 0.5, 4, Color(1.0, 0.55, 0.25), 0)
+		"ollie":
+			_part(e.x, e.y, rng.randf_range(-60, 60), -60, 0.6, 3, Color(0.18, 0.48, 1.0), 1)
+		"mira":
+			_ring(e.x, e.y, e.r + 14, 2, 0.25, Color(0.85, 0.3, 0.27), 2)
 
 # ---------- hero ultimate ----------
 const ULT_OF := {romi = "quake", sun = "quake", tae = "quake", mujin = "quake", bora = "quake", dodam = "quake", aida = "vortex", mira = "vortex", ollie = "vortex", kit = "vortex", juno = "vortex", finn = "freeze", seo = "freeze", rin = "freeze", hana = "freeze"}
@@ -2440,6 +2518,7 @@ func use_ult() -> void:
 	Sfx.play("boom", 0.8)
 	Store.buzz(120)
 	pinv = maxf(pinv, 1.0)
+	_ult_flourish()
 	var dm := dmg_mul * _amp() * (1.0 + 0.1 * Data.scale(si))
 	match ult_kind:
 		"quake":
@@ -2467,6 +2546,71 @@ func use_ult() -> void:
 					o.stun = maxf(o.stun, 3.0)
 					o.slow = 3.5
 			_rays(px, py, 36, 40, 600, 1.0, Color(Data.WP.ice.col), 5)
+
+## Each hero's ultimate gets its own picture on top of the shared effect.
+func _ult_flourish() -> void:
+	var c: Color = ch.col
+	var P := Vector2(px, py)
+	match ch.id:
+		"romi":
+			# three fist prints punched into the ground
+			for i in 3:
+				var a := TAU * i / 3.0 + 0.5
+				_decal(px + cos(a) * 70, py + sin(a) * 70, 22, 18, 5.0, Color(isle.ink), 0)
+				_ring(px + cos(a) * 70, py + sin(a) * 70, 4, 60, 0.5, c, 6)
+		"aida":
+			for i in 24:
+				var a := TAU * i / 24.0
+				_part(px, py, cos(a) * 260, sin(a) * 260, 0.8, 4, Color(0.85, 0.3, 0.27), 0)
+		"finn", "rin":
+			for i in 12:
+				var a := TAU * i / 12.0
+				_line(P + Vector2(cos(a), sin(a)) * 30, P + Vector2(cos(a), sin(a)) * 170, 0.7, Color(0.8, 0.92, 1.0), 3.0)
+			if ch.id == "rin":
+				for i in 6:
+					var a := TAU * i / 6.0
+					pops.append([px + cos(a) * 50, py + sin(a) * 50, pr, 0, 1.0, 0.16])
+		"sun", "juno":
+			for i in 16:
+				var a := TAU * i / 16.0
+				var o := Vector2(cos(a), sin(a))
+				_line(P + o * 40, P + o.rotated(0.5) * 220, 0.5, Color(c, 0.9), 2.0)
+		"bora", "dodam":
+			for i in 10:
+				var a := rng.randf() * TAU
+				var d := rng.randf_range(60, 220)
+				warns.append({k = "meteor", x = px + cos(a) * d, y = py + sin(a) * d, r = 40.0, t = 0.3 + i * 0.07, mx = 0.6, dmg = 18.0 * dmg_mul, lv = 6})
+		"mujin":
+			for i in 3:
+				_ring(px, py, 20, 120 + i * 60, 0.6 + i * 0.15, Color(isle.mk2).lightened(0.3), 8)
+			_rays(px, py, 12, 60, 140, 0.6, Color(isle.line), 10)
+		"kit":
+			for i in 40:
+				var a := rng.randf() * TAU
+				var sp := rng.randf_range(150, 480)
+				_part(px, py, cos(a) * sp, sin(a) * sp - 160, 1.0, 4, Color(0.94, 0.82, 0.44), 1)
+		"seo":
+			for i in 8:
+				_line(Vector2(px - 30 + i * 8, py + 40), Vector2(px - 30 + i * 8, py - 420), 0.6, Color(c, 0.6), 4.0)
+		"hana":
+			for i in 3:
+				_ring(px, py, 10, 150 + i * 70, 0.5 + i * 0.12, Color(1.0, 0.55, 0.25), 9)
+			for i in 20:
+				var a := TAU * i / 20.0
+				_part(px + cos(a) * 60, py + sin(a) * 60, 0, -90, 0.9, 4, Color(1.0, 0.55, 0.25), 0)
+		"ollie":
+			for i in 18:
+				var a := TAU * i / 18.0
+				_part(px, py, cos(a) * 300, sin(a) * 300, 0.9, 4, Color(0.18, 0.48, 1.0), 1)
+		"mira":
+			for i in 4:
+				_ring(px, py, 320 - i * 60, 10, 0.6 + i * 0.1, Color(0.85, 0.3, 0.27), 3)
+		"tae":
+			for i in 8:
+				var a := TAU * i / 8.0
+				_decal(px + cos(a) * 90, py + sin(a) * 90, 60, 6, 5.0, Color(isle.ink), 1)
+		"kit", "mira":
+			pass
 
 func _ult_tick(dt: float) -> void:
 	ult = minf(1.0, ult + dt * 0.004)
@@ -2770,6 +2914,11 @@ func _draw_all() -> void:
 				draw_circle(Vector2(w.x, w.y), w.r, Color(red, 0.12 + 0.2 * k))
 				draw_arc(Vector2(w.x, w.y), w.r, 0, TAU, 40, Color(red, 0.8), 2.0)
 				draw_arc(Vector2(w.x, w.y), w.r * (1.0 - k), 0, TAU, 32, Color(red, 0.6), 1.5)
+				if w.has("late"):
+					for i in 8:
+						var a := t * 2.5 + TAU * i / 8.0
+						var o := Vector2(cos(a), sin(a))
+						draw_line(Vector2(w.x, w.y) + o * w.r, Vector2(w.x, w.y) + o * (w.r + 10 + 6 * k), Color(red, 0.9), 2.5)
 			"meteor":
 				draw_circle(Vector2(w.x, w.y), w.r * (0.4 + 0.6 * k), Color(ink, 0.35))
 				draw_arc(Vector2(w.x, w.y), w.r, 0, TAU, 32, Color(Data.WP.meteor.col, 0.6), 1.2)
@@ -2780,6 +2929,12 @@ func _draw_all() -> void:
 				var b: Vector2 = a + Vector2(w.ax, w.ay) * w.l
 				draw_line(a, b, Color(red, 0.15 + 0.25 * k), w.w)
 				draw_line(a, b, Color(red, 0.8), 1.5)
+				if w.has("late"):
+					var dirv: Vector2 = (b - a).normalized()
+					var side: Vector2 = Vector2(-dirv.y, dirv.x) * float(w.w) * 0.4
+					for i in 6:
+						var q: Vector2 = a.lerp(b, fmod(i / 6.0 + t * 0.8, 1.0))
+						draw_polyline(PackedVector2Array([q - dirv * 8 + side, q, q - dirv * 8 - side]), Color(red, 0.9), 2.0)
 			"hook":
 				draw_line(Vector2(w.x, w.y), Vector2(px, py), Color(red, 0.8), 2.0)
 			"supply":
@@ -2916,6 +3071,10 @@ func _draw_over(ci: CanvasItem) -> void:
 	for p in pr_list:
 		var pos := Vector2(p.x, p.y)
 		var ang := atan2(p.vy, p.vx)
+		# the hero's own weapon leaves a tail in the hero's colour
+		if p.k == ch.w and not p.enemy and not low_q:
+			var back := Vector2(cos(ang), sin(ang)) * 16.0
+			ci.draw_line(pos - back * 1.6, pos - back * 0.4, Color(ch.col, 0.55), 3.0)
 		var c: Color = red if p.enemy else (Data.WP[p.k].col if Data.WP.has(p.k) else Color.WHITE)
 		var g := 1.0 + 0.08 * (p.lv - 1)
 		match p.k:
