@@ -224,8 +224,8 @@ func scale(si: int) -> float:
 	if si < 2:
 		return [1.0, 1.15][si]
 	var r := si / n
-	var b := r if r < 0.55 else 0.55 + (r - 0.55) * 0.85
-	var s := 1.2 + b * 3.8
+	var b := r if r < 0.55 else 0.55 + (r - 0.55) * 0.95
+	var s := 1.2 + b * 3.9
 	var st = STAGES[si]
 	if st.t == "b" and st.i < 3:
 		s += 0.15

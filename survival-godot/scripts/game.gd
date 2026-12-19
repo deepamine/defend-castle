@@ -203,7 +203,7 @@ var cage_walls: Array = []
 var water0: Array = []
 var lines: Array = []     # [a, b, life, max, color, width]     # boss death sequences {x, y, r, sh, face, t, next}
 # hero ultimate
-var ult := 0.3
+var ult := 0.15
 var ult_kind := "quake"
 var ult_t := 0.0
 var ult_x := 0.0
@@ -1307,7 +1307,7 @@ func damage(e: En, d: float, src: String, hx: float, hy: float) -> void:
 func _kill(e: En, src: String) -> void:
 	e.dead = true
 	kills += 1
-	ult = minf(1.0, ult + (0.004 * e.xp if not e.boss else 0.5))
+	ult = minf(1.0, ult + (0.0025 * e.xp if not e.boss else 0.4))
 	_kill_fx(e, src)
 	var c := Color(isle.mk2)
 	_burst(e.x, e.y, 6 if not e.boss else 40, 150, c, 0.45, 2.5, 1)
@@ -2253,7 +2253,7 @@ func use_ult() -> void:
 					o.kx += n.x * 760 * fm
 					o.ky += n.y * 760 * fm
 					o.stun = maxf(o.stun, 0.4)
-					damage(o, 40.0 * dm, "ult", n.x, n.y)
+					damage(o, 26.0 * dm, "ult", n.x, n.y)
 			for i in 10:
 				var a := TAU * i / 10.0
 				_decal(px + cos(a) * 60, py + sin(a) * 60, 30, 14, 4.0, Color(isle.ink), 0)
@@ -2270,7 +2270,7 @@ func use_ult() -> void:
 			_rays(px, py, 36, 40, 600, 1.0, Color(Data.WP.ice.col), 5)
 
 func _ult_tick(dt: float) -> void:
-	ult = minf(1.0, ult + dt * 0.006)
+	ult = minf(1.0, ult + dt * 0.004)
 	if ult_t <= 0:
 		return
 	ult_t -= dt
@@ -2296,7 +2296,7 @@ func _ult_tick(dt: float) -> void:
 			if ult_t <= 0:
 				big_moment(ult_x, ult_y, ch.col, 0.6)
 				for o in near(ult_x, ult_y, 160):
-					damage(o, 30.0 * dm, "ult", 0, 0)
+					damage(o, 22.0 * dm, "ult", 0, 0)
 					var v2 := Vector2(o.x - ult_x, o.y - ult_y).normalized()
 					o.kx += v2.x * 520
 					o.ky += v2.y * 520
@@ -2307,7 +2307,7 @@ func _ult_tick(dt: float) -> void:
 				big_moment(px, py, Color(Data.WP.ice.col), 0.6)
 				for o in en:
 					if o.stun > 0 and absf(o.x - px) < 340 and absf(o.y - py) < 580:
-						damage(o, 34.0 * dm, "ult", 0, 0)
+						damage(o, 24.0 * dm, "ult", 0, 0)
 						_burst(o.x, o.y, 4, 160, Color(Data.WP.ice.col), 0.5, 2.5, 1)
 
 # ---------- slot lever ----------

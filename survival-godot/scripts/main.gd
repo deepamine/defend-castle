@@ -640,14 +640,14 @@ func _on_end(win: bool, info: Dictionary) -> void:
 	box.add_child(lab(tr("R_PARTS") % reward, 21, K.ACC))
 	# damage per weapon: top four as thin bars
 	var dm: Dictionary = info.get("dmg", {})
-	var keys := dm.keys().filter(func(k): return Data.WP.has(k) or k == "wall")
+	var keys := dm.keys().filter(func(k): return Data.WP.has(k) or k == "wall" or k == "ult")
 	keys.sort_custom(func(a, b): return dm[a] > dm[b])
 	var top := 0.0
 	for k in keys:
 		top = maxf(top, dm[k])
 	for k in keys.slice(0, 4):
 		var row := HBoxContainer.new()
-		var nm := lab(tr("W_" + k) if k != "wall" else tr("R_WALL"), 17, K.INK, false)
+		var nm := lab(tr("W_" + k) if Data.WP.has(k) else (tr("R_WALL") if k == "wall" else tr("B_ULT")), 17, K.INK, false)
 		nm.custom_minimum_size.x = 150
 		row.add_child(nm)
 		var bar := ColorRect.new()
@@ -1002,7 +1002,11 @@ func _run_movie() -> void:
 	game.movie_bot = true
 	slot_queue = 0
 	game.pxp = game.pneed - 2
-	await get_tree().create_timer(float(args.get("secs", "20"))).timeout
+	await get_tree().create_timer(9.0).timeout
+	if game:
+		game.ult = 1.0
+		game.use_ult()
+	await get_tree().create_timer(float(args.get("secs", "20")) - 9.0).timeout
 	get_tree().quit()
 
 func _build_hud_refresh() -> void:
