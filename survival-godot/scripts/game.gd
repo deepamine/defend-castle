@@ -517,6 +517,7 @@ func _player(dt: float) -> void:
 		pslow -= dt
 		spd *= 0.6
 	pmoving = v.length() > 0.15
+	_hero_trail(dt)
 	if pmoving:
 		pdirx = v.normalized().x
 		pdiry = v.normalized().y
@@ -569,6 +570,47 @@ func _player(dt: float) -> void:
 			chest_t = float(M.chest_every)
 			var a := rng.randf() * TAU
 			_drop(px + cos(a) * 90, py + sin(a) * 90, 3, 1)
+
+## Each hero leaves its own mark while moving, so fifteen heroes read apart at a glance.
+func _hero_trail(dt: float) -> void:
+	trail_t -= dt
+	if ch.id == "rin":
+		if trail_t <= 0 and pmoving:
+			ghost.append(Vector2(px, py))
+			if ghost.size() > 3:
+				ghost.pop_front()
+		elif not pmoving and ghost.size() > 0 and trail_t <= 0:
+			ghost.pop_front()
+	if trail_t > 0 or not pmoving or low_q:
+		return
+	trail_t = 0.09
+	var c: Color = ch.col
+	var back := Vector2(px - pdirx * pr, py - pdiry * pr + pr * 0.8)
+	match ch.id:
+		"romi", "tae", "mujin":
+			_part(back.x, back.y, -pdirx * 20, -10, 0.4, 3, Color(isle.mk2), 1)
+			if ch.id == "tae":
+				_decal(back.x, back.y, 6, 3, 1.5, Color(isle.ink), 0)
+		"aida":
+			_part(back.x, back.y, 0, 10, 0.5, 2.5, Color(0.85, 0.3, 0.27), 0)
+		"finn":
+			_part(back.x, back.y, 0, 0, 0.8, 2.5, Color(0.75, 0.88, 1.0), 0)
+		"sun", "juno":
+			_line(Vector2(px - pdirx * 8, py - pdiry * 8), Vector2(px - pdirx * 30, py - pdiry * 30), 0.2, Color(c, 0.7), 1.5)
+		"bora":
+			_part(back.x, back.y, -pdirx * 30, 10, 0.4, 2.5, Color(isle.mk2).lightened(0.2), 1)
+		"kit":
+			_part(back.x, back.y, 0, -30, 0.5, 2.5, Color(0.94, 0.82, 0.44), 1)
+		"hana":
+			_part(back.x, back.y - 10, 0, -50, 0.5, 2.5, Color(1.0, 0.55, 0.25), 0)
+		"ollie":
+			_part(back.x, back.y, -pdirx * 20, -20, 0.6, 2.5, Color(0.18, 0.48, 1.0), 1)
+		"mira":
+			_ring(px, py, pr + 18, pr + 4, 0.3, Color(c, 0.5), 1.5)
+		"dodam":
+			_part(back.x, back.y, 0, -20, 0.4, 2.0, Color(1.0, 0.54, 0.29), 0)
+		"seo":
+			pass
 
 func _in_ell(x: float, y: float, w: Array) -> bool:
 	var dx: float = (x - w[0]) / w[2]
@@ -680,6 +722,8 @@ var cam_focus := Vector2.INF
 var wall_bot := false
 var wall_combo := 0
 var wall_last := -9.0
+var ghost: Array = []
+var trail_t := 0.0
 var fog := 0.0
 var bounty: En = null
 
@@ -2892,54 +2936,127 @@ func _draw_player(ci: CanvasItem) -> void:
 	var ink := Color(isle.ink)
 	var s := pr / 12.0
 	var bob := sin(t * 12.0) * 1.5 if pmoving else 0.0
-	var blink := pinv > 0 and int(pinv * 20) % 2 == 0
-	if blink:
+	if pinv > 0 and int(pinv * 20) % 2 == 0:
 		c = Color(c, 0.4)
-	var p := Vector2(px, py + bob)
-	# body block and head: flat colour, thin ink line
-	var body := PackedVector2Array([p + Vector2(-9, -2) * s, p + Vector2(9, -2) * s, p + Vector2(11, 13) * s, p + Vector2(-11, 13) * s])
-	ci.draw_colored_polygon(body, c)
-	ci.draw_polyline(body + PackedVector2Array([body[0]]), ink, 1.5)
-	ci.draw_circle(p + Vector2(0, -10) * s, 8 * s, c.lightened(0.15))
-	ci.draw_arc(p + Vector2(0, -10) * s, 8 * s, 0, TAU, 20, ink, 1.5)
-	# facing mark
-	ci.draw_circle(p + Vector2(pdirx * 4, -10 + pdiry * 2) * s, 1.8 * s, ink)
-	# one accessory per character so the silhouette differs
-	match ch.id:
-		"romi":
-			ci.draw_rect(Rect2(p + Vector2(9, 0) * s, Vector2(8, 9) * s), ink)
-		"aida":
-			ci.draw_arc(p + Vector2(0, -10) * s, 11 * s, PI * 1.1, PI * 1.9, 10, ink, 2.0)
-		"finn":
-			ci.draw_line(p + Vector2(-12, -14) * s, p + Vector2(12, -14) * s, ink, 2.0)
-		"sun":
-			ci.draw_line(p + Vector2(12, -6) * s, p + Vector2(12, 14) * s, ink, 2.5)
-		"bora":
-			ci.draw_circle(p + Vector2(13, 2) * s, 4 * s, Color(isle.mk2))
-		"juno":
-			ci.draw_line(p + Vector2(-8, -18) * s, p + Vector2(-16, -12) * s, ink, 2.0)
-		"mujin":
-			ci.draw_rect(Rect2(p + Vector2(-14, 2) * s, Vector2(5, 10) * s), ink)
-		"kit":
-			ci.draw_rect(Rect2(p + Vector2(-8, -21) * s, Vector2(16, 4) * s), ink)
-		"seo":
-			ci.draw_line(p + Vector2(0, -18) * s, p + Vector2(0, 16) * s, ink, 1.0)
-		"hana":
-			ci.draw_circle(p + Vector2(0, -19) * s, 3 * s, ink)
-		"ollie":
-			ci.draw_line(p + Vector2(-12, 14) * s, p + Vector2(-15, -14) * s, ink, 2.0)
-		"mira":
-			ci.draw_arc(p + Vector2(0, 4) * s, 14 * s, -0.5, 0.5, 8, ink, 2.0)
-		"tae":
-			ci.draw_rect(Rect2(p + Vector2(-13, -3) * s, Vector2(26, 4) * s), ink)
-		"dodam":
-			ci.draw_line(p + Vector2(10, -16) * s, p + Vector2(10, 10) * s, ink, 3.0)
-		"rin":
-			ci.draw_line(p + Vector2(-11, 13) * s, p + Vector2(-17, 18) * s, ink, 1.5)
-			ci.draw_line(p + Vector2(11, 13) * s, p + Vector2(17, 18) * s, ink, 1.5)
+	# Rin leaves afterimages; Seoha glows while standing still
+	if ch.id == "rin":
+		for i in ghost.size():
+			var gp: Vector2 = ghost[i]
+			draw_hero(ci, ch.id, gp, s, Color(c, 0.12 + 0.05 * i), Color(ink, 0.0), pdirx, pdiry, t)
+	if ch.id == "seo" and still_t > 0.4:
+		var k := minf(1.0, (still_t - 0.4) * 2.0)
+		ci.draw_arc(Vector2(px, py), pr + 10 + 3 * sin(t * 5.0), 0, TAU, 28, Color(c, 0.7 * k), 2.5)
+		ci.draw_arc(Vector2(px, py), pr + 20, 0, TAU, 28, Color(c, 0.3 * k), 1.5)
+	draw_hero(ci, ch.id, Vector2(px, py + bob), s, c, ink, pdirx, pdiry, t)
 	if pull_t > 0:
 		ci.draw_arc(Vector2(px, py), pr + 8, 0, TAU, 20, Color(0.85, 0.3, 0.25, 0.8), 2.0)
 
+## Fifteen silhouettes: body shape, head and one big accessory each. Used in play and on the character screen.
+const BODY := {
+	romi = [Vector2(-10, -3), Vector2(10, -3), Vector2(12, 13), Vector2(-12, 13)],
+	aida = [Vector2(-6, -3), Vector2(6, -3), Vector2(13, 14), Vector2(-13, 14)],
+	finn = [Vector2(-8, -4), Vector2(8, -4), Vector2(8, 14), Vector2(-8, 14)],
+	sun = [Vector2(-11, 0), Vector2(11, 0), Vector2(12, 12), Vector2(-12, 12)],
+	bora = [Vector2(-9, -2), Vector2(9, -2), Vector2(10, 12), Vector2(-10, 12)],
+	juno = [Vector2(-7, -4), Vector2(9, -4), Vector2(5, 14), Vector2(-9, 14)],
+	mujin = [Vector2(-12, -2), Vector2(12, -2), Vector2(12, 12), Vector2(-12, 12)],
+	kit = [Vector2(-9, -3), Vector2(9, -3), Vector2(7, 13), Vector2(-7, 13)],
+	seo = [Vector2(-5, -4), Vector2(5, -4), Vector2(7, 16), Vector2(-7, 16)],
+	hana = [Vector2(-8, -3), Vector2(8, -3), Vector2(11, 12), Vector2(-11, 12)],
+	ollie = [Vector2(-9, -3), Vector2(9, -3), Vector2(9, 13), Vector2(-9, 13)],
+	mira = [Vector2(-8, -3), Vector2(8, -3), Vector2(12, 13), Vector2(-12, 13)],
+	tae = [Vector2(-14, -4), Vector2(14, -4), Vector2(13, 14), Vector2(-13, 14)],
+	dodam = [Vector2(-10, -3), Vector2(10, -3), Vector2(10, 14), Vector2(-10, 14)],
+	rin = [Vector2(-6, -3), Vector2(6, -3), Vector2(9, 13), Vector2(-9, 13)],
+}
+
+static func draw_hero(ci: CanvasItem, id: String, p: Vector2, s: float, c: Color, ink: Color, dx: float, dy: float, tt: float) -> void:
+	var dark := c.darkened(0.45)
+	var pts := PackedVector2Array()
+	for v in BODY.get(id, BODY.romi):
+		pts.append(p + v * s)
+	ci.draw_colored_polygon(pts, c)
+	if ink.a > 0:
+		var q := pts.duplicate()
+		q.append(pts[0])
+		ci.draw_polyline(q, ink, 1.5)
+	var hr := 8.0 if id != "tae" else 9.0
+	if id == "seo" or id == "rin":
+		hr = 7.0
+	var hp := p + Vector2(0, -10) * s
+	ci.draw_circle(hp, hr * s, c.lightened(0.15))
+	if ink.a > 0:
+		ci.draw_arc(hp, hr * s, 0, TAU, 20, ink, 1.5)
+		ci.draw_circle(hp + Vector2(dx * 4, dy * 2) * s, 1.8 * s, ink)
+	if ink.a <= 0:
+		return
+	match id:
+		"romi":
+			# heavy steel fist
+			ci.draw_rect(Rect2(p + Vector2(10, -1) * s, Vector2(10, 11) * s), dark)
+			ci.draw_rect(Rect2(p + Vector2(10, -1) * s, Vector2(10, 11) * s), ink, false, 1.2)
+		"aida":
+			# hood and a red orb
+			ci.draw_arc(hp, 11 * s, PI * 1.05, PI * 1.95, 12, ink, 3.0)
+			ci.draw_circle(p + Vector2(-13, 4) * s, 3.5 * s, Color(0.85, 0.3, 0.27))
+		"finn":
+			# goggles and a frost tank
+			ci.draw_line(hp + Vector2(-9, -2) * s, hp + Vector2(9, -2) * s, ink, 3.0)
+			ci.draw_rect(Rect2(p + Vector2(-13, -1) * s, Vector2(5, 12) * s), Color(0.75, 0.88, 1.0))
+		"sun":
+			# shawl and walking stick
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, 0) * s, p + Vector2(12, 0) * s, p + Vector2(0, 7) * s]), dark)
+			ci.draw_line(p + Vector2(14, -8) * s, p + Vector2(14, 15) * s, ink, 2.5)
+			ci.draw_arc(p + Vector2(11, -8) * s, 3 * s, PI, TAU, 6, ink, 2.5)
+		"bora":
+			# sling bag of stones
+			ci.draw_line(p + Vector2(-8, -3) * s, p + Vector2(9, 9) * s, ink, 2.0)
+			ci.draw_circle(p + Vector2(12, 9) * s, 4.5 * s, dark)
+			ci.draw_circle(p + Vector2(15, 2) * s, 2.5 * s, dark)
+		"juno":
+			# scarf flying back
+			var b := Vector2(-dx, -dy) * 14 + Vector2(0, -4)
+			ci.draw_colored_polygon(PackedVector2Array([hp + Vector2(-4, 6) * s, hp + Vector2(4, 6) * s, hp + (Vector2(4, 6) + b + Vector2(0, sin(tt * 18.0) * 3)) * s]), dark)
+		"mujin":
+			# wrench and toolbelt
+			ci.draw_rect(Rect2(p + Vector2(-12, 6) * s, Vector2(24, 3) * s), ink)
+			ci.draw_line(p + Vector2(13, -2) * s, p + Vector2(19, -10) * s, ink, 3.0)
+			ci.draw_arc(p + Vector2(20, -11) * s, 3 * s, 0, PI * 1.5, 6, ink, 2.0)
+		"kit":
+			# flat cap and a gold coin
+			ci.draw_rect(Rect2(hp + Vector2(-9, -9) * s, Vector2(18, 4) * s), ink)
+			ci.draw_rect(Rect2(hp + Vector2(4, -7) * s, Vector2(8, 2) * s), ink)
+			ci.draw_circle(p + Vector2(-13, 6) * s, 3 * s, Color(0.94, 0.82, 0.44))
+		"seo":
+			# tall staff
+			ci.draw_line(p + Vector2(10, -24) * s, p + Vector2(10, 17) * s, ink, 2.0)
+			ci.draw_circle(p + Vector2(10, -25) * s, 3 * s, c.lightened(0.4))
+		"hana":
+			# flame topknot
+			ci.draw_colored_polygon(PackedVector2Array([hp + Vector2(-4, -7) * s, hp + Vector2(4, -7) * s, hp + Vector2(1 + sin(tt * 14.0) * 2, -17) * s]), Color(1.0, 0.55, 0.25))
+		"ollie":
+			# crook and a bird on the shoulder
+			ci.draw_line(p + Vector2(-13, 14) * s, p + Vector2(-13, -16) * s, ink, 2.0)
+			ci.draw_arc(p + Vector2(-10, -16) * s, 3 * s, PI, TAU, 6, ink, 2.0)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(4, -5) * s, p + Vector2(10, -3) * s, p + Vector2(16, -7) * s, p + Vector2(10, -1) * s]), Color(0.18, 0.48, 1.0))
+		"mira":
+			# horseshoe magnet held up
+			ci.draw_arc(p + Vector2(0, -24) * s, 6 * s, PI, TAU, 10, Color(0.85, 0.3, 0.27), 3.0)
+			ci.draw_line(p + Vector2(-6, -24) * s, p + Vector2(-6, -20) * s, Color(0.9, 0.9, 0.9), 3.0)
+			ci.draw_line(p + Vector2(6, -24) * s, p + Vector2(6, -20) * s, Color(0.9, 0.9, 0.9), 3.0)
+		"tae":
+			# shoulder plates
+			ci.draw_rect(Rect2(p + Vector2(-17, -5) * s, Vector2(9, 6) * s), dark)
+			ci.draw_rect(Rect2(p + Vector2(8, -5) * s, Vector2(9, 6) * s), dark)
+		"dodam":
+			# one great hammer
+			ci.draw_line(p + Vector2(12, 12) * s, p + Vector2(12, -14) * s, ink, 3.0)
+			ci.draw_rect(Rect2(p + Vector2(6, -20) * s, Vector2(13, 8) * s), dark)
+		"rin":
+			# long tails of a sash
+			var b2 := Vector2(-dx, -dy) * 10
+			ci.draw_line(p + Vector2(-6, 4) * s, p + (Vector2(-10, 16) + b2) * s, ink, 1.5)
+			ci.draw_line(p + Vector2(6, 4) * s, p + (Vector2(10, 16) + b2) * s, ink, 1.5)
 
 class Over extends Node2D:
 	var game

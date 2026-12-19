@@ -60,6 +60,32 @@ func _ready() -> void:
 	if args.has("firstrun"):
 		_run_firstrun.call_deferred()
 		return
+	if args.has("heroes"):
+		shots_dir = args.heroes
+		var bg := ColorRect.new()
+		bg.color = K.BG
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		root.add_child(bg)
+		var gr := GridContainer.new()
+		gr.columns = 3
+		gr.position = Vector2(20, 20)
+		gr.add_theme_constant_override("h_separation", 12)
+		root.add_child(gr)
+		for c in Data.CHARS:
+			var v := VBoxContainer.new()
+			var p := Portrait.new()
+			p.id = c.id
+			p.col = c.col
+			p.custom_minimum_size = Vector2(150, 130)
+			v.add_child(p)
+			var l := lab(tr("CH_" + c.id), 18, c.col)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+			gr.add_child(v)
+		(func():
+			await _shot("heroes")
+			get_tree().quit()).call_deferred()
+		return
 	if args.has("glyphs"):
 		_run_glyphs.call_deferred()
 		return
@@ -336,9 +362,10 @@ func show_chars(back: Callable = Callable()) -> void:
 		var open := Store.char_open(c.id)
 		var box := VBoxContainer.new()
 		var name_row := HBoxContainer.new()
-		var sw := ColorRect.new()
-		sw.color = c.col if open else K.DIM
-		sw.custom_minimum_size = Vector2(18, 18)
+		var sw := Portrait.new()
+		sw.id = c.id
+		sw.col = c.col if open else Color(K.DIM, 0.5)
+		sw.custom_minimum_size = Vector2(64, 76)
 		name_row.add_child(sw)
 		var nm := lab(tr("CH_" + c.id) + ("   " + tr("L_SELECTED") if Store.hero == c.id else ""), 24, c.col if open else K.DIM)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1523,6 +1550,19 @@ class Hud extends Control:
 		if g.joy_on:
 			draw_arc(g.joy_o, 70, 0, TAU, 32, Color(K2.INK, 0.35), 1.5)
 			draw_circle(g.joy_o + g.joy_v * 70, 18, Color(K2.INK, 0.35))
+
+
+class Portrait extends Control:
+	## The hero's silhouette, drawn with the same code as in play.
+	var id := "romi"
+	var col := Color.WHITE
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var I = preload("res://scripts/ink.gd")
+		draw_rect(Rect2(Vector2(4, 4), size - Vector2(8, 8)), Color(I.DARK, 0.5))
+		var G = preload("res://scripts/game.gd")
+		G.draw_hero(self, id, size / 2 + Vector2(0, 10), 1.9, col, I.DARK, 1.0, 0.2, 0.0)
 
 
 class Deco extends Control:
