@@ -66,3 +66,24 @@
 - 봇 곡선 3차(docs/bot/v3.md): 무강화 39/84, 보통 강화 73/84. 강한 강화로 마지막 하늘 섬 7/10(docs/bot/v2-romi-strong-37.json).
 - 느린 기기 대비: 2초쯤 프레임이 22ms를 넘으면 자동으로 입자 160개, 숫자 20개로 줄인다.
 - 휴대폰 글자 크기: 작은 글자를 2px씩 키움.
+
+### 6단계 마무리 (03:15~)
+- 성능 다시(부하 평균 7 정도로 낮아진 뒤): 적 300에서 프레임 p50 11~12ms, p95 17~18ms(약 77fps). 섬 경계 값 저장, 밀어내기를 세 무리로 나눠 번갈아 처리한 뒤 적 계산 3.2ms, 게임 계산과 그리기 준비 합계 약 4.3ms.
+- 보스 9종 실루엣을 서로 다르게(전차, 거인, 성채, 거신, 수호기, 뿔 돌격기, 육각 벌집, 왕관, 날개).
+- 봇 곡선 4차(최종 코드, docs/bot/v4.md): 무강화 39/84, 보통 강화 74/84, 강한 강화(8-5~9-4) 9/10.
+- 최종 빌드: APK와 AAB 다시 빌드, 웹 시험판 4차(같은 링크), 스토어 스크린샷 다시 생성, 홍보 영상 4개 언어(docs/release/promo-<언어>.webm).
+
+## 시험 방법
+- 휴대폰 웹: https://claude.ai/artifact/P8NCogDwRkRstXHGchbqEX (첫 화면의 Tap to start를 누르면 엔진 9.5MB와 게임 5MB를 받음. Chrome, Safari 16.4 이상)
+- 안드로이드: survival-godot/build/bluebird-isles-debug.apk 를 휴대폰에 옮겨 설치(출처를 알 수 없는 앱 허용 필요). 또는 `tools/android-sdk/platform-tools/adb install -r survival-godot/build/bluebird-isles-debug.apk`
+- 맥에서 바로: `tools/Godot.app/Contents/MacOS/Godot --path survival-godot` (마우스로 끌어서 이동, Esc 일시정지)
+- 봇 측정: `survival-godot/tools/run_curve.sh <이름> <판 수> <캐릭터>` 뒤 `python3 tools/summarize_bot.py <이름>`
+- 성능: `Godot --path survival-godot --resolution 540x960 -- --perf --n=300 --secs=10`
+- 화면 찍기: `-- --shots=<폴더> --lang=<ko|en|zh_TW|ja>`, 스토어: `-- --store=<폴더> --lang=..`, 영상: `tools/make_promo.sh <언어>`
+
+## 남은 일
+- 실제 휴대폰에서 손맛, 성능, 글자 크기, 노치 확인(봇과 맥으로만 확인함).
+- 7판에 있던 것 중 옮기지 않은 것: 영웅 궁극기, 보급 사건(안개, 물결 등 사건 6종), 7판 그림 파일(webp) 사용, 무기별 맞음과 처치 연출 일부(얼음 가시, 그을린 자국 등), 결과 화면의 무기별 피해 막대.
+- 벽치기를 더 살리는 장치(밀려난 기체의 궤적 표시, 벽 근처 표시)와 첫 판 안내.
+- 번체와 일본어 원어민 검수, 일본어 전용 글꼴(지금은 번체 자형).
+- 릴리스 서명, 번들 ID, 최종 이름, 개발자 계정(노아).
