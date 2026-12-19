@@ -239,6 +239,8 @@ func new_line(si: int) -> String:
 			L.append(tr("W_" + x))
 	for x in u.get("e", []):
 		L.append(tr("E_" + x))
+	for x in u.get("ev", []):
+		L.append(tr("EVN_" + x))
 	return ", ".join(L)
 
 func show_intro(si: int) -> void:
@@ -1176,6 +1178,14 @@ class Hud extends Control:
 		var f: Font = get_theme_default_font()
 		var top: float = 14.0 + sm[1]
 		var I: Dictionary = g.isle
+		# fog event: the edges close in
+		if g.fog > 0:
+			var fc := Color(K2.BG, 0.85 * g.fog)
+			var e: float = size.x * 0.28 * g.fog
+			draw_rect(Rect2(0, 0, size.x, e * 1.6), fc)
+			draw_rect(Rect2(0, size.y - e * 1.6, size.x, e * 1.6), fc)
+			draw_rect(Rect2(0, 0, e, size.y), fc)
+			draw_rect(Rect2(size.x - e, 0, e, size.y), fc)
 		# flash
 		if g.flash > 0:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(g.flash_c, g.flash * 0.35))

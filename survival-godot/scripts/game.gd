@@ -628,6 +628,50 @@ func _spawn(dt: float) -> void:
 		_make_elite(e)
 	if t >= boss_at and boss == null:
 		_spawn_boss()
+	_events(dt)
+
+var ev_kind := ""
+var ev_at := -1.0
+var ev_t := 0.0
+var fog := 0.0
+var bounty: En = null
+
+func _events(dt: float) -> void:
+	if ev_at < 0:
+		var ks: Array = U.ev.keys()
+		if ks.is_empty() or S.t == "b":
+			ev_at = 1e9
+			return
+		ev_kind = ks[rng.randi() % ks.size()]
+		ev_at = S.len * rng.randf_range(0.3, 0.6)
+	if ev_t == 0.0 and t >= ev_at:
+		ev_t = 0.001
+		callout(tr("EV_" + ev_kind))
+		Sfx.play("warn", 1.4, -6.0)
+		match ev_kind:
+			"supply":
+				var a := rng.randf() * TAU
+				var x := clampf(px + cos(a) * 140, arena_rect().position.x + 40, arena_rect().end.x - 40)
+				var y := clampf(py + sin(a) * 140, arena_rect().position.y + 40, arena_rect().end.y - 40)
+				warns.append({k = "supply", x = x, y = y, r = 34.0, t = 2.0, mx = 2.0, dmg = 0.0})
+			"fog":
+				fog = 0.01
+			"bounty":
+				var p := _edge_pos()
+				bounty = _spawn_at("giant" if U.e.has("giant") else "shield", p.x, p.y)
+				_make_elite(bounty)
+				bounty.hp *= 1.5
+				bounty.mhp = bounty.hp
+	if ev_t > 0:
+		ev_t += dt
+		if ev_kind == "fog":
+			fog = clampf(minf(ev_t / 2.0, (16.0 - ev_t) / 2.0), 0.0, 1.0)
+		if ev_kind == "bounty" and bounty != null and bounty.dead:
+			bounty = null
+			scrap += 20
+			for i in 6:
+				_drop(px + rng.randf_range(-40, 40), py + rng.randf_range(-40, 40), 0, 4)
+			callout(tr("EV_bounty_done"))
 
 func _pick_kind() -> String:
 	var mix: Array = Data.MIX[S.i]
@@ -1850,6 +1894,11 @@ func _warns(dt: float) -> void:
 					e.st_t = 1.0
 			"frost2":
 				_frost_ring(w.r, w.dmg, w.lv)
+			"supply":
+				_ring(w.x, w.y, 4, 60, 0.4, Color(isle.acc), 5)
+				_burst(w.x, w.y, 12, 160, Color(isle.mk2), 0.5, 3, 1)
+				Sfx.play("wall", 0.8)
+				_drop(w.x, w.y, 3, 1)
 			"land":
 				pass
 	warns = warns.filter(func(w): return w.t > 0)
@@ -2146,6 +2195,12 @@ func _draw_all() -> void:
 				draw_line(a, b, Color(red, 0.8), 1.5)
 			"hook":
 				draw_line(Vector2(w.x, w.y), Vector2(px, py), Color(red, 0.8), 2.0)
+			"supply":
+				draw_arc(Vector2(w.x, w.y), w.r, 0, TAU, 32, Color(acc, 0.9), 2.0)
+				draw_circle(Vector2(w.x, w.y), w.r * k, Color(ink, 0.3))
+				var cy: float = w.y - 260.0 * (1.0 - k)
+				draw_rect(Rect2(w.x - 12, cy - 9, 24, 18), acc)
+				draw_rect(Rect2(w.x - 12, cy - 9, 24, 18), ink, false, 1.5)
 	for m in mines:
 		draw_circle(Vector2(m[0], m[1]), 8, ink)
 		var blink: bool = int(t * 4.0 + m[0]) % 2 == 0
@@ -2224,6 +2279,8 @@ func _draw_over(ci: CanvasItem) -> void:
 				ci.draw_line(Vector2(e.x + e.r, e.y + 2), Vector2(e.x + e.r + 5, e.y + 8), line, 1.5)
 			"trap":
 				ci.draw_rect(Rect2(e.x - 3, e.y + e.r * 0.3, 6, 4), red)
+		if e == bounty:
+			ci.draw_arc(Vector2(e.x, e.y), e.r + 9 + sin(t * 6.0) * 2.0, 0, TAU, 24, acc, 2.0)
 		if e.mark > 0:
 			ci.draw_arc(Vector2(e.x, e.y), e.r + 5, 0, TAU, 16, Color(Data.WP.mark.col), 1.5)
 		if e.stun > 0 and not e.boss:

@@ -285,3 +285,10 @@ UP_start,출격 준비,Ready to Sortie,出擊準備,出撃準備
 UP_start_D,2번째 스테이지부터 무기 하나를 더 들고 시작해요,"From stage 2 on, start with one extra weapon",從第 2 關起多帶一把武器出發,2ステージ目から武器をひとつ多く持って出発
 R_WALL,벽치기,Wall hits,撞牆,壁ドン
 T_WALL_HINT,돌 옆에 서 보세요. 밀려난 기체가 돌에 부딪히면 크게 다쳐요,Stand by a stone: bots knocked into it take big damage,站在石頭旁，被擊飛的機體撞上石頭會受重傷,石のそばに立とう。押し出された機体が石にぶつかると大ダメージ
+EV_supply,보급 상자가 떨어져요. 금빛 원으로 가요,A supply crate is dropping. Go to the gold circle,補給箱即將落下，前往金色圓圈,補給箱が落ちてくる。金色の円へ
+EV_fog,안개가 밀려와요. 가까이 붙지 마요,Fog rolls in. Keep your distance,濃霧湧來，別讓機體靠太近,霧が出てきた。近づかせないで
+EV_bounty,현상금 기체가 나타났어요. 금빛 고리를 노려요,A bounty bot appeared. Hunt the gold ring,懸賞機體出現了，鎖定金色圓環,賞金機体が現れた。金色の輪をねらえ
+EV_bounty_done,현상금 획득! 고철과 구슬,Bounty claimed! Scrap and orbs,拿到懸賞！廢鐵與經驗球,賞金ゲット！スクラップとオーブ
+EVN_supply,사건: 보급 상자,Event: Supply crate,事件：補給箱,イベント：補給箱
+EVN_fog,사건: 안개,Event: Fog,事件：濃霧,イベント：霧
+EVN_bounty,사건: 현상금,Event: Bounty,事件：懸賞,イベント：賞金

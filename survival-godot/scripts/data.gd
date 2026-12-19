@@ -126,12 +126,12 @@ const STAGES := [
 	{i=0, t="e", ter="", len=55, u={w=["meteor"], g=["coil"], e=["split"]}},
 	{i=0, t="b", ter="", len=60, u={w=["saw"], tw=["tgun"], e=["bomb"]}},
 	# Namsan (4)
-	{i=1, t="n", ter="", len=55, u={w=["frost"], tw=["twall"], e=["shield"]}},
-	{i=1, t="n", ter="ruins", len=60, u={w=["flame"], g=["engine"], e=["dash", "eng"]}},
+	{i=1, t="n", ter="", len=55, u={w=["frost"], tw=["twall"], e=["shield"], ev=["supply"]}},
+	{i=1, t="n", ter="ruins", len=60, u={w=["flame"], g=["engine"], e=["dash", "eng"], ev=["fog"]}},
 	{i=1, t="e", ter="narrow", len=60, u={g=["scope"], e=["line"]}},
 	{i=1, t="b", ter="", len=65, u={tw=["tpost"], g=["armor"]}},
 	# Bugak (5)
-	{i=2, t="n", ter="", len=60, u={w=["lance"], e=["guard"]}},
+	{i=2, t="n", ter="", len=60, u={w=["lance"], e=["guard"], ev=["bounty"]}},
 	{i=2, t="n", ter="ruins", len=60, u={w=["disc"], g=["wing"], e=["trap"]}},
 	{i=2, t="n", ter="mines", len=60, u={e=["ringer", "shoot"]}},
 	{i=2, t="e", ter="", len=65, u={g=["lens"], e=["cmd"]}},
@@ -205,7 +205,7 @@ func label(si: int) -> String:
 func unlocked(si: int) -> Dictionary:
 	if _unlock_cache.has(si):
 		return _unlock_cache[si]
-	var U := {w = {}, g = {}, tw = {}, e = {}}
+	var U := {w = {}, g = {}, tw = {}, e = {}, ev = {}}
 	for j in range(si + 1):
 		var u: Dictionary = STAGES[j].u
 		for k in u:
