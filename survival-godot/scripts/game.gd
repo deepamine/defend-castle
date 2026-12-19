@@ -398,6 +398,10 @@ func _process(delta: float) -> void:
 			low_q = true
 	# one simulation step per frame (variable dt, capped) so a slow frame never triggers extra work
 	step(minf(delta, 1.0 / 30.0))
+	snap_t += delta
+	if snap_t > 4.0:
+		snap_t = 0.0
+		snapshot()
 	_cam_update(delta)
 	redraw()
 
@@ -495,7 +499,91 @@ func step(dt: float) -> void:
 	elif t >= S.len:
 		_end(true)
 
+# ---------- mid-stage snapshot (resume after a force-quit) ----------
+const RUN_PATH := "user://run.cfg"
+var snap_t := 0.0
+
+func snapshot() -> void:
+	if over or bot or perf_mode:
+		return
+	var c := ConfigFile.new()
+	c.set_value("r", "si", si)
+	c.set_value("r", "hero", ch.id)
+	for k in ["t", "php", "pmax", "plv", "pxp", "pneed", "scrap", "reroll", "ult", "kills", "wall_hits", "jack", "lvl_got", "px", "py", "rev", "elite_t", "wave_t", "chest_t", "ev_kind", "ev_at", "ev_t", "boss_at", "boss_dead"]:
+		c.set_value("r", k, get(k))
+	c.set_value("r", "wp", wp)
+	var E := []
+	for e in en:
+		if e.dead or e.boss:
+			continue
+		E.append([e.kind, e.x, e.y, e.hp, e.mhp, e.elite])
+	c.set_value("r", "en", E)
+	if boss != null and not boss.dead:
+		c.set_value("r", "boss_hp", boss.hp)
+		c.set_value("r", "boss_xy", [boss.x, boss.y])
+	var T := []
+	for tw in tws:
+		if not tw.dead:
+			T.append([tw.k, tw.x, tw.y, tw.hp, tw.ax, tw.ay])
+	c.set_value("r", "tw", T)
+	c.set_value("z", "end", "ok")
+	if c.save(RUN_PATH + ".tmp") == OK:
+		var d := DirAccess.open("user://")
+		if d:
+			d.rename(RUN_PATH + ".tmp", RUN_PATH)
+
+static func clear_snapshot() -> void:
+	if FileAccess.file_exists(RUN_PATH):
+		DirAccess.remove_absolute(RUN_PATH)
+
+static func read_snapshot() -> ConfigFile:
+	var c := ConfigFile.new()
+	if not FileAccess.file_exists(RUN_PATH) or c.load(RUN_PATH) != OK or c.get_value("z", "end", "") != "ok":
+		return null
+	var si0 = c.get_value("r", "si", -1)
+	if not (si0 is int) or si0 < 0 or si0 >= Data.stage_count():
+		return null
+	return c
+
+## Call right after setup() with the same stage and hero.
+func restore(c: ConfigFile) -> void:
+	for k in ["t", "php", "pmax", "plv", "pxp", "pneed", "scrap", "reroll", "ult", "kills", "wall_hits", "jack", "lvl_got", "px", "py", "rev", "elite_t", "wave_t", "chest_t", "ev_kind", "ev_at", "ev_t", "boss_at", "boss_dead"]:
+		if c.has_section_key("r", k):
+			set(k, c.get_value("r", k))
+	var w = c.get_value("r", "wp", {})
+	if w is Dictionary and not w.is_empty():
+		wp = w
+	pend = 0
+	tip_shown["move_fire"] = true
+	for row in c.get_value("r", "en", []):
+		if row is Array and row.size() >= 6 and Data.EN.has(row[0]):
+			var e := _spawn_at(row[0], row[1], row[2])
+			if row[5]:
+				_make_elite(e)
+			e.hp = row[3]
+			e.mhp = row[4]
+	for row in c.get_value("r", "tw", []):
+		if row is Array and row.size() >= 6:
+			pdirx = row[5]
+			pdiry = -row[4]
+			_build_tw(row[0], row[1], row[2], true)
+			tws[-1].hp = row[3]
+	if c.has_section_key("r", "boss_hp") and not boss_dead:
+		_spawn_boss()
+		var xy = c.get_value("r", "boss_xy", [boss.x, boss.y])
+		boss.x = xy[0]
+		boss.y = xy[1]
+		boss.land = 0.0
+		boss.hp = c.get_value("r", "boss_hp", boss.mhp)
+		warns = warns.filter(func(x): return x.k != "land")
+		dark = 0.0
+		banner_t = 0.0
+	elif t >= boss_at:
+		boss_dead = true
+	callout(tr("T_RESUMED"))
+
 func _end(win: bool) -> void:
+	clear_snapshot()
 	if over:
 		return
 	over = true

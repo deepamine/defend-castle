@@ -305,3 +305,5 @@ EVN_tide,사건: 물결,Event: Rising tide,事件：漲潮,イベント：満ち
 EVN_strike,사건: 폭격,Event: Airstrike,事件：轟炸,イベント：爆撃
 EVN_cage,사건: 우리,Event: Cage,事件：牢籠,イベント：檻
 T_LAST10,마지막 10초,Last 10 seconds,最後 10 秒,残り10秒
+B_RESUME_RUN,하던 판 이어 하기,Resume run,繼續未完的關卡,途中から再開
+T_RESUMED,하던 판을 이어서 해요,Picking up where you left off,從中斷處繼續,中断したところから再開

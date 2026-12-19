@@ -102,6 +102,9 @@ func _ready() -> void:
 		_run_savetest()
 		get_tree().quit()
 		return
+	if args.has("resumetest"):
+		_run_resumetest.call_deferred()
+		return
 	if args.has("soak"):
 		_run_soak.call_deferred()
 		return
@@ -221,7 +224,11 @@ func show_title() -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
 	var nxt := mini(Store.cleared, Data.stage_count() - 1)
-	v.add_child(btn(tr("B_PLAY") + "  " + Data.label(nxt), func(): show_map(), true))
+	var snap := GameScript.read_snapshot()
+	if snap:
+		var ssi: int = snap.get_value("r", "si")
+		v.add_child(btn(tr("B_RESUME_RUN") + "  " + Data.label(ssi), func(): resume_run(), true))
+	v.add_child(btn(tr("B_PLAY") + "  " + Data.label(nxt), func(): show_map(), snap == null))
 	v.add_child(btn(tr("B_CHARS"), func(): show_chars()))
 	v.add_child(btn(tr("B_UPGRADES"), func(): show_upgrades()))
 	v.add_child(btn(tr("B_SETTINGS"), func(): show_settings(show_title)))
@@ -484,8 +491,9 @@ func show_settings(back: Callable) -> void:
 	list.add_child(lab(tr("S_VERSION") % VERSION, 17, K.DIM))
 
 # ---------- game ----------
-func start_stage(si: int, hero := "") -> void:
+func start_stage(si: int, hero := "", resuming := false) -> void:
 	cur_stage = si
+	GameScript.clear_snapshot()
 	_end_game()
 	clear_root()
 	game = GameScript.new()
@@ -495,13 +503,28 @@ func start_stage(si: int, hero := "") -> void:
 	game.ended.connect(_on_end)
 	game.want_slot.connect(_on_slot)
 	_build_hud()
-	if game.pend > 0:
+	if game.pend > 0 and not resuming:
 		_on_slot.call_deferred(game.pend)
 	if si == 0 and not Store.seen_tips.has("move"):
 		game.callout(tr("T_MOVE"))
 		Store.seen_tips["move"] = true
 	else:
 		game.callout(tr("STG_%d" % si))
+
+func resume_run() -> void:
+	var snap := GameScript.read_snapshot()
+	if snap == null:
+		show_map()
+		return
+	var ssi: int = snap.get_value("r", "si")
+	var hero: String = snap.get_value("r", "hero", Store.hero)
+	start_stage(ssi, hero, true)
+	game.restore(snap)
+	slot_queue = 0
+	_close_overlay()
+	_build_hud_refresh()
+	game.paused = true
+	pause()
 
 func _end_game() -> void:
 	if game:
@@ -594,6 +617,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		pause()
 
 func _notification(what: int) -> void:
+	if (what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST) and game and not game.over:
+		game.snapshot()
 	if args.has("perf") or args.has("shots") or args.has("soak") or args.has("movie") or args.has("store") or args.has("fx") or args.has("firstrun"):
 		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -623,6 +648,7 @@ func pause() -> void:
 		_close_overlay()
 		pause()))
 	box.add_child(btn(tr("B_GIVEUP"), func():
+		GameScript.clear_snapshot()
 		_close_overlay()
 		game.paused = true
 		show_map()))
@@ -1152,6 +1178,39 @@ func _run_soak() -> void:
 		last = Time.get_ticks_usec()
 	f.store_line("end")
 	f.close()
+	get_tree().quit()
+
+func _run_resumetest() -> void:
+	# play 1-4 into the boss fight, snapshot, throw the game away, resume, compare
+	shots_dir = args.resumetest
+	Store.snd = false
+	Store.lang_chosen = true
+	start_stage(3, "romi")
+	game.pend = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.want_slot.disconnect(_on_slot)
+	game.bot = true
+	_sim(32.0)
+	game.bot = false
+	game.snapshot()
+	var before := {t = snappedf(game.t, 0.01), hp = snappedf(game.php, 0.1), lv = game.plv, kills = game.kills, en = game.en.size(), wp = game.wp.size(), boss = snappedf(game.boss.hp, 1) if game.boss else -1, tw = game.tws.size()}
+	_end_game()
+	show_title()
+	await get_tree().process_frame
+	var has_btn := false
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text.begins_with(tr("B_RESUME_RUN")):
+			has_btn = true
+	resume_run()
+	await get_tree().process_frame
+	var after := {t = snappedf(game.t, 0.01), hp = snappedf(game.php, 0.1), lv = game.plv, kills = game.kills, en = game.en.size(), wp = game.wp.size(), boss = snappedf(game.boss.hp, 1) if game.boss else -1, tw = game.tws.size()}
+	print("RESUMETEST title button ", has_btn)
+	print("RESUMETEST before ", before)
+	print("RESUMETEST after  ", after)
+	print("RESUMETEST paused ", game.paused, " overlay ", overlay != null)
+	await _shot("resumed")
+	GameScript.clear_snapshot()
 	get_tree().quit()
 
 func _run_savetest() -> void:
