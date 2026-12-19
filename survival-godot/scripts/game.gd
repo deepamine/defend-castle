@@ -5,8 +5,8 @@ signal ended(win: bool, info: Dictionary)
 signal want_slot(times: int)
 signal toast(text: String)
 
-const AW := 900.0
-const AH := 1400.0
+const AW := 760.0
+const AH := 1200.0
 const STEP := 1.0 / 60.0
 
 class En:
@@ -266,11 +266,11 @@ func _terrain() -> void:
 	var ter: String = S.ter
 	if ter == "water":
 		for i in 9:
-			water.append([rng.randf_range(-380, 380), rng.randf_range(-620, 620), rng.randf_range(50, 110), rng.randf_range(30, 60)])
+			water.append([rng.randf_range(-320, 320), rng.randf_range(-540, 540), rng.randf_range(50, 110), rng.randf_range(30, 60)])
 	elif ter == "ruins":
 		for i in 9:
-			var x := rng.randf_range(-380, 380)
-			var y := rng.randf_range(-620, 620)
+			var x := rng.randf_range(-330, 300)
+			var y := rng.randf_range(-560, 540)
 			if absf(x - px) < 90 and absf(y - py) < 90:
 				continue
 			walls.append(Rect2(x, y, rng.randf_range(30, 90), rng.randf_range(20, 40)))
@@ -279,16 +279,18 @@ func _terrain() -> void:
 		walls.append(Rect2(170, -AH / 2, AW / 2 - 170, AH))
 	elif ter == "mines":
 		for i in 22:
-			var x := rng.randf_range(-400, 400)
-			var y := rng.randf_range(-650, 650)
+			var x := rng.randf_range(-350, 350)
+			var y := rng.randf_range(-560, 560)
 			if Vector2(x - px, y - py).length() < 120:
 				continue
 			mines.append([x, y, 1.0, 12.0 + S.i * 1.5])
-	# a few low stones on every island give something to knock enemies into
+	# a few low stones on every island give something to knock enemies into; two sit near the start
 	if ter != "narrow":
-		for i in 7:
-			var x := rng.randf_range(-360, 360)
-			var y := rng.randf_range(-600, 600)
+		walls.append(Rect2(px - 150, py - 110, 52, 28))
+		walls.append(Rect2(px + 100, py - 110, 52, 28))
+		for i in 11:
+			var x := rng.randf_range(-330, 300)
+			var y := rng.randf_range(-560, 540)
 			if Vector2(x - px, y - py).length() > 140:
 				walls.append(Rect2(x, y, rng.randf_range(34, 60), rng.randf_range(22, 34)))
 
@@ -532,7 +534,7 @@ func _spawn(dt: float) -> void:
 		wave_m = 1.0
 	var r := Data.rate(si) * (1.0 + t / maxf(30.0, S.len) * 1.2) * wave_m * _horde()
 	if boss != null and not boss_dead:
-		r *= 0.55
+		r *= 0.8
 	spawn_acc += r * dt * 3.2
 	var capn := int(Data.cap(si) * _horde())
 	while spawn_acc >= 1.0:
@@ -645,7 +647,7 @@ func _spawn_boss() -> void:
 	e.boss = true
 	e.bid = bi
 	e.r = B.r
-	var bm := 1.0 if si < 13 else 0.9
+	var bm := 1.6 if si > 3 else 1.2
 	e.hp = B.hp * bm
 	e.mhp = e.hp
 	e.sp = B.sp

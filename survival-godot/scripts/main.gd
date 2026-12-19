@@ -438,8 +438,10 @@ func _build_hud() -> void:
 			var kk: String = k
 			var b := K.InkButton.new("")
 			b.name = k
-			b.custom_minimum_size = Vector2(120, 64)
-			b.add_theme_font_size_override("font_size", 18)
+			b.custom_minimum_size = Vector2(150, 64)
+			b.add_theme_font_size_override("font_size", 16)
+			b.autowrap_mode = TextServer.AUTOWRAP_OFF
+			b.clip_text = true
 			b.pressed.connect(func():
 				if game and game.build(kk):
 					Store.buzz(15))
