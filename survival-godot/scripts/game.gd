@@ -195,6 +195,16 @@ const SHAPES := {
 	2: [Vector2(-1.35, -0.6), Vector2(-0.9, -0.1), Vector2(-0.7, -0.6), Vector2(0.7, -0.6), Vector2(0.9, -0.1), Vector2(1.35, -0.6), Vector2(1.1, 0.4), Vector2(0.6, 0.8), Vector2(-0.6, 0.8), Vector2(-1.1, 0.4)],
 	3: [Vector2(-0.6, -1.2), Vector2(0.6, -1.2), Vector2(0.7, -0.8), Vector2(1.15, -0.6), Vector2(1.0, 0.5), Vector2(0.6, 0.6), Vector2(0.6, 1.0), Vector2(-0.6, 1.0), Vector2(-0.6, 0.6), Vector2(-1.0, 0.5), Vector2(-1.15, -0.6), Vector2(-0.7, -0.8)],
 	9: [Vector2(-1.1, -0.3), Vector2(-0.7, -0.95), Vector2(0, -1.15), Vector2(0.7, -0.95), Vector2(1.1, -0.3), Vector2(1.2, 0.5), Vector2(0.8, 0.95), Vector2(0.3, 0.7), Vector2(-0.3, 0.7), Vector2(-0.8, 0.95), Vector2(-1.2, 0.5)],
+	# boss silhouettes, one per island boss (10 + boss index)
+	10: [Vector2(-1.3, 0.2), Vector2(-1.1, -0.3), Vector2(-0.4, -0.35), Vector2(-0.3, -0.8), Vector2(0.3, -0.8), Vector2(0.35, -0.4), Vector2(1.45, -0.55), Vector2(1.45, -0.4), Vector2(1.1, -0.2), Vector2(1.3, 0.2), Vector2(1.0, 0.9), Vector2(-1.0, 0.9)],
+	11: [Vector2(-0.55, -1.2), Vector2(0.55, -1.2), Vector2(0.6, -0.7), Vector2(1.2, -0.5), Vector2(1.15, 0.4), Vector2(0.75, 0.45), Vector2(0.7, 1.1), Vector2(0.15, 1.1), Vector2(0, 0.6), Vector2(-0.15, 1.1), Vector2(-0.7, 1.1), Vector2(-0.75, 0.45), Vector2(-1.15, 0.4), Vector2(-1.2, -0.5), Vector2(-0.6, -0.7)],
+	12: [Vector2(-1.2, 1.0), Vector2(-1.2, -0.6), Vector2(-0.9, -0.6), Vector2(-0.9, -0.9), Vector2(-0.5, -0.9), Vector2(-0.5, -0.6), Vector2(-0.2, -0.6), Vector2(-0.2, -1.2), Vector2(0.2, -1.2), Vector2(0.2, -0.6), Vector2(0.5, -0.6), Vector2(0.5, -0.9), Vector2(0.9, -0.9), Vector2(0.9, -0.6), Vector2(1.2, -0.6), Vector2(1.2, 1.0)],
+	13: [Vector2(-0.4, -1.25), Vector2(0.4, -1.25), Vector2(0.5, -0.9), Vector2(1.3, -0.8), Vector2(1.4, 0.1), Vector2(0.9, 0.2), Vector2(0.8, 1.1), Vector2(-0.8, 1.1), Vector2(-0.9, 0.2), Vector2(-1.4, 0.1), Vector2(-1.3, -0.8), Vector2(-0.5, -0.9)],
+	14: [Vector2(0, -1.25), Vector2(0.5, -0.9), Vector2(1.2, -0.95), Vector2(1.0, -0.2), Vector2(1.3, 0.5), Vector2(0.6, 0.7), Vector2(0, 1.2), Vector2(-0.6, 0.7), Vector2(-1.3, 0.5), Vector2(-1.0, -0.2), Vector2(-1.2, -0.95), Vector2(-0.5, -0.9)],
+	15: [Vector2(-1.3, -1.0), Vector2(-0.7, -0.5), Vector2(0, -0.6), Vector2(0.7, -0.5), Vector2(1.3, -1.0), Vector2(1.1, -0.1), Vector2(1.3, 0.6), Vector2(0.6, 0.9), Vector2(-0.6, 0.9), Vector2(-1.3, 0.6), Vector2(-1.1, -0.1)],
+	16: [Vector2(0, -1.2), Vector2(1.05, -0.6), Vector2(1.05, 0.6), Vector2(0, 1.2), Vector2(-1.05, 0.6), Vector2(-1.05, -0.6)],
+	17: [Vector2(-1.1, 1.0), Vector2(-1.2, -0.3), Vector2(-1.0, -1.2), Vector2(-0.6, -0.5), Vector2(-0.3, -1.25), Vector2(0, -0.55), Vector2(0.3, -1.25), Vector2(0.6, -0.5), Vector2(1.0, -1.2), Vector2(1.2, -0.3), Vector2(1.1, 1.0)],
+	18: [Vector2(-1.5, -0.7), Vector2(-0.6, -0.3), Vector2(-0.35, -1.0), Vector2(0, -1.2), Vector2(0.35, -1.0), Vector2(0.6, -0.3), Vector2(1.5, -0.7), Vector2(1.1, 0.3), Vector2(0.5, 0.5), Vector2(0.3, 1.1), Vector2(-0.3, 1.1), Vector2(-0.5, 0.5), Vector2(-1.1, 0.3)],
 }
 var shape_cache := {}
 
@@ -713,7 +723,7 @@ func _spawn_boss() -> void:
 	e.dmg = B.dmg * bm
 	e.xp = 60 + bi * 10
 	e.b = "boss"
-	e.sh = 9
+	e.sh = 10 + bi
 	var A := arena_rect().grow(-140)
 	e.x = clampf(px + rng.randf_range(-120, 120), A.position.x, A.end.x)
 	e.y = clampf(py - 180, A.position.y, A.end.y)

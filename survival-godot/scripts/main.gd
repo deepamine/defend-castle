@@ -54,6 +54,9 @@ func _ready() -> void:
 	if args.has("movie"):
 		_run_movie.call_deferred()
 		return
+	if args.has("bosses"):
+		_run_bosses.call_deferred()
+		return
 	Sfx.music_on(true)
 	show_title()
 
@@ -849,6 +852,27 @@ func _run_store() -> void:
 	show_map()
 	await get_tree().create_timer(0.4).timeout
 	await _shot("s5_map")
+	get_tree().quit()
+
+func _run_bosses() -> void:
+	shots_dir = args.bosses
+	start_stage(0, "romi")
+	game.pend = 0
+	slot_queue = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.perf_mode = true
+	game.paused = true
+	var kinds := ["walker", "swarm", "split", "shield", "giant", "bomb", "shoot", "dash"]
+	for i in 9:
+		var e = game._spawn_at("walker", game.px - 130 + (i % 3) * 130, game.py - 200 + (i / 3) * 140)
+		e.sh = 10 + i
+		e.r = 40
+		e.boss = true
+	for i in kinds.size():
+		var e = game._spawn_at(kinds[i], game.px - 140 + i * 40, game.py + 230)
+	game.redraw()
+	await _shot("bosses")
 	get_tree().quit()
 
 func _run_movie() -> void:
