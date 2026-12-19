@@ -203,6 +203,7 @@ var acid: Array = []      # puddles {x, y, r, life, mx, dmg, lv}
 var ground
 var cage_walls: Array = []
 var water0: Array = []
+var pops: Array = []      # [x, y, r, sh, face, life]
 var lines: Array = []     # [a, b, life, max, color, width]     # boss death sequences {x, y, r, sh, face, t, next}
 # hero ultimate
 var ult := 0.15
@@ -1390,6 +1391,8 @@ func damage(e: En, d: float, src: String, hx: float, hy: float) -> void:
 
 func _kill(e: En, src: String) -> void:
 	e.dead = true
+	if not low_q and pops.size() < 40 and not e.boss:
+		pops.append([e.x, e.y, e.r, e.sh, e.face, 0.16])
 	kills += 1
 	ult = minf(1.0, ult + (0.0025 * e.xp if not e.boss else 0.4))
 	_kill_fx(e, src)
@@ -2187,6 +2190,9 @@ func _fx(dt: float) -> void:
 	for d in decals:
 		d[4] -= dt
 	decals = decals.filter(func(d): return d[4] > 0)
+	for q in pops:
+		q[5] -= dt
+	pops = pops.filter(func(q): return q[5] > 0)
 	for l in lines:
 		l[2] -= dt
 	lines = lines.filter(func(l): return l[2] > 0)
@@ -2878,6 +2884,13 @@ func _draw_over(ci: CanvasItem) -> void:
 			ci.draw_colored_polygon(sh, ink.lerp(Color.WHITE, wf))
 			ci.draw_set_transform(Vector2.ZERO)
 	if perf_mode: _pm("light_rays_of_big_")
+	# a defeated bot swells white and fades
+	for q in pops:
+		var k: float = 1.0 - q[5] / 0.16
+		var sh2: PackedVector2Array = shape_cache[q[3]]
+		ci.draw_set_transform(Vector2(q[0], q[1]), 0.0, Vector2(q[2] * q[4] * (1.0 + 0.6 * k), q[2] * (1.0 + 0.3 * k)))
+		ci.draw_colored_polygon(sh2, Color(1, 1, 1, 0.85 * (1.0 - k)))
+		ci.draw_set_transform(Vector2.ZERO)
 	# light rays of big moments
 	for r in rays:
 		var k: float = 1.0 - r[5] / r[6]
