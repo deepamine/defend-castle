@@ -562,7 +562,8 @@ func _next_slot() -> void:
 	sl.main = self
 	if args.has("movie") and not args.has("_jk"):
 		args["_jk"] = "1"
-		res = [res[0], res[0], res[0]]
+		var jk := "fist" if game.wp.has("fist") else str(res[0])
+		res = [jk, jk, jk]
 	sl.res = res
 	_overlay(sl.build())
 	if args.has("movie"):
@@ -868,6 +869,8 @@ func _run_movie() -> void:
 	_sim(6.0)
 	game.bot = false
 	game.movie_bot = true
+	slot_queue = 0
+	game.pxp = game.pneed - 2
 	await get_tree().create_timer(float(args.get("secs", "20"))).timeout
 	get_tree().quit()
 
