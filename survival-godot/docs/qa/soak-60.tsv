@@ -1,0 +1,2 @@
+min	stage	mem_mb	objects	nodes	orphans	frame_p50	frame_p95	frame_max	stages_done	wins
+0.5	1-1	62.2	1927	59	0	8.3	12.9	37.7	0	0

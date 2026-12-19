@@ -21,21 +21,46 @@ func _ready() -> void:
 	apply_lang()
 
 func load_all() -> void:
-	var c := ConfigFile.new()
-	if c.load(PATH) != OK:
-		return
-	cleared = c.get_value("p", "cleared", 0)
-	best = c.get_value("p", "best", {})
-	parts = c.get_value("p", "parts", 0)
-	up = c.get_value("p", "up", {})
-	hero = c.get_value("p", "hero", "romi")
-	seen_tips = c.get_value("p", "tips", {})
-	snd = c.get_value("s", "snd", true)
-	music = c.get_value("s", "music", true)
-	vib = c.get_value("s", "vib", true)
-	lang = c.get_value("s", "lang", "")
-	lang_chosen = c.get_value("s", "lang_chosen", false)
+	cleared = 0; best = {}; parts = 0; up = {}; hero = "romi"; seen_tips = {}
+	snd = true; music = true; vib = true; lang = ""; lang_chosen = false
+	# main file first, then the backup kept by the previous save; a broken file never stops the game
+	for p in [PATH, PATH + ".bak"]:
+		var c := ConfigFile.new()
+		if FileAccess.file_exists(p) and c.load(p) == OK and c.has_section("p"):
+			_read(c)
+			return
 
+func _read(c: ConfigFile) -> void:
+	cleared = clampi(_int(c.get_value("p", "cleared", 0)), 0, Data.stage_count())
+	parts = maxi(0, _int(c.get_value("p", "parts", 0)))
+	var b = c.get_value("p", "best", {})
+	best = b if b is Dictionary else {}
+	up = {}
+	var u = c.get_value("p", "up", {})
+	if u is Dictionary:
+		for x in Data.UPS:
+			if u.has(x.k):
+				up[x.k] = clampi(_int(u[x.k]), 0, x.max)
+	var h = c.get_value("p", "hero", "romi")
+	hero = h if h is String and Data.char_by_id(h).id == h else "romi"
+	var tp = c.get_value("p", "tips", {})
+	seen_tips = tp if tp is Dictionary else {}
+	snd = c.get_value("s", "snd", true) == true
+	music = c.get_value("s", "music", true) == true
+	vib = c.get_value("s", "vib", true) == true
+	var l = c.get_value("s", "lang", "")
+	lang = l if l is String and l in ["", "ko", "en", "zh_TW", "ja"] else ""
+	lang_chosen = c.get_value("s", "lang_chosen", false) == true
+
+func _int(v) -> int:
+	if v is int or v is float:
+		return int(v)
+	if v is String and v.is_valid_int():
+		return v.to_int()
+	return 0
+
+## Write to a temporary file, keep the last good file as a backup, then swap in.
+## A crash or force-quit mid-write leaves either the old file or the backup intact.
 func save_all() -> void:
 	var c := ConfigFile.new()
 	c.set_value("p", "cleared", cleared)
@@ -49,7 +74,15 @@ func save_all() -> void:
 	c.set_value("s", "vib", vib)
 	c.set_value("s", "lang", lang)
 	c.set_value("s", "lang_chosen", lang_chosen)
-	c.save(PATH)
+	var tmp := PATH + ".tmp"
+	if c.save(tmp) != OK:
+		return
+	var d := DirAccess.open("user://")
+	if d == null:
+		return
+	if FileAccess.file_exists(PATH):
+		d.copy(PATH, PATH + ".bak")
+	d.rename(tmp, PATH)
 
 func upl(k: String) -> int:
 	return int(up.get(k, 0))

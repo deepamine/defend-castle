@@ -1,0 +1,5 @@
+SAVETEST garbage -> cleared 0 parts 0 hero romi
+SAVETEST good -> cleared 6 parts 99 hp 2
+SAVETEST truncated main -> cleared 5 (from backup expects 5 or 6)
+SAVETEST wrong types -> cleared 0 parts 0 hp 0 dmg 8 hero romi lang ''
+SAVETEST leftover tmp -> cleared 0

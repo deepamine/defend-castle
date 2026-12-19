@@ -86,6 +86,13 @@ func _ready() -> void:
 			await _shot("heroes")
 			get_tree().quit()).call_deferred()
 		return
+	if args.has("savetest"):
+		_run_savetest()
+		get_tree().quit()
+		return
+	if args.has("soak"):
+		_run_soak.call_deferred()
+		return
 	if args.has("glyphs"):
 		_run_glyphs.call_deferred()
 		return
@@ -654,14 +661,14 @@ func _next_slot() -> void:
 		res = [jk, jk, jk]
 	sl.res = res
 	_overlay(sl.build())
-	if args.has("movie"):
+	if args.has("movie") or args.has("soak"):
 		await get_tree().create_timer(0.6).timeout
 		if not is_instance_valid(sl.lever):
 			return
 		sl._pull()
 		await get_tree().create_timer(2.2).timeout
 		if overlay != null and sl.stopped:
-			sl._choose(0)
+			sl._choose(maxi(0, sl.res.find(game.bot_pick(sl.res))) if game else 0)
 
 func slot_done() -> void:
 	_close_overlay()
@@ -1082,6 +1089,91 @@ func _run_firstrun() -> void:
 	await get_tree().create_timer(0.3).timeout
 	await _shot("f6_slot_pick")
 	get_tree().quit()
+
+## Release check: play on its own in real time through the real screens for a long while,
+## logging memory, object counts and frame times. --soak=<log path> --mins=60
+func _run_soak() -> void:
+	var path: String = args.soak
+	var mins := float(args.get("mins", "60"))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_line("min\tstage\tmem_mb\tobjects\tnodes\torphans\tframe_p50\tframe_p95\tframe_max\tstages_done\twins")
+	Store.snd = true
+	var t0 := Time.get_ticks_msec()
+	var si := int(args.get("from", "0"))
+	var done := 0
+	var wins := 0
+	var frames: Array = []
+	var last := Time.get_ticks_usec()
+	var next_log := t0 + 30000
+	var res_box := {}
+	while Time.get_ticks_msec() - t0 < mins * 60000.0:
+		res_box.clear()
+		start_stage(si, Data.CHARS[done % Data.CHARS.size()].id)
+		game.movie_bot = true
+		game.ended.connect(func(w, _i): res_box["w"] = w)
+		while not res_box.has("w") and Time.get_ticks_msec() - t0 < mins * 60000.0:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			frames.append((now - last) / 1000.0)
+			last = now
+			if Time.get_ticks_msec() >= next_log:
+				next_log += 30000
+				frames.sort()
+				var n := frames.size()
+				f.store_line("%.1f\t%s\t%.1f\t%d\t%d\t%d\t%.1f\t%.1f\t%.1f\t%d\t%d" % [(Time.get_ticks_msec() - t0) / 60000.0, Data.label(si), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), frames[n / 2] if n else 0.0, frames[int(n * 0.95)] if n else 0.0, frames[n - 1] if n else 0.0, done, wins])
+				f.flush()
+				frames.clear()
+		done += 1
+		if res_box.get("w", false):
+			wins += 1
+			si = (si + 1) % Data.stage_count()
+		await get_tree().create_timer(2.0).timeout
+		last = Time.get_ticks_usec()
+	f.store_line("end")
+	f.close()
+	get_tree().quit()
+
+func _run_savetest() -> void:
+	var P := Store.PATH
+	var out := []
+	var keep := FileAccess.get_file_as_string(P) if FileAccess.file_exists(P) else ""
+	var w := func(path: String, txt: String):
+		var fa := FileAccess.open(path, FileAccess.WRITE)
+		fa.store_string(txt)
+		fa.close()
+	# 1. garbage, no backup
+	DirAccess.remove_absolute(P + ".bak")
+	w.call(P, "\u0000\u0001 not a config ][[[")
+	Store.load_all()
+	out.append("garbage -> cleared %d parts %d hero %s" % [Store.cleared, Store.parts, Store.hero])
+	# 2. a good save twice (second save makes a backup of the first)
+	Store.cleared = 5
+	Store.parts = 99
+	Store.up = {hp = 2}
+	Store.save_all()
+	Store.cleared = 6
+	Store.save_all()
+	Store.cleared = 0
+	Store.load_all()
+	out.append("good -> cleared %d parts %d hp %d" % [Store.cleared, Store.parts, Store.upl("hp")])
+	# 3. main file cut in half (as if the app died mid-write), backup present
+	var full := FileAccess.get_file_as_string(P)
+	w.call(P, full.substr(0, full.length() / 3))
+	Store.load_all()
+	out.append("truncated main -> cleared %d (from backup expects 5 or 6)" % Store.cleared)
+	# 4. wrong types everywhere
+	w.call(P, "[p]\ncleared=\"abc\"\nparts=-50\nup={\"hp\": \"x\", \"dmg\": 99}\nhero=\"nobody\"\n[s]\nlang=7\n")
+	Store.load_all()
+	out.append("wrong types -> cleared %d parts %d hp %d dmg %d hero %s lang '%s'" % [Store.cleared, Store.parts, Store.upl("hp"), Store.upl("dmg"), Store.hero, Store.lang])
+	# 5. leftover temp file from a killed save is ignored
+	w.call(P + ".tmp", "half")
+	Store.load_all()
+	out.append("leftover tmp -> cleared %d" % Store.cleared)
+	for l in out:
+		print("SAVETEST ", l)
+	if keep != "":
+		w.call(P, keep)
+	DirAccess.remove_absolute(P + ".tmp")
 
 func _run_glyphs() -> void:
 	# same characters drawn with the game font under three language settings
