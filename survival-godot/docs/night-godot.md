@@ -73,6 +73,12 @@
 - 봇 곡선 4차(최종 코드, docs/bot/v4.md): 무강화 39/84, 보통 강화 74/84, 강한 강화(8-5~9-4) 9/10.
 - 최종 빌드: APK와 AAB 다시 빌드, 웹 시험판 4차(같은 링크), 스토어 스크린샷 다시 생성, 홍보 영상 4개 언어(docs/release/promo-<언어>.webm).
 
+### 안드로이드 에뮬레이터 확인 (03:30~03:40)
+- tools/에 안드로이드 에뮬레이터와 Android 15(API 35, arm64) 이미지를 받아 Pixel 6 크기(1080x2400) 가상 기기에서 디버그 APK를 설치, 실행.
+- 확인: 앱이 뜸(GL Compatibility, OpenGL ES 3.1), 제목, 지도, 1-1 소개, 출발, 전투, 터치 끌기로 이동(섬 오른쪽 끝까지), 안드로이드 뒤로 버튼으로 일시정지, 상단 안전 영역 여백. 오류 기록 없음. 화면: docs/shots/android/.
+- 에뮬레이터는 소프트웨어 렌더러라 성능 판단에는 쓰지 않았다.
+- 추가: 결과 화면에 무기별 피해 막대(상위 4개), 첫 두 스테이지에서 10초 동안 벽치기가 없으면 돌 옆에 서 보라는 안내.
+
 ## 시험 방법
 - 휴대폰 웹: https://claude.ai/artifact/P8NCogDwRkRstXHGchbqEX (첫 화면의 Tap to start를 누르면 엔진 9.5MB와 게임 5MB를 받음. Chrome, Safari 16.4 이상)
 - 안드로이드: survival-godot/build/bluebird-isles-debug.apk 를 휴대폰에 옮겨 설치(출처를 알 수 없는 앱 허용 필요). 또는 `tools/android-sdk/platform-tools/adb install -r survival-godot/build/bluebird-isles-debug.apk`
