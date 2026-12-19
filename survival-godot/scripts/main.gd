@@ -615,6 +615,25 @@ func _on_end(win: bool, info: Dictionary) -> void:
 		box.add_child(lab(tr("ISLE_" + Data.ISLES[Data.STAGES[si].i].id + "_END"), 20))
 	box.add_child(lab(tr("R_STATS") % [int(info.t), info.kills, info.lv, info.wall], 20, K.DIM))
 	box.add_child(lab(tr("R_PARTS") % reward, 21, K.ACC))
+	# damage per weapon: top four as thin bars
+	var dm: Dictionary = info.get("dmg", {})
+	var keys := dm.keys().filter(func(k): return Data.WP.has(k) or k == "wall")
+	keys.sort_custom(func(a, b): return dm[a] > dm[b])
+	var top := 0.0
+	for k in keys:
+		top = maxf(top, dm[k])
+	for k in keys.slice(0, 4):
+		var row := HBoxContainer.new()
+		var nm := lab(tr("W_" + k) if k != "wall" else tr("R_WALL"), 17, K.INK, false)
+		nm.custom_minimum_size.x = 150
+		row.add_child(nm)
+		var bar := ColorRect.new()
+		bar.color = Data.WP[k].col if Data.WP.has(k) else K.ACC
+		bar.custom_minimum_size = Vector2(maxf(4.0, 170.0 * dm[k] / maxf(1.0, top)), 8)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(bar)
+		row.add_child(lab(" " + str(int(dm[k])), 15, K.DIM, false))
+		box.add_child(row)
 	for c in newc:
 		box.add_child(lab(tr("R_NEWCHAR") % tr("CH_" + c), 21, Data.char_by_id(c).col))
 	if win and si + 1 < Data.stage_count():
@@ -788,7 +807,7 @@ func _run_shots() -> void:
 	pause()
 	await _shot("10_pause")
 	_close_overlay()
-	_on_end(true, {si = si, t = 61.0, kills = 214, lv = 7, wall = 31, minhp = 0.4, jack = 1, dmg = {}})
+	_on_end(true, {si = si, t = 61.0, kills = 214, lv = 7, wall = 31, minhp = 0.4, jack = 1, dmg = game.dmg_by if game else {}})
 	await get_tree().create_timer(1.6).timeout
 	await _shot("11_result")
 	get_tree().quit()
