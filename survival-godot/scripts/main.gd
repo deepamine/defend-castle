@@ -474,6 +474,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		pause()
 
 func _notification(what: int) -> void:
+	if args.has("perf") or args.has("shots"):
+		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if game and not game.over and overlay == null:
 			pause()
@@ -660,6 +662,7 @@ func _run_perf() -> void:
 	add_child(game)
 	game.setup(int(args.get("stage", "20")), "romi")
 	game.perf_mode = true
+	game.skip_en_draw = args.has("nodraw")
 	game.wp = {fist = 6, chain = 6, bird = 6, flame = 6, meteor = 6, lance = 6, armor = 1, coil = 1, wing = 1, scope = 1}
 	_build_hud()
 	var kinds := ["walker", "swarm", "split", "shield", "dash", "giant", "shoot", "blink", "guard", "cmd"]
@@ -685,7 +688,11 @@ func _run_perf() -> void:
 	proc = proc.slice(30)
 	samples.sort()
 	proc.sort()
-	var res := {enemies = target, frames = samples.size(), frame_p50 = snapped(samples[samples.size() / 2], 0.01), frame_p95 = snapped(samples[int(samples.size() * 0.95)], 0.01), process_p50 = snapped(proc[proc.size() / 2], 0.01), process_p95 = snapped(proc[int(proc.size() * 0.95)], 0.01), fps_avg = snapped(1000.0 * samples.size() / maxf(1.0, _sum(samples)), 0.1)}
+	var pf := {}
+	for k in game.prof:
+		if k != "n":
+			pf[k] = snapped(game.prof[k] / 1000.0 / maxf(1, game.prof.n), 0.01)
+	var res := {prof_ms = pf, pk = game.pk.size(), parts = game.parts.size(), pr = game.pr_list.size(), kills = game.kills, enemies = target, frames = samples.size(), frame_p50 = snapped(samples[samples.size() / 2], 0.01), frame_p95 = snapped(samples[int(samples.size() * 0.95)], 0.01), process_p50 = snapped(proc[proc.size() / 2], 0.01), process_p95 = snapped(proc[int(proc.size() * 0.95)], 0.01), fps_avg = snapped(1000.0 * samples.size() / maxf(1.0, _sum(samples)), 0.1)}
 	print("PERF ", JSON.stringify(res))
 	if args.has("out"):
 		var f := FileAccess.open(args.out, FileAccess.WRITE)
@@ -739,7 +746,7 @@ func _run_shots() -> void:
 		if game.over:
 			break
 	game.bot = false
-	game.queue_redraw()
+	game.redraw()
 	game._cam_update(0.016)
 	await _shot("07_play")
 	slot_queue = 0

@@ -181,6 +181,11 @@ var cam: Camera2D
 var dmg_mul := 1.0
 var perf_mode := false
 var wave_t := 0.0
+var prof := {}
+var sep_flip := 0
+var skip_en_draw := false
+var elayer
+var over_node
 
 const SHAPES := {
 	0: [Vector2(-1, 0.2), Vector2(-0.8, -0.7), Vector2(0, -1.05), Vector2(0.8, -0.7), Vector2(1, 0.2), Vector2(0.7, 0.9), Vector2(-0.7, 0.9)],
@@ -236,6 +241,7 @@ func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
 	boss_at = S.len * 0.4 if S.t == "b" else 1e9
 	chest_t = float(M.get("chest_every", 0.0))
 	_terrain()
+	_build_wall_cells()
 	for k in SHAPES:
 		shape_cache[k] = PackedVector2Array(SHAPES[k])
 	dmg_mul = (1.0 + 0.1 * Store.upl("dmg")) * float(M.get("dmg", 1.0))
@@ -252,9 +258,24 @@ func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
 	g.game = self
 	g.z_index = -10
 	add_child(g)
+	elayer = EnemyLayer.new()
+	elayer.game = self
+	elayer.z_index = 1
+	add_child(elayer)
+	elayer.setup(shape_cache_src(), Color(isle.line))
+	over_node = Over.new()
+	over_node.game = self
+	over_node.z_index = 2
+	add_child(over_node)
 	if M.has("turrets"):
 		_build_tw("tgun", px - 60, py - 40, true)
 		_build_tw("tpost", px + 60, py - 40, true)
+
+func shape_cache_src() -> Dictionary:
+	var d := {}
+	for k in SHAPES:
+		d[k] = PackedVector2Array(SHAPES[k])
+	return d
 
 func _need() -> int:
 	var base := 10.0 + plv * 9.0 + plv * plv * 1.5
@@ -324,15 +345,20 @@ func joy_end() -> void:
 func _process(delta: float) -> void:
 	if paused or over or bot:
 		return
-	var n := 0
-	var acc := minf(delta, 0.1)
-	while acc > 0.0001 and n < 4:
-		var d := minf(acc, STEP)
-		step(d)
-		acc -= d
-		n += 1
+	# one simulation step per frame (variable dt, capped) so a slow frame never triggers extra work
+	step(minf(delta, 1.0 / 30.0))
 	_cam_update(delta)
+	redraw()
+
+func redraw() -> void:
 	queue_redraw()
+	if over_node:
+		over_node.queue_redraw()
+	if elayer and not skip_en_draw:
+		var td := Time.get_ticks_usec()
+		elayer.refresh()
+		if perf_mode:
+			prof["mm"] = prof.get("mm", 0) + Time.get_ticks_usec() - td
 
 func _cam_update(delta: float) -> void:
 	shake = maxf(0.0, shake - delta * 2.2)
@@ -352,15 +378,34 @@ func step(dt: float) -> void:
 	t += dt
 	flash = maxf(0.0, flash - dt * 2.5)
 	call_t = maxf(0.0, call_t - dt)
-	_player(dt)
-	_spawn(dt)
-	_enemies(dt)
-	_weapons(dt)
-	_projectiles(dt)
-	_turrets(dt)
-	_pickups(dt)
-	_warns(dt)
-	_fx(dt)
+	if perf_mode:
+		var t0 := Time.get_ticks_usec()
+		_player(dt); _spawn(dt)
+		var t1 := Time.get_ticks_usec()
+		_enemies(dt)
+		var t2 := Time.get_ticks_usec()
+		_weapons(dt)
+		var t3 := Time.get_ticks_usec()
+		_projectiles(dt); _turrets(dt)
+		var t4 := Time.get_ticks_usec()
+		_pickups(dt); _warns(dt); _fx(dt)
+		var t5 := Time.get_ticks_usec()
+		prof["player"] = prof.get("player", 0) + t1 - t0
+		prof["enemies"] = prof.get("enemies", 0) + t2 - t1
+		prof["weapons"] = prof.get("weapons", 0) + t3 - t2
+		prof["proj"] = prof.get("proj", 0) + t4 - t3
+		prof["pick_fx"] = prof.get("pick_fx", 0) + t5 - t4
+		prof["n"] = prof.get("n", 0) + 1
+	else:
+		_player(dt)
+		_spawn(dt)
+		_enemies(dt)
+		_weapons(dt)
+		_projectiles(dt)
+		_turrets(dt)
+		_pickups(dt)
+		_warns(dt)
+		_fx(dt)
 	if php <= 0:
 		if rev > 0:
 			rev -= 1
@@ -671,6 +716,7 @@ func _spawn_boss() -> void:
 func _grid_build() -> void:
 	grid.clear()
 	for e in en:
+		e.guard_near = false
 		var k := int(floor(e.x / 48.0)) * 4099 + int(floor(e.y / 48.0))
 		if grid.has(k):
 			grid[k].append(e)
@@ -694,9 +740,23 @@ func _enemies(dt: float) -> void:
 	_grid_build()
 	var A := arena_rect()
 	var wall_m := float(M.get("wall", 1.0))
+	var chill_m := 1.0 - float(M.get("chill", 0.0))
+	var dt0 := dt
+	var idx := 0
+	var flip := sep_flip
 	for e in en:
+		idx += 1
 		if e.dead:
 			continue
+		# enemies far off screen think every other frame at double step
+		dt = dt0
+		if not e.boss:
+			var fx0 := absf(px - e.x)
+			var fy0 := absf(py - e.y)
+			if fx0 > 300.0 or fy0 > 480.0:
+				if (idx & 1) == flip:
+					continue
+				dt = dt0 * 2.0
 		e.t += dt
 		e.flash = maxf(0.0, e.flash - dt * 6.0)
 		if e.land > 0:
@@ -708,8 +768,7 @@ func _enemies(dt: float) -> void:
 		if e.slow > 0:
 			e.slow -= dt
 			spd *= 0.5
-		if M.has("chill"):
-			spd *= 1.0 - float(M.chill)
+		spd *= chill_m
 		if e.buff > 0:
 			e.buff -= dt
 			spd *= 1.3
@@ -730,7 +789,7 @@ func _enemies(dt: float) -> void:
 		if e.stun > 0:
 			e.stun -= dt
 			spd = 0.0
-		else:
+		elif e.b != "walk":
 			match e.b:
 				"swarm":
 					var tg := 0.9 if dist > 120 else 0.4
@@ -845,7 +904,7 @@ func _enemies(dt: float) -> void:
 			e.kx *= dec
 			e.ky *= dec
 		var hit_wall := false
-		if not e.fly or ks > 150:
+		if (not e.fly or ks > 150) and (ks > 1.0 or _near_wall(nx, ny, e.r)):
 			var p := _collide_circle(nx, ny, e.r)
 			if absf(p.x - nx) > 0.5 or absf(p.y - ny) > 0.5:
 				hit_wall = true
@@ -883,7 +942,6 @@ func _enemies(dt: float) -> void:
 						e.ky *= 0.6
 		e.x = nx
 		e.y = ny
-		e.guard_near = false if e.b != "guard" else e.guard_near
 		# contact with player
 		if dist < e.r + pr and e.land <= 0:
 			hurt(e.dmg * (1.3 if e.buff > 0 else 1.0))
@@ -892,23 +950,58 @@ func _enemies(dt: float) -> void:
 				e.kx -= mx * 260.0
 				e.ky -= my * 260.0
 				damage(e, 4.0 * dmg_mul, "body", 0.0, 0.0)
-	# separation (cheap, neighbours only)
+	# separation: neighbours from the grid cells directly, half the crowd per frame
+	sep_flip = 1 - sep_flip
+	var sidx := 0
 	for e in en:
-		if e.dead or e.boss:
+		sidx += 1
+		if e.dead or e.boss or (sidx & 1) == sep_flip:
 			continue
-		for o in near(e.x, e.y, 24):
-			if o == e or o.dead:
-				continue
-			var dx = e.x - o.x
-			var dy = e.y - o.y
-			var rr = e.r + o.r
-			var d2 = dx * dx + dy * dy
-			if d2 < rr * rr and d2 > 0.01:
-				var d := sqrt(d2)
-				var push = (rr - d) * 0.25 / d
-				e.x += dx * push
-				e.y += dy * push
+		var cx0 := int(floor(e.x / 48.0))
+		var cy0 := int(floor(e.y / 48.0))
+		for cx in range(cx0 - 1, cx0 + 2):
+			for cy in range(cy0 - 1, cy0 + 2):
+				var cell = grid.get(cx * 4099 + cy)
+				if cell == null:
+					continue
+				for o in cell:
+					if o == e:
+						continue
+					var dx: float = e.x - o.x
+					var dy: float = e.y - o.y
+					var rr: float = e.r + o.r
+					var d2 := dx * dx + dy * dy
+					if d2 < rr * rr and d2 > 0.01:
+						var d := sqrt(d2)
+						var push := (rr - d) * 0.5 / d
+						e.x += dx * push
+						e.y += dy * push
 	en = en.filter(func(e): return not e.dead)
+
+var wall_cells := {}
+
+func _build_wall_cells() -> void:
+	wall_cells.clear()
+	var A := arena_rect()
+	for w in walls:
+		var R: Rect2 = w
+		if R.size.y >= AH:
+			continue
+		_mark_cells(R.grow(28))
+	for tw in tws:
+		if tw.k == "twall" and not tw.dead:
+			_mark_cells(Rect2(tw.x - tw.len / 2 - 28, tw.y - tw.len / 2 - 28, tw.len + 56, tw.len + 56))
+
+func _mark_cells(R: Rect2) -> void:
+	for cx in range(int(floor(R.position.x / 48.0)), int(floor(R.end.x / 48.0)) + 1):
+		for cy in range(int(floor(R.position.y / 48.0)), int(floor(R.end.y / 48.0)) + 1):
+			wall_cells[cx * 4099 + cy] = true
+
+func _near_wall(x: float, y: float, r: float) -> bool:
+	var A := arena_rect()
+	if x - r < A.position.x + 2 or x + r > A.end.x - 2 or y - r < A.position.y + 2 or y + r > A.end.y - 2:
+		return true
+	return wall_cells.has(int(floor(x / 48.0)) * 4099 + int(floor(y / 48.0)))
 
 func _nearest_tw(x: float, y: float) -> Tw:
 	var best: Tw = null
@@ -1575,6 +1668,7 @@ func _build_tw(k: String, x: float, y: float, free: bool) -> void:
 			tw.mhp = 95 + 28 * l
 	tw.hp = tw.mhp
 	tws.append(tw)
+	_build_wall_cells()
 	_ring(x, y, 4, 40, 0.3, Color(isle.line), 3)
 	Sfx.play("wall", 1.4)
 
@@ -1637,7 +1731,10 @@ func _turrets(dt: float) -> void:
 							if t > c:
 								o.hitcd["twall"] = t + 0.5
 								tw.hp -= o.dmg * 0.3
+	var nt := tws.size()
 	tws = tws.filter(func(tw): return not tw.dead)
+	if tws.size() != nt:
+		_build_wall_cells()
 
 # ---------- pickups ----------
 func _mag() -> float:
@@ -1983,6 +2080,12 @@ func _bot_dir() -> Vector2:
 
 # ---------- drawing ----------
 func _draw() -> void:
+	var td := Time.get_ticks_usec()
+	_draw_all()
+	if perf_mode:
+		prof["draw"] = prof.get("draw", 0) + Time.get_ticks_usec() - td
+
+func _draw_all() -> void:
 	var ink := Color(isle.ink)
 	var line := Color(isle.line)
 	var acc := Color(isle.acc)
@@ -2046,68 +2149,59 @@ func _draw() -> void:
 				draw_line(a, b, ink, 1.5)
 		if tw.hp < tw.mhp:
 			draw_line(Vector2(tw.x - 12, tw.y + 16), Vector2(tw.x - 12 + 24 * tw.hp / tw.mhp, tw.y + 16), line, 2)
+
+func _draw_over(ci: CanvasItem) -> void:
+	var ink := Color(isle.ink)
+	var line := Color(isle.line)
+	var acc := Color(isle.acc)
+	var red := Color(0.85, 0.3, 0.25)
 	# enemies
 	for e in en:
-		var sh: PackedVector2Array = shape_cache[e.sh]
-		var sx := e.r * e.face
 		var hop := 0.0
 		if e.land > 0:
 			hop = -e.land * 260.0
-			draw_circle(Vector2(e.x, e.y), e.r * (1.0 - e.land * 0.4), Color(ink, 0.3))
-		draw_set_transform(Vector2(e.x, e.y + hop), 0.0, Vector2(sx, e.r))
-		var body := ink
-		if e.slow > 0:
-			body = ink.lerp(Color(Data.WP.ice.col), 0.3)
-		draw_colored_polygon(sh, body)
-		if e.flash > 0:
-			draw_colored_polygon(sh, Color(1, 1, 1, e.flash * 0.7))
-		draw_polyline(sh, Color(acc if (e.elite or e.boss) else line, 0.9), (2.0 if e.boss else 1.3) / e.r, false)
-		draw_line(sh[sh.size() - 1], sh[0], Color(acc if (e.elite or e.boss) else line, 0.9), (2.0 if e.boss else 1.3) / e.r)
-		draw_set_transform(Vector2.ZERO)
-		# details that tell kinds apart
-		var ey := e.y + hop - e.r * 0.25
-		draw_circle(Vector2(e.x + e.r * 0.35 * e.face, ey), maxf(1.5, e.r * 0.13), acc if e.boss else Color(line, 0.9))
+			ci.draw_circle(Vector2(e.x, e.y), e.r * (1.0 - e.land * 0.4), Color(ink, 0.3))
 		match e.b:
 			"bomb":
 				if e.st == 1 and int(e.st_t * 10) % 2 == 0:
-					draw_circle(Vector2(e.x, e.y - e.r), 3, red)
+					ci.draw_circle(Vector2(e.x, e.y - e.r), 3, red)
 				else:
-					draw_line(Vector2(e.x, e.y - e.r), Vector2(e.x + 3, e.y - e.r - 6), line, 1.2)
+					ci.draw_line(Vector2(e.x, e.y - e.r), Vector2(e.x + 3, e.y - e.r - 6), line, 1.2)
 			"shoot":
-				draw_line(Vector2(e.x, e.y), Vector2(e.x + e.face * e.r * 1.4, e.y - 2), line, 2.0)
+				ci.draw_line(Vector2(e.x, e.y), Vector2(e.x + e.face * e.r * 1.4, e.y - 2), line, 2.0)
 			"shield":
 				var fx := clampf((px - e.x) * 0.1, -1, 1)
-				draw_line(Vector2(e.x + fx * e.r * 1.2, e.y - e.r), Vector2(e.x + fx * e.r * 1.2, e.y + e.r), line, 3.0)
+				ci.draw_line(Vector2(e.x + fx * e.r * 1.2, e.y - e.r), Vector2(e.x + fx * e.r * 1.2, e.y + e.r), line, 3.0)
 			"refl":
 				if e.st == 1:
-					draw_arc(Vector2(e.x, e.y), e.r + 4, 0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
+					ci.draw_arc(Vector2(e.x, e.y), e.r + 4, 0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
 			"cmd":
-				draw_line(Vector2(e.x, e.y - e.r), Vector2(e.x, e.y - e.r - 14), line, 1.2)
-				draw_rect(Rect2(e.x, e.y - e.r - 14, 9, 6), acc)
+				ci.draw_line(Vector2(e.x, e.y - e.r), Vector2(e.x, e.y - e.r - 14), line, 1.2)
+				ci.draw_rect(Rect2(e.x, e.y - e.r - 14, 9, 6), acc)
 			"guard":
-				draw_arc(Vector2(e.x, e.y), 70, 0, TAU, 32, Color(line, 0.18), 1.0)
+				ci.draw_arc(Vector2(e.x, e.y), 70, 0, TAU, 32, Color(line, 0.18), 1.0)
 			"blink":
 				if e.st == 1:
-					draw_arc(Vector2(e.x, e.y), e.r + 6, 0, TAU, 16, Color(line, 0.9), 1.5)
+					ci.draw_arc(Vector2(e.x, e.y), e.r + 6, 0, TAU, 16, Color(line, 0.9), 1.5)
 			"eng":
-				draw_line(Vector2(e.x - e.r, e.y + 2), Vector2(e.x - e.r - 5, e.y + 8), line, 1.5)
-				draw_line(Vector2(e.x + e.r, e.y + 2), Vector2(e.x + e.r + 5, e.y + 8), line, 1.5)
+				ci.draw_line(Vector2(e.x - e.r, e.y + 2), Vector2(e.x - e.r - 5, e.y + 8), line, 1.5)
+				ci.draw_line(Vector2(e.x + e.r, e.y + 2), Vector2(e.x + e.r + 5, e.y + 8), line, 1.5)
 			"trap":
-				draw_rect(Rect2(e.x - 3, e.y + e.r * 0.3, 6, 4), red)
+				ci.draw_rect(Rect2(e.x - 3, e.y + e.r * 0.3, 6, 4), red)
 		if e.mark > 0:
-			draw_arc(Vector2(e.x, e.y), e.r + 5, 0, TAU, 16, Color(Data.WP.mark.col), 1.5)
+			ci.draw_arc(Vector2(e.x, e.y), e.r + 5, 0, TAU, 16, Color(Data.WP.mark.col), 1.5)
 		if e.stun > 0 and not e.boss:
-			draw_arc(Vector2(e.x, e.y - e.r - 4), 4, 0, TAU, 8, Color(line, 0.8), 1.0)
+			ci.draw_arc(Vector2(e.x, e.y - e.r - 4), 4, 0, TAU, 8, Color(line, 0.8), 1.0)
 		if e.boss and e.land <= 0:
 			var w := 120.0
-			draw_rect(Rect2(e.x - w / 2, e.y - e.r - 16, w, 5), Color(ink, 0.8))
-			draw_rect(Rect2(e.x - w / 2, e.y - e.r - 16, w * maxf(0.0, e.hp / e.mhp), 5), acc)
+			ci.draw_rect(Rect2(e.x - w / 2, e.y - e.r - 16, w, 5), Color(ink, 0.8))
+			ci.draw_rect(Rect2(e.x - w / 2, e.y - e.r - 16, w * maxf(0.0, e.hp / e.mhp), 5), acc)
 			if e.st == 1:
-				draw_arc(Vector2(e.x, e.y), e.r + 10 + 30 * e.st_t, 0, TAU, 40, Color(red, 0.7), 2.0)
+				ci.draw_arc(Vector2(e.x, e.y), e.r + 10 + 30 * e.st_t, 0, TAU, 40, Color(red, 0.7), 2.0)
 		elif e.elite:
-			draw_line(Vector2(e.x - e.r, e.y - e.r - 6), Vector2(e.x - e.r + 2 * e.r * e.hp / e.mhp, e.y - e.r - 6), acc, 2.0)
+			ci.draw_line(Vector2(e.x - e.r, e.y - e.r - 6), Vector2(e.x - e.r + 2 * e.r * e.hp / e.mhp, e.y - e.r - 6), acc, 2.0)
 	# player
-	_draw_player()
+	_draw_player(ci)
 	# weapons that live around the player
 	if wp.has("saw"):
 		var l := lv("saw")
@@ -2120,16 +2214,16 @@ func _draw() -> void:
 			for j in 8:
 				var aa := a * 3.0 + TAU * j / 8.0
 				pts.append(c + Vector2(cos(aa), sin(aa)) * (11.0 if j % 2 == 0 else 6.0))
-			draw_colored_polygon(pts, Color(Data.WP.saw.col))
-			draw_circle(c, 2.5, ink)
+			ci.draw_colored_polygon(pts, Color(Data.WP.saw.col))
+			ci.draw_circle(c, 2.5, ink)
 			if l >= 3:
-				draw_arc(Vector2(px, py), R, a - 0.5, a, 8, Color(Data.WP.saw.col, 0.25), 3.0)
+				ci.draw_arc(Vector2(px, py), R, a - 0.5, a, 8, Color(Data.WP.saw.col, 0.25), 3.0)
 	if wp.has("flock"):
 		for i in flock_n:
 			var a := saw_a * (1.0 + (i % 3) * 0.2) + TAU * i / flock_n
 			var R := 50.0 + (i % 4) * 22.0
 			var c := Vector2(px + cos(a) * R, py + sin(a) * R)
-			_chev(c, a + PI / 2, 7.0, Color(Data.WP.flock.col))
+			_chev(ci, c, a + PI / 2, 7.0, Color(Data.WP.flock.col))
 	# projectiles
 	for p in pr_list:
 		var pos := Vector2(p.x, p.y)
@@ -2138,31 +2232,31 @@ func _draw() -> void:
 		var g := 1.0 + 0.08 * (p.lv - 1)
 		match p.k:
 			"fist":
-				draw_arc(pos, p.r, ang - 1.1, ang + 1.1, 12, c, 4.0 * g)
-				draw_arc(pos, p.r * 0.6, ang - 0.9, ang + 0.9, 10, Color(c, 0.5), 2.0)
+				ci.draw_arc(pos, p.r, ang - 1.1, ang + 1.1, 12, c, 4.0 * g)
+				ci.draw_arc(pos, p.r * 0.6, ang - 0.9, ang + 0.9, 10, Color(c, 0.5), 2.0)
 			"ice", "lance", "tgun":
 				var L := (34.0 if p.k == "lance" else 14.0) * g
-				draw_line(pos - Vector2(cos(ang), sin(ang)) * L, pos, Color(c, 0.35), 4.0 * g)
-				draw_line(pos - Vector2(cos(ang), sin(ang)) * L * 0.6, pos + Vector2(cos(ang), sin(ang)) * 4, c, 2.0 * g)
+				ci.draw_line(pos - Vector2(cos(ang), sin(ang)) * L, pos, Color(c, 0.35), 4.0 * g)
+				ci.draw_line(pos - Vector2(cos(ang), sin(ang)) * L * 0.6, pos + Vector2(cos(ang), sin(ang)) * 4, c, 2.0 * g)
 			"bird":
-				_chev(pos, ang, 8.0 * g, c)
+				_chev(ci, pos, ang, 8.0 * g, c)
 			"disc":
-				draw_circle(pos, p.r, c)
-				draw_arc(pos, p.r, 0, TAU, 12, ink, 1.2)
-				draw_line(pos - Vector2(p.r, 0).rotated(p.t * 20), pos + Vector2(p.r, 0).rotated(p.t * 20), ink, 1.2)
+				ci.draw_circle(pos, p.r, c)
+				ci.draw_arc(pos, p.r, 0, TAU, 12, ink, 1.2)
+				ci.draw_line(pos - Vector2(p.r, 0).rotated(p.t * 20), pos + Vector2(p.r, 0).rotated(p.t * 20), ink, 1.2)
 			"boomer":
 				var a2 := p.t * 16.0
-				draw_arc(pos, p.r, a2, a2 + 2.2, 10, c, 4.0)
+				ci.draw_arc(pos, p.r, a2, a2 + 2.2, 10, c, 4.0)
 			"throw":
 				var pts := PackedVector2Array()
 				for j in 7:
 					var aa := p.t * 9.0 + TAU * j / 7.0
 					pts.append(pos + Vector2(cos(aa), sin(aa)) * p.r * (0.8 + 0.25 * ((j * 37) % 5) / 5.0))
-				draw_colored_polygon(pts, Color(isle.mk2).lightened(0.2))
-				draw_polyline(pts, ink, 1.5)
+				ci.draw_colored_polygon(pts, Color(isle.mk2).lightened(0.2))
+				ci.draw_polyline(pts, ink, 1.5)
 			_:
-				draw_circle(pos, p.r, Color(c, 0.35))
-				draw_circle(pos, p.r * 0.55, c)
+				ci.draw_circle(pos, p.r, Color(c, 0.35))
+				ci.draw_circle(pos, p.r * 0.55, c)
 	# lightning
 	for a in arcs:
 		var pts: Array = a[0]
@@ -2174,30 +2268,31 @@ func _draw() -> void:
 				var q := p0.lerp(p1, j / 5.0) + Vector2(randf_range(-7, 7), randf_range(-7, 7))
 				seg.append(q)
 			seg.append(p1)
-			draw_polyline(seg, Color(Data.WP.chain.col), 3.0 if a[2] else 2.0)
-			draw_polyline(seg, Color(1, 1, 1, 0.8), 1.0)
+			ci.draw_polyline(seg, Color(Data.WP.chain.col), 3.0 if a[2] else 2.0)
+			ci.draw_polyline(seg, Color(1, 1, 1, 0.8), 1.0)
 	# particles and rings
 	for p in parts:
 		var k: float = p.life / p.mx
 		var c: Color = Color(p.c, k)
 		if p.k == 1:
-			draw_rect(Rect2(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r), c)
+			ci.draw_rect(Rect2(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r), c)
 		else:
-			draw_circle(Vector2(p.x, p.y), p.r * (0.5 + 0.5 * k), c)
+			ci.draw_circle(Vector2(p.x, p.y), p.r * (0.5 + 0.5 * k), c)
 	for r in rings:
 		var k: float = 1.0 - r[4] / r[5]
 		var rad: float = lerpf(r[2], r[3], 1.0 - pow(1.0 - k, 3))
-		draw_arc(Vector2(r[0], r[1]), rad, 0, TAU, 48, Color(r[6], (1.0 - k) * 0.9), r[7] * (1.0 - k * 0.6))
+		ci.draw_arc(Vector2(r[0], r[1]), rad, 0, TAU, 48, Color(r[6], (1.0 - k) * 0.9), r[7] * (1.0 - k * 0.6))
 	for tx in texts:
 		var a: float = minf(1.0, tx[4] * 3.0)
-		draw_string(font, Vector2(tx[0] - 20, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 40, tx[5], Color(tx[3], a))
+		ci.draw_string(font, Vector2(tx[0] - 20, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 40, tx[5], Color(tx[3], a))
 
-func _chev(c: Vector2, a: float, s: float, col: Color) -> void:
+
+func _chev(ci: CanvasItem, c: Vector2, a: float, s: float, col: Color) -> void:
 	var f := Vector2(cos(a), sin(a))
 	var n := Vector2(-f.y, f.x)
-	draw_colored_polygon(PackedVector2Array([c + f * s, c - f * s * 0.5 + n * s, c - f * s * 0.1, c - f * s * 0.5 - n * s]), col)
+	ci.draw_colored_polygon(PackedVector2Array([c + f * s, c - f * s * 0.5 + n * s, c - f * s * 0.1, c - f * s * 0.5 - n * s]), col)
 
-func _draw_player() -> void:
+func _draw_player(ci: CanvasItem) -> void:
 	var c: Color = ch.col
 	var ink := Color(isle.ink)
 	var s := pr / 12.0
@@ -2208,47 +2303,159 @@ func _draw_player() -> void:
 	var p := Vector2(px, py + bob)
 	# body block and head: flat colour, thin ink line
 	var body := PackedVector2Array([p + Vector2(-9, -2) * s, p + Vector2(9, -2) * s, p + Vector2(11, 13) * s, p + Vector2(-11, 13) * s])
-	draw_colored_polygon(body, c)
-	draw_polyline(body + PackedVector2Array([body[0]]), ink, 1.5)
-	draw_circle(p + Vector2(0, -10) * s, 8 * s, c.lightened(0.15))
-	draw_arc(p + Vector2(0, -10) * s, 8 * s, 0, TAU, 20, ink, 1.5)
+	ci.draw_colored_polygon(body, c)
+	ci.draw_polyline(body + PackedVector2Array([body[0]]), ink, 1.5)
+	ci.draw_circle(p + Vector2(0, -10) * s, 8 * s, c.lightened(0.15))
+	ci.draw_arc(p + Vector2(0, -10) * s, 8 * s, 0, TAU, 20, ink, 1.5)
 	# facing mark
-	draw_circle(p + Vector2(pdirx * 4, -10 + pdiry * 2) * s, 1.8 * s, ink)
+	ci.draw_circle(p + Vector2(pdirx * 4, -10 + pdiry * 2) * s, 1.8 * s, ink)
 	# one accessory per character so the silhouette differs
 	match ch.id:
 		"romi":
-			draw_rect(Rect2(p + Vector2(9, 0) * s, Vector2(8, 9) * s), ink)
+			ci.draw_rect(Rect2(p + Vector2(9, 0) * s, Vector2(8, 9) * s), ink)
 		"aida":
-			draw_arc(p + Vector2(0, -10) * s, 11 * s, PI * 1.1, PI * 1.9, 10, ink, 2.0)
+			ci.draw_arc(p + Vector2(0, -10) * s, 11 * s, PI * 1.1, PI * 1.9, 10, ink, 2.0)
 		"finn":
-			draw_line(p + Vector2(-12, -14) * s, p + Vector2(12, -14) * s, ink, 2.0)
+			ci.draw_line(p + Vector2(-12, -14) * s, p + Vector2(12, -14) * s, ink, 2.0)
 		"sun":
-			draw_line(p + Vector2(12, -6) * s, p + Vector2(12, 14) * s, ink, 2.5)
+			ci.draw_line(p + Vector2(12, -6) * s, p + Vector2(12, 14) * s, ink, 2.5)
 		"bora":
-			draw_circle(p + Vector2(13, 2) * s, 4 * s, Color(isle.mk2))
+			ci.draw_circle(p + Vector2(13, 2) * s, 4 * s, Color(isle.mk2))
 		"juno":
-			draw_line(p + Vector2(-8, -18) * s, p + Vector2(-16, -12) * s, ink, 2.0)
+			ci.draw_line(p + Vector2(-8, -18) * s, p + Vector2(-16, -12) * s, ink, 2.0)
 		"mujin":
-			draw_rect(Rect2(p + Vector2(-14, 2) * s, Vector2(5, 10) * s), ink)
+			ci.draw_rect(Rect2(p + Vector2(-14, 2) * s, Vector2(5, 10) * s), ink)
 		"kit":
-			draw_rect(Rect2(p + Vector2(-8, -21) * s, Vector2(16, 4) * s), ink)
+			ci.draw_rect(Rect2(p + Vector2(-8, -21) * s, Vector2(16, 4) * s), ink)
 		"seo":
-			draw_line(p + Vector2(0, -18) * s, p + Vector2(0, 16) * s, ink, 1.0)
+			ci.draw_line(p + Vector2(0, -18) * s, p + Vector2(0, 16) * s, ink, 1.0)
 		"hana":
-			draw_circle(p + Vector2(0, -19) * s, 3 * s, ink)
+			ci.draw_circle(p + Vector2(0, -19) * s, 3 * s, ink)
 		"ollie":
-			draw_line(p + Vector2(-12, 14) * s, p + Vector2(-15, -14) * s, ink, 2.0)
+			ci.draw_line(p + Vector2(-12, 14) * s, p + Vector2(-15, -14) * s, ink, 2.0)
 		"mira":
-			draw_arc(p + Vector2(0, 4) * s, 14 * s, -0.5, 0.5, 8, ink, 2.0)
+			ci.draw_arc(p + Vector2(0, 4) * s, 14 * s, -0.5, 0.5, 8, ink, 2.0)
 		"tae":
-			draw_rect(Rect2(p + Vector2(-13, -3) * s, Vector2(26, 4) * s), ink)
+			ci.draw_rect(Rect2(p + Vector2(-13, -3) * s, Vector2(26, 4) * s), ink)
 		"dodam":
-			draw_line(p + Vector2(10, -16) * s, p + Vector2(10, 10) * s, ink, 3.0)
+			ci.draw_line(p + Vector2(10, -16) * s, p + Vector2(10, 10) * s, ink, 3.0)
 		"rin":
-			draw_line(p + Vector2(-11, 13) * s, p + Vector2(-17, 18) * s, ink, 1.5)
-			draw_line(p + Vector2(11, 13) * s, p + Vector2(17, 18) * s, ink, 1.5)
+			ci.draw_line(p + Vector2(-11, 13) * s, p + Vector2(-17, 18) * s, ink, 1.5)
+			ci.draw_line(p + Vector2(11, 13) * s, p + Vector2(17, 18) * s, ink, 1.5)
 	if pull_t > 0:
-		draw_arc(Vector2(px, py), pr + 8, 0, TAU, 20, Color(0.85, 0.3, 0.25, 0.8), 2.0)
+		ci.draw_arc(Vector2(px, py), pr + 8, 0, TAU, 20, Color(0.85, 0.3, 0.25, 0.8), 2.0)
+
+
+class Over extends Node2D:
+	var game
+	func _draw() -> void:
+		game._draw_over(self)
+
+
+class EnemyLayer extends Node2D:
+	## All enemy bodies in a few MultiMesh draws: outline mesh (line colour) under a body mesh (ink), plus an eye.
+	var game
+	var mms := {}      # shape -> [outline MultiMesh, body MultiMesh]
+	var eye: MultiMesh
+	var bufs := {}
+
+	func setup(shapes: Dictionary, line: Color) -> void:
+		for k in shapes:
+			var poly: PackedVector2Array = shapes[k]
+			var o := MultiMeshInstance2D.new()
+			o.multimesh = _mm(_mesh(_grow(poly, 0.16)))
+			add_child(o)
+			var b := MultiMeshInstance2D.new()
+			b.multimesh = _mm(_mesh(poly))
+			add_child(b)
+			mms[k] = [o.multimesh, b.multimesh]
+		var circ := PackedVector2Array()
+		for i in 8:
+			circ.append(Vector2(cos(TAU * i / 8.0), sin(TAU * i / 8.0)))
+		var e := MultiMeshInstance2D.new()
+		e.multimesh = _mm(_mesh(circ))
+		add_child(e)
+		eye = e.multimesh
+
+	func _grow(p: PackedVector2Array, d: float) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for v in p:
+			out.append(v * (1.0 + d) + Vector2(0, 0))
+		return out
+
+	func _mesh(p: PackedVector2Array) -> ArrayMesh:
+		var idx := Geometry2D.triangulate_polygon(p)
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = p
+		arr[Mesh.ARRAY_INDEX] = idx
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		return m
+
+	func _mm(mesh: Mesh) -> MultiMesh:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_2D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = 700
+		mm.visible_instance_count = 0
+		return mm
+
+	func refresh() -> void:
+		var I: Dictionary = game.isle
+		var ink := Color(I.ink)
+		var line := Color(I.line)
+		var acc := Color(I.acc)
+		var ice := Color(Data.WP.ice.col)
+		var counts := {}
+		var ob := {}
+		var bb := {}
+		for k in mms:
+			counts[k] = 0
+			ob[k] = PackedFloat32Array()
+			ob[k].resize(700 * 12)
+			bb[k] = PackedFloat32Array()
+			bb[k].resize(700 * 12)
+		var eb := PackedFloat32Array()
+		eb.resize(700 * 12)
+		var ne := 0
+		for e in game.en:
+			var k: int = e.sh
+			var i: int = counts[k]
+			if i >= 700:
+				continue
+			counts[k] = i + 1
+			var y: float = e.y + (-e.land * 260.0 if e.land > 0 else 0.0)
+			var sx: float = e.r * e.face
+			var o := i * 12
+			var lc: Color = acc if (e.elite or e.boss) else line
+			var bc: Color = ink
+			if e.slow > 0:
+				bc = ink.lerp(ice, 0.3)
+			if e.flash > 0:
+				bc = bc.lerp(Color.WHITE, e.flash * 0.7)
+			var A: PackedFloat32Array = ob[k]
+			var B: PackedFloat32Array = bb[k]
+			A[o] = sx; A[o + 1] = 0.0; A[o + 3] = e.x; A[o + 4] = 0.0; A[o + 5] = e.r; A[o + 7] = y
+			A[o + 8] = lc.r; A[o + 9] = lc.g; A[o + 10] = lc.b; A[o + 11] = 0.9
+			B[o] = sx; B[o + 1] = 0.0; B[o + 3] = e.x; B[o + 4] = 0.0; B[o + 5] = e.r; B[o + 7] = y
+			B[o + 8] = bc.r; B[o + 9] = bc.g; B[o + 10] = bc.b; B[o + 11] = 1.0
+			if ne < 700:
+				var q := ne * 12
+				var er: float = maxf(1.5, e.r * 0.13)
+				var ec: Color = acc if e.boss else line
+				eb[q] = er; eb[q + 1] = 0.0; eb[q + 3] = e.x + e.r * 0.35 * e.face; eb[q + 4] = 0.0; eb[q + 5] = er; eb[q + 7] = y - e.r * 0.25
+				eb[q + 8] = ec.r; eb[q + 9] = ec.g; eb[q + 10] = ec.b; eb[q + 11] = 1.0
+				ne += 1
+		for k in mms:
+			var pair: Array = mms[k]
+			pair[0].buffer = ob[k]
+			pair[1].buffer = bb[k]
+			pair[0].visible_instance_count = counts[k]
+			pair[1].visible_instance_count = counts[k]
+		eye.buffer = eb
+		eye.visible_instance_count = ne
 
 
 class Ground extends Node2D:
