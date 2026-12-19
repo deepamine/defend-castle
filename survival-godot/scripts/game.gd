@@ -184,6 +184,7 @@ var wave_t := 0.0
 var prof := {}
 var sep_flip := 0
 var skip_en_draw := false
+var movie_bot := false
 var elayer
 var over_node
 
@@ -439,7 +440,7 @@ func _player(dt: float) -> void:
 	var v := joy_v
 	if not bot and not joy_on:
 		v = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	if bot:
+	if bot or movie_bot:
 		v = _bot_dir()
 	var spd := 128.0 * (1.0 + 0.05 * Store.upl("spd")) * (1.0 + 0.09 * lv("boots")) * float(M.get("spd", 1.0))
 	for w in water:
@@ -2284,7 +2285,7 @@ func _draw_over(ci: CanvasItem) -> void:
 		ci.draw_arc(Vector2(r[0], r[1]), rad, 0, TAU, 48, Color(r[6], (1.0 - k) * 0.9), r[7] * (1.0 - k * 0.6))
 	for tx in texts:
 		var a: float = minf(1.0, tx[4] * 3.0)
-		ci.draw_string(font, Vector2(tx[0] - 20, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 40, tx[5], Color(tx[3], a))
+		ci.draw_string(font, Vector2(tx[0] - 100, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 200, tx[5], Color(tx[3], a))
 
 
 func _chev(ci: CanvasItem, c: Vector2, a: float, s: float, col: Color) -> void:

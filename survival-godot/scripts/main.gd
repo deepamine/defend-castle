@@ -47,6 +47,13 @@ func _ready() -> void:
 		shots_dir = args.shots
 		_run_shots.call_deferred()
 		return
+	if args.has("store"):
+		shots_dir = args.store
+		_run_store.call_deferred()
+		return
+	if args.has("movie"):
+		_run_movie.call_deferred()
+		return
 	Sfx.music_on(true)
 	show_title()
 
@@ -765,6 +772,87 @@ func _run_shots() -> void:
 	_on_end(true, {si = si, t = 61.0, kills = 214, lv = 7, wall = 31, minhp = 0.4, jack = 1, dmg = {}})
 	await get_tree().create_timer(1.6).timeout
 	await _shot("11_result")
+	get_tree().quit()
+
+func _sim(secs: float) -> void:
+	for i in int(60 * secs):
+		game.step(GameScript.STEP)
+		if game.over:
+			break
+	game._cam_update(0.016)
+	game.redraw()
+
+func _run_store() -> void:
+	# store screenshots from real play (bot drives the character, then we freeze and capture)
+	Store.cleared = 41
+	Store.parts = 860
+	Store.snd = false
+	seed(7)
+	start_stage(11, "romi")
+	game.pend = 0
+	slot_queue = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.bot = true
+	game.wp = {fist = 5, chain = 4, saw = 3, bird = 3, armor = 2, coil = 1, tgun = 2, twall = 1}
+	game.scrap = 40
+	game.build("tgun")
+	_build_hud_refresh()
+	game.want_slot.disconnect(_on_slot)
+	_sim(22.0)
+	game.callout(tr("T_WALLHIT"))
+	game.redraw()
+	await _shot("s1_play")
+	game.want_slot.connect(_on_slot)
+	slot_queue = 0
+	game.paused = true
+	game.bot = false
+	var sl := SlotUI.new()
+	sl.main = self
+	sl.res = ["lance", "lance", "lance"]
+	game.wp["lance"] = 4
+	_overlay(sl.build())
+	sl.force_stop()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("s2_jackpot")
+	_close_overlay()
+	start_stage(12, "sun")
+	game.pend = 0
+	slot_queue = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.bot = true
+	game.wp = {gust = 5, chain = 4, frost = 3, meteor = 3, lens = 2, armor = 2, tgun = 1, twall = 1}
+	game.want_slot.disconnect(_on_slot)
+	_build_hud_refresh()
+	_sim(game.boss_at + 5.0)
+	await _shot("s3_boss")
+	_end_game()
+	show_chars()
+	await _shot("s4_chars")
+	show_map()
+	await get_tree().create_timer(0.4).timeout
+	await _shot("s5_map")
+	get_tree().quit()
+
+func _run_movie() -> void:
+	# promo footage: play scripted by the bot, recorded with --write-movie
+	Store.cleared = 41
+	Sfx.music_on(true)
+	show_title()
+	await get_tree().create_timer(2.0).timeout
+	start_stage(int(args.get("stage", "11")), args.get("hero", "romi"))
+	game.pend = 0
+	slot_queue = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.bot = true
+	game.wp = {fist = 4, chain = 3, saw = 3, armor = 1, coil = 1, tgun = 1, twall = 1}
+	_build_hud_refresh()
+	_sim(6.0)
+	game.bot = false
+	game.movie_bot = true
+	await get_tree().create_timer(float(args.get("secs", "20"))).timeout
 	get_tree().quit()
 
 func _build_hud_refresh() -> void:
