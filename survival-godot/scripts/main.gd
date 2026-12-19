@@ -199,6 +199,7 @@ func spacer(h := 8) -> Control:
 # ---------- title ----------
 func show_title() -> void:
 	_end_game()
+	Sfx.music_for(0)
 	clear_root()
 	var v := screen()
 	v.add_child(spacer(90))
@@ -478,6 +479,7 @@ func start_stage(si: int, hero := "") -> void:
 	game = GameScript.new()
 	add_child(game)
 	game.setup(si, hero if hero != "" else Store.hero)
+	Sfx.music_for(int(Data.STAGES[si].i))
 	game.ended.connect(_on_end)
 	game.want_slot.connect(_on_slot)
 	_build_hud()
@@ -580,7 +582,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		pause()
 
 func _notification(what: int) -> void:
-	if args.has("perf") or args.has("shots"):
+	if args.has("perf") or args.has("shots") or args.has("soak") or args.has("movie") or args.has("store") or args.has("fx") or args.has("firstrun"):
 		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if game and not game.over and overlay == null:

@@ -1240,7 +1240,8 @@ func _wall_hit(e: En, x: float, y: float, ks: float, wall_m: float) -> void:
 	_rays(x, y, 8, e.r * 0.6, e.r + 30 + ks * 0.04, 0.25, Color(1, 1, 1, 0.95), 5 if big else 3)
 	_burst(x, y, 8, 180, Color(isle.mk2), 0.45, 3, 1)
 	_decal(x, y, 16 + ks * 0.02, 8, 5.0, Color(isle.ink), 1)
-	Sfx.play("wall", 1.0 + randf() * 0.2)
+	# the knock rises a little with each hit in a combo
+	Sfx.play("wall", 0.92 + minf(0.35, wall_combo * 0.05) + randf() * 0.06, 0.0 if big else -3.0)
 	shake = minf(1.0, shake + (0.16 if big else 0.08))
 	if big:
 		hitstop = maxf(hitstop, 0.03)
