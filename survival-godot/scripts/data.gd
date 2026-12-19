@@ -13,7 +13,7 @@ const CHARS := [
 	{id="juno", col=Color("6fb8ff"), w="lance", unlock=10, m={spd=1.4, move_fire=1}},
 	{id="mujin", col=Color("b8bca8"), w="saw", unlock=13, m={spd=0.65, turrets=2, twcap=4}},
 	{id="kit", col=Color("f0d070"), w="disc", unlock=16, m={no_level=1, chest_every=16.0}},
-	{id="seo", col=Color("efe6d0"), w="chain", unlock=19, m={still=2.2, moving=0.5}},
+	{id="seo", col=Color("efe6d0"), w="chain", unlock=19, m={still=2.4, moving=0.65}},
 	{id="hana", col=Color("ff6a2a"), w="flame", unlock=22, m={dmg=2.0, hp=0.35}},
 	{id="ollie", col=Color("2f7bff"), w="flock", unlock=24, m={wslots=2}},
 	{id="mira", col=Color("9cc8ff"), w="mark", unlock=27, m={mag=50.0, horde=1.25}},

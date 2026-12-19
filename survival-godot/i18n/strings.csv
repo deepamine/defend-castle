@@ -187,13 +187,13 @@ CH_kit,키트,Kit,基特,キット
 CH_kit_RULE,"16초마다 보급 상자가 떨어지고, 열면 슬롯을 두 번 돌려요",A supply chest drops every 16 s; each one spins the slot twice,每 16 秒掉落補給箱，打開後轉兩次拉霸,16秒ごとに補給箱が落ち、開けるとスロットを2回まわす
 CH_kit_WEAK,레벨 업이 없어요. 구슬 대신 고철이 떨어져요,Never levels up; bots drop scrap instead of orbs,不會升級，機體掉落廢鐵而不是經驗球,レベルアップしない。オーブのかわりにスクラップが落ちる
 CH_seo,서하,Seoha,書夏,ソハ
-CH_seo_RULE,가만히 서 있으면 피해가 2.2배예요,Deals 2.2x damage while standing still,站著不動時傷害 2.2 倍,じっと立っているとダメージ2.2倍
-CH_seo_WEAK,움직이는 동안 피해가 절반이에요,Half damage while moving,移動時傷害減半,動いている間はダメージ半分
+CH_seo_RULE,가만히 서 있으면 피해가 2.4배예요,Deals 2.4x damage while standing still,站著不動時傷害 2.4 倍,じっと立っているとダメージ2.4倍
+CH_seo_WEAK,움직이는 동안 피해가 35% 줄어요,35% less damage while moving,移動時傷害減少 35%,動いている間はダメージ35%減
 CH_hana,하나,Hana,哈娜,ハナ
 CH_hana_RULE,모든 피해가 2배예요,All damage doubled,所有傷害加倍,すべてのダメージが2倍
 CH_hana_WEAK,체력이 35%뿐이에요,Only 35% health,體力只有 35%,体力が35%しかない
 CH_ollie,올리,Ollie,歐利,オリー
-CH_ollie_RULE,새 무리가 곁을 돌아요. 기체를 8마리 쓰러뜨릴 때마다 새가 늘어요,A flock circles him and grows by one bird every 8 kills,鳥群在身邊盤旋，每擊倒 8 台機體就多一隻鳥,鳥の群れがまわりを飛び、8体倒すごとに1羽ふえる
+CH_ollie_RULE,새 무리가 곁을 돌아요. 기체를 6마리 쓰러뜨릴 때마다 새가 늘어요,A flock circles him and grows by one bird every 6 kills,鳥群在身邊盤旋，每擊倒 6 台機體就多一隻鳥,鳥の群れがまわりを飛び、6体倒すごとに1羽ふえる
 CH_ollie_WEAK,무기 칸이 2개예요,Only 2 weapon slots,只有 2 個武器欄,武器枠が2つ
 CH_mira,미라,Mira,米拉,ミラ
 CH_mira_RULE,화면의 모든 구슬을 끌어와요,Pulls in every orb on the field,吸取場上所有經驗球,フィールドのオーブをすべて引き寄せる

@@ -145,7 +145,7 @@ var tws: Array[Tw] = []
 var arcs: Array = []      # lightning [points, life]
 var saw_a := 0.0
 var flame_on := 0.0
-var flock_n := 2
+var flock_n := 3
 var kills := 0
 var scrap := 12
 var spawn_acc := 0.0
@@ -1137,7 +1137,7 @@ func _kill(e: En, src: String) -> void:
 	_burst(e.x, e.y, 3, 90, Color(isle.line), 0.3, 2, 0)
 	Sfx.play("kill", 0.9 + randf() * 0.3, -4.0)
 	if wp.has("flock"):
-		flock_n = mini(26, 2 + kills / 8)
+		flock_n = mini(28, 3 + kills / 6)
 	if e.kind == "split" and not e.boss:
 		for i in 2:
 			var m := _spawn_at("walker", e.x + (i * 2 - 1) * 8, e.y)
@@ -1475,7 +1475,7 @@ func _saw(dt: float, l: int, dm: float) -> void:
 
 func _flock(dt: float, l: int, dm: float) -> void:
 	saw_a += dt * 2.0
-	var d := 5.0 * (1.0 + 0.3 * (l - 1)) * dm
+	var d := 7.0 * (1.0 + 0.3 * (l - 1)) * dm
 	var n := flock_n
 	for i in n:
 		var a := saw_a * (1.0 + (i % 3) * 0.2) + TAU * i / n

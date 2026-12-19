@@ -2,6 +2,7 @@ extends Node
 ## Calm sounds made in code at start-up (no audio files): soft plucks, wood knocks, low pads.
 
 const RATE := 22050
+const NAMES := ["hit", "kill", "xp", "wall", "hurt", "shot", "boom", "level", "jack", "reel", "warn", "click", "clear", "music"]
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var last := {}
@@ -16,7 +17,26 @@ func _ready() -> void:
 	music_player = AudioStreamPlayer.new()
 	music_player.volume_db = -14.0
 	add_child(music_player)
-	_build()
+	if "--bake-sfx" in OS.get_cmdline_user_args():
+		_build()
+		DirAccess.make_dir_recursive_absolute("res://assets/sfx")
+		for k in streams:
+			streams[k].save_to_wav("res://assets/sfx/%s.wav" % k)
+		print("baked ", streams.size())
+		get_tree().quit()
+		return
+	# sounds are baked into assets/sfx by --bake-sfx so start-up does no synthesis
+	for k in NAMES:
+		var p := "res://assets/sfx/%s.wav" % k
+		if ResourceLoader.exists(p):
+			streams[k] = load(p)
+	if streams.size() < NAMES.size():
+		_build()
+	var m: AudioStreamWAV = streams.get("music")
+	if m:
+		m.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		m.loop_begin = 0
+		m.loop_end = int(m.get_length() * m.mix_rate)
 
 func _wav(data: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 	var w := AudioStreamWAV.new()
