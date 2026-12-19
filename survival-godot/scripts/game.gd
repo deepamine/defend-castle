@@ -442,6 +442,9 @@ func step(dt: float) -> void:
 			_end(false)
 			return
 	minhp = minf(minhp, php / pmax)
+	if si <= 1 and wall_hits == 0 and t > 10.0 and not tip_shown.has("wall_hint"):
+		tip_shown["wall_hint"] = true
+		callout(tr("T_WALL_HINT"))
 	if S.t == "b" and boss_dead and t > boss_at + 2.0:
 		_end(true)
 	elif t >= S.len:

@@ -284,3 +284,4 @@ UP_rr_D,슬롯 다시 돌리기 +1번,One more slot re-spin,拉霸重轉次數 +
 UP_start,출격 준비,Ready to Sortie,出擊準備,出撃準備
 UP_start_D,2번째 스테이지부터 무기 하나를 더 들고 시작해요,"From stage 2 on, start with one extra weapon",從第 2 關起多帶一把武器出發,2ステージ目から武器をひとつ多く持って出発
 R_WALL,벽치기,Wall hits,撞牆,壁ドン
+T_WALL_HINT,돌 옆에 서 보세요. 밀려난 기체가 돌에 부딪히면 크게 다쳐요,Stand by a stone: bots knocked into it take big damage,站在石頭旁，被擊飛的機體撞上石頭會受重傷,石のそばに立とう。押し出された機体が石にぶつかると大ダメージ
