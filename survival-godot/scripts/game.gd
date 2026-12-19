@@ -2401,6 +2401,8 @@ class EnemyLayer extends Node2D:
 		mm.mesh = mesh
 		mm.instance_count = 700
 		mm.visible_instance_count = 0
+		# never cull: the bounds would otherwise stay where the first instances were
+		mm.custom_aabb = AABB(Vector3(-5000, -5000, -10), Vector3(10000, 10000, 20))
 		return mm
 
 	func refresh() -> void:

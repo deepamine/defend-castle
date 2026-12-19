@@ -556,8 +556,19 @@ func _next_slot() -> void:
 	game.joy_end()
 	var sl := SlotUI.new()
 	sl.main = self
+	if args.has("movie") and not args.has("_jk"):
+		args["_jk"] = "1"
+		res = [res[0], res[0], res[0]]
 	sl.res = res
 	_overlay(sl.build())
+	if args.has("movie"):
+		await get_tree().create_timer(0.6).timeout
+		if not is_instance_valid(sl.lever):
+			return
+		sl._pull()
+		await get_tree().create_timer(2.2).timeout
+		if overlay != null and sl.stopped:
+			sl._choose(0)
 
 func slot_done() -> void:
 	_close_overlay()
@@ -846,6 +857,7 @@ func _run_movie() -> void:
 	slot_queue = 0
 	await get_tree().process_frame
 	_close_overlay()
+	args.erase("_jk")
 	game.bot = true
 	game.wp = {fist = 4, chain = 3, saw = 3, armor = 1, coil = 1, tgun = 1, twall = 1}
 	_build_hud_refresh()
@@ -1153,7 +1165,10 @@ class Hud extends Control:
 			draw_rect(Rect2(0, y - 34, W, 52), Color(K2.DARK, 0.55 * a))
 			draw_line(Vector2(0, y - 34), Vector2(W, y - 34), Color(I.acc, a), 1.0)
 			draw_line(Vector2(0, y + 18), Vector2(W, y + 18), Color(I.acc, a), 1.0)
-			draw_string(f, Vector2(0, y), g.call_text, HORIZONTAL_ALIGNMENT_CENTER, W, 26, Color(K2.INK, a))
+			var fs := 26
+			while fs > 14 and f.get_string_size(g.call_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 24:
+				fs -= 1
+			draw_string(f, Vector2(12, y), g.call_text, HORIZONTAL_ALIGNMENT_CENTER, W - 24, fs, Color(K2.INK, a))
 		# boss off-screen arrow
 		if g.boss != null and not g.boss.dead:
 			var vp := get_viewport_rect().size

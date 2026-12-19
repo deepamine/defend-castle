@@ -1,0 +1,4 @@
+BOT {"hero":"hana","hp_min":1.0,"jack":0,"kills":172,"len":55,"lv":5,"maxen":47,"ms":1130,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"win":true}
+BOT {"hero":"hana","hp_min":0.72,"jack":1,"kills":426,"len":70,"lv":8,"maxen":79,"ms":4063,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":4,"win":true}
+BOT {"hero":"hana","hp_min":1.0,"jack":1,"kills":458,"len":65,"lv":9,"maxen":57,"ms":5430,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":8,"win":true}
+BOT {"hero":"hana","hp_min":0.08,"jack":2,"kills":339,"len":65,"lv":9,"maxen":127,"ms":8533,"si":30,"stage":"7-3","t":58.0,"timeout":false,"up":"mid","wall":27,"win":false}

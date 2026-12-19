@@ -1,0 +1,4 @@
+BOT {"hero":"ollie","hp_min":1.0,"jack":1,"kills":188,"len":55,"lv":5,"maxen":49,"ms":3466,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"win":true}
+BOT {"hero":"ollie","hp_min":0.03,"jack":2,"kills":236,"len":70,"lv":8,"maxen":179,"ms":11727,"si":12,"stage":"3-5","t":63.2,"timeout":false,"up":"mid","wall":14,"win":false}
+BOT {"hero":"ollie","hp_min":0.0,"jack":0,"kills":295,"len":65,"lv":8,"maxen":225,"ms":14866,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":23,"win":true}
+BOT {"hero":"ollie","hp_min":0.01,"jack":1,"kills":90,"len":65,"lv":6,"maxen":278,"ms":5266,"si":30,"stage":"7-3","t":56.3,"timeout":false,"up":"mid","wall":4,"win":false}

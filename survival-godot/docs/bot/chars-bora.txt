@@ -1,0 +1,4 @@
+BOT {"hero":"bora","hp_min":1.0,"jack":3,"kills":194,"len":55,"lv":6,"maxen":37,"ms":873,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":3,"win":true}
+BOT {"hero":"bora","hp_min":0.96,"jack":0,"kills":440,"len":70,"lv":8,"maxen":91,"ms":5022,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":8,"win":true}
+BOT {"hero":"bora","hp_min":0.44,"jack":0,"kills":184,"len":65,"lv":7,"maxen":227,"ms":17689,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":8,"win":true}
+BOT {"hero":"bora","hp_min":1.0,"jack":0,"kills":406,"len":65,"lv":9,"maxen":76,"ms":3051,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":13,"win":true}

@@ -1,0 +1,4 @@
+BOT {"hero":"romi","hp_min":1.0,"jack":1,"kills":142,"len":55,"lv":4,"maxen":78,"ms":1660,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":3,"win":true}
+BOT {"hero":"romi","hp_min":0.29,"jack":1,"kills":470,"len":70,"lv":8,"maxen":106,"ms":8642,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":14,"win":true}
+BOT {"hero":"romi","hp_min":0.49,"jack":0,"kills":451,"len":65,"lv":9,"maxen":88,"ms":7175,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":15,"win":true}
+BOT {"hero":"romi","hp_min":0.49,"jack":1,"kills":261,"len":65,"lv":9,"maxen":191,"ms":10039,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":59,"win":true}

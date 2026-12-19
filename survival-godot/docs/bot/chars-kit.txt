@@ -1,0 +1,4 @@
+BOT {"hero":"kit","hp_min":1.0,"jack":2,"kills":191,"len":55,"lv":2,"maxen":38,"ms":710,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"win":true}
+BOT {"hero":"kit","hp_min":0.27,"jack":0,"kills":381,"len":70,"lv":4,"maxen":105,"ms":7888,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":9,"win":true}
+BOT {"hero":"kit","hp_min":0.97,"jack":0,"kills":447,"len":65,"lv":5,"maxen":79,"ms":6426,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":29,"win":true}
+BOT {"hero":"kit","hp_min":0.08,"jack":0,"kills":368,"len":65,"lv":5,"maxen":169,"ms":10460,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":121,"win":true}

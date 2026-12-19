@@ -1,0 +1,4 @@
+BOT {"hero":"juno","hp_min":1.0,"jack":0,"kills":178,"len":55,"lv":5,"maxen":53,"ms":2521,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"win":true}
+BOT {"hero":"juno","hp_min":0.02,"jack":0,"kills":389,"len":70,"lv":7,"maxen":156,"ms":10465,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":11,"win":true}
+BOT {"hero":"juno","hp_min":0.8,"jack":0,"kills":425,"len":65,"lv":9,"maxen":111,"ms":10717,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":18,"win":true}
+BOT {"hero":"juno","hp_min":0.62,"jack":0,"kills":267,"len":65,"lv":9,"maxen":179,"ms":7056,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":73,"win":true}
