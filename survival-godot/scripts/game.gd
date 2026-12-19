@@ -1685,6 +1685,9 @@ func _shoot(k: String, a: float, spd: float, r: float, dmg: float, life: float, 
 	p.knock = knock
 	p.lv = l
 	pr_list.append(p)
+	# muzzle flash, bigger at higher levels
+	if not low_q and Data.WP.has(k) and parts.size() < 420:
+		_part(px + cos(a) * (pr + 4), py + sin(a) * (pr + 4), cos(a) * 60, sin(a) * 60, 0.12, 4.0 + l * 0.8, Color(Data.WP[k].col).lightened(0.3), 0)
 	if pr_list.size() > 260:
 		pr_list.pop_front()
 	return p
