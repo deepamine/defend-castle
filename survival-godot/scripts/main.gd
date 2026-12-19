@@ -1185,19 +1185,37 @@ class Hud extends Control:
 
 
 class Deco extends Control:
-	## Background of menu screens: big flat blocks in one colour family plus a few thin lines.
+	## Menu background: big flat island masses in one colour family, a sea band, thin lines, a ferry, bluebirds.
 	func _draw() -> void:
 		var K2 = preload("res://scripts/ink.gd")
 		var r := RandomNumberGenerator.new()
 		r.seed = 7
 		var s := size
-		draw_colored_polygon(PackedVector2Array([Vector2(0, s.y * 0.62), Vector2(s.x * 0.35, s.y * 0.55), Vector2(s.x * 0.7, s.y * 0.6), Vector2(s.x, s.y * 0.52), Vector2(s.x, s.y), Vector2(0, s.y)]), Color("2e3830"))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, s.y * 0.78), Vector2(s.x * 0.5, s.y * 0.72), Vector2(s.x, s.y * 0.8), Vector2(s.x, s.y), Vector2(0, s.y)]), Color("34402f"))
-		for i in 18:
-			var p := Vector2(r.randf() * s.x, s.y * 0.6 + r.randf() * s.y * 0.4)
-			draw_line(p, p + Vector2(r.randf_range(10, 40), r.randf_range(-3, 3)), Color(K2.INK, 0.12), 1.0)
-		# a few bluebirds, the one accent
-		for i in 3:
-			var c := Vector2(s.x * (0.65 + i * 0.1), s.y * (0.14 + 0.04 * i))
-			var w := 14.0 - i * 3
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-w, -w * 0.2), c + Vector2(0, w * 0.35), c + Vector2(w, -w * 0.2), c + Vector2(0, w * 0.1)]), Color("2f7bff"))
+		var sea := s.y * 0.46
+		draw_rect(Rect2(0, sea, s.x, s.y - sea), Color("2b3633"))
+		for i in 14:
+			var y := sea + 14 + i * 22.0
+			var x := r.randf() * s.x
+			draw_line(Vector2(x, y), Vector2(x + r.randf_range(30, 90), y), Color(K2.INK, 0.10), 1.0)
+		# far islands
+		draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.05, sea), Vector2(s.x * 0.18, sea - 40), Vector2(s.x * 0.3, sea - 52), Vector2(s.x * 0.42, sea)]), Color("323d34"))
+		draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.55, sea), Vector2(s.x * 0.7, sea - 70), Vector2(s.x * 0.78, sea - 96), Vector2(s.x * 0.86, sea - 64), Vector2(s.x, sea - 30), Vector2(s.x, sea)]), Color("36443a"))
+		draw_line(Vector2(s.x * 0.78, sea - 96), Vector2(s.x * 0.78, sea - 128), Color(K2.INK, 0.5), 1.5)
+		draw_circle(Vector2(s.x * 0.78, sea - 130), 3, Color("e2c46a"))
+		# near island
+		draw_colored_polygon(PackedVector2Array([Vector2(0, s.y * 0.6), Vector2(s.x * 0.3, s.y * 0.56), Vector2(s.x * 0.62, s.y * 0.59), Vector2(s.x, s.y * 0.55), Vector2(s.x, s.y), Vector2(0, s.y)]), Color("3c4a3a"))
+		for i in 10:
+			var p := Vector2(r.randf() * s.x, s.y * 0.6 + r.randf() * s.y * 0.38)
+			for k in 3:
+				draw_line(p + Vector2(k * 4, 0), p + Vector2(k * 6 + 3, -16), Color(K2.INK, 0.18), 1.0)
+		# ferry going home
+		var f := Vector2(s.x * 0.62, sea + 34)
+		draw_colored_polygon(PackedVector2Array([f + Vector2(-34, 0), f + Vector2(34, 0), f + Vector2(26, 12), f + Vector2(-26, 12)]), Color("1c241e"))
+		draw_rect(Rect2(f + Vector2(-12, -14), Vector2(22, 14)), Color("1c241e"))
+		draw_circle(f + Vector2(4, -8), 2.5, Color("e2c46a"))
+		draw_line(f + Vector2(-40, 14), f + Vector2(40, 14), Color(K2.INK, 0.35), 1.0)
+		# bluebirds, the one accent colour
+		for i in 4:
+			var c := Vector2(s.x * (0.58 + i * 0.09), s.y * (0.13 + 0.035 * (i % 2)))
+			var w := 15.0 - i * 2.5
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-w, -w * 0.25), c + Vector2(0, w * 0.35), c + Vector2(w, -w * 0.25), c + Vector2(0, w * 0.08)]), Color("2f7bff"))
