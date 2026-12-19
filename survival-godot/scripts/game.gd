@@ -644,6 +644,10 @@ func _events(dt: float) -> void:
 			return
 		ev_kind = ks[rng.randi() % ks.size()]
 		ev_at = S.len * rng.randf_range(0.3, 0.6)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--ev="):
+				ev_kind = a.substr(5)
+				ev_at = 2.0
 	if ev_t == 0.0 and t >= ev_at:
 		ev_t = 0.001
 		callout(tr("EV_" + ev_kind))
