@@ -989,7 +989,7 @@ func _run_shots() -> void:
 	await _shot("07_play")
 	slot_queue = 0
 	_on_slot(1)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.8).timeout
 	await _shot("08_slot")
 	if overlay and overlay.has_meta("slot"):
 		var sl = overlay.get_meta("slot")
@@ -1148,7 +1148,7 @@ func _run_firstrun() -> void:
 	await _shot("f4_wall")
 	game.want_slot.connect(_on_slot)
 	_on_slot(1)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.8).timeout
 	await _shot("f5_slot_lever")
 	if overlay and overlay.has_meta("slot"):
 		overlay.get_meta("slot").force_stop()
