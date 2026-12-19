@@ -466,6 +466,10 @@ func _process(_d: float) -> void:
 				b.text = tr("W_" + k) + "\n" + str(game.tw_cost(k))
 				b.disabled = game.scrap < game.tw_cost(k)
 
+func _input(ev: InputEvent) -> void:
+	if args.has("debuginput") and not ev is InputEventMouseMotion:
+		print("IN ", ev.as_text(), " ", ev.get_class())
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if game == null or game.paused or overlay != null:
 		return
