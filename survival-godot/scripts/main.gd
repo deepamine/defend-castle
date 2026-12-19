@@ -57,6 +57,9 @@ func _ready() -> void:
 	if args.has("fx"):
 		_run_fx.call_deferred()
 		return
+	if args.has("glyphs"):
+		_run_glyphs.call_deferred()
+		return
 	if args.has("bosses"):
 		_run_bosses.call_deferred()
 		return
@@ -931,6 +934,31 @@ func _run_fx() -> void:
 	for i in 8:
 		await get_tree().create_timer(0.35).timeout
 		await _shot("fx5_boss_seq%d" % i)
+	get_tree().quit()
+
+func _run_glyphs() -> void:
+	# same characters drawn with the game font under three language settings
+	shots_dir = args.glyphs
+	var font_path: String = args.get("font", "res://fonts/ui.otf")
+	var f: Font = load(font_path) if font_path.begins_with("res://") else FontFile.new()
+	if not font_path.begins_with("res://"):
+		(f as FontFile).load_dynamic_font(font_path)
+	var txt: String = args.get("txt", "直骨角化次画")
+	var bg := ColorRect.new()
+	bg.color = K.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bg)
+	var v := VBoxContainer.new()
+	v.position = Vector2(20, 20)
+	root.add_child(v)
+	for lg in ["", "ja", "zh_TW", "ko"]:
+		var l := Label.new()
+		l.text = (lg if lg != "" else "auto(" + TranslationServer.get_locale() + ")") + "  " + txt
+		l.language = lg
+		l.add_theme_font_override("font", f)
+		l.add_theme_font_size_override("font_size", 56)
+		v.add_child(l)
+	await _shot("glyphs")
 	get_tree().quit()
 
 func _run_bosses() -> void:
