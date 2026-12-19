@@ -57,6 +57,9 @@ func _ready() -> void:
 	if args.has("fx"):
 		_run_fx.call_deferred()
 		return
+	if args.has("firstrun"):
+		_run_firstrun.call_deferred()
+		return
 	if args.has("glyphs"):
 		_run_glyphs.call_deferred()
 		return
@@ -64,7 +67,10 @@ func _ready() -> void:
 		_run_bosses.call_deferred()
 		return
 	Sfx.music_on(true)
-	show_title()
+	if not Store.lang_chosen:
+		show_lang_pick()
+	else:
+		show_title()
 
 # ---------- helpers ----------
 func _safe_margins() -> Array:
@@ -174,6 +180,32 @@ func show_title() -> void:
 	v.add_child(btn(tr("B_UPGRADES"), func(): show_upgrades()))
 	v.add_child(btn(tr("B_SETTINGS"), func(): show_settings(show_title)))
 	v.add_child(lab(tr("L_PARTS") % Store.parts, 20, K.DIM))
+
+# ---------- first run: language ----------
+func show_lang_pick() -> void:
+	clear_root()
+	var v := screen()
+	v.add_child(spacer(60))
+	# the title in all four languages, so anyone finds theirs
+	for code in ["ko", "en", "zh_TW", "ja"]:
+		var nm := TranslationServer.get_translation_object(code)
+		var tl := lab(nm.get_message("TITLE") if nm else "Bluebird Isles", 26, K.DIM)
+		v.add_child(tl)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(gap)
+	var dev := Store.device_lang()
+	for lg in [["ko", "한국어"], ["en", "English"], ["zh_TW", "繁體中文"], ["ja", "日本語"]]:
+		var code: String = lg[0]
+		var b := btn(lg[1], func():
+			Store.lang = code
+			Store.lang_chosen = true
+			Store.apply_lang()
+			Store.save_all()
+			show_title(), code == dev)
+		b.custom_minimum_size.y = 76
+		b.add_theme_font_size_override("font_size", 30)
+		v.add_child(b)
 
 # ---------- map ----------
 func show_map() -> void:
@@ -479,6 +511,9 @@ func _build_hud() -> void:
 func _process(_d: float) -> void:
 	if game and hud and is_instance_valid(hud):
 		hud_draw.queue_redraw()
+		if game.si == 0 and game.moved_t > 1.2 and not Store.seen_tips.has("moved") and not game.bot:
+			Store.seen_tips["moved"] = true
+			Store.save_all()
 		var ub := hud.get_node_or_null("Ult")
 		if ub:
 			ub.disabled = not game.ult_ready()
@@ -936,6 +971,39 @@ func _run_fx() -> void:
 		await _shot("fx5_boss_seq%d" % i)
 	get_tree().quit()
 
+func _run_firstrun() -> void:
+	# a brand-new player: language pick, then 1-1 with the wordless guides
+	shots_dir = args.firstrun
+	Store.cleared = 0
+	Store.seen_tips = {}
+	Store.lang_chosen = false
+	Store.snd = false
+	show_lang_pick()
+	await _shot("f1_lang")
+	show_title()
+	await _shot("f2_title")
+	start_stage(0, "romi")
+	game.pend = 0
+	slot_queue = 0
+	await get_tree().create_timer(1.2).timeout
+	await _shot("f3_move")
+	# stand still and let time pass so the stone guide shows
+	game.want_slot.disconnect(_on_slot)
+	for i in 60 * 6:
+		game.step(GameScript.STEP)
+	game.redraw()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("f4_wall")
+	game.want_slot.connect(_on_slot)
+	_on_slot(1)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("f5_slot_lever")
+	if overlay and overlay.has_meta("slot"):
+		overlay.get_meta("slot").force_stop()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("f6_slot_pick")
+	get_tree().quit()
+
 func _run_glyphs() -> void:
 	# same characters drawn with the game font under three language settings
 	shots_dir = args.glyphs
@@ -986,7 +1054,10 @@ func _run_movie() -> void:
 	# promo footage: play scripted by the bot, recorded with --write-movie
 	Store.cleared = 41
 	Sfx.music_on(true)
-	show_title()
+	if not Store.lang_chosen:
+		show_lang_pick()
+	else:
+		show_title()
 	await get_tree().create_timer(2.0).timeout
 	start_stage(int(args.get("stage", "11")), args.get("hero", "romi"))
 	game.pend = 0
@@ -1016,7 +1087,34 @@ func _build_hud_refresh() -> void:
 
 
 # ---------- slot lever UI ----------
+class SlotHand extends Control:
+	## First slot ever: a finger taps the lever, then the best reel. No words needed.
+	var ui
+	func _process(_d: float) -> void:
+		queue_redraw()
+	func _draw() -> void:
+		var target: Control = ui.lever
+		if ui.stopped:
+			var best := 0
+			var bn := 0
+			for i in 3:
+				var n: int = ui.res.count(ui.res[i])
+				if n > bn:
+					bn = n
+					best = i
+			target = ui.reels[best]
+		if target == null or not is_instance_valid(target) or not target.is_visible_in_tree():
+			return
+		var r := target.get_global_rect()
+		var bob := absf(sin(Time.get_ticks_msec() / 220.0)) * 14.0
+		var tip := Vector2(r.get_center().x + 10, r.get_center().y + 6 - bob)
+		var I = preload("res://scripts/ink.gd")
+		draw_arc(Vector2(r.get_center().x + 10, r.get_center().y + 6), 10 + (14.0 - bob), 0, TAU, 20, Color(I.ACC, 0.8), 2.0)
+		I.draw_finger(self, tip, 1.1, Color(I.INK), I.DARK)
+
+
 class SlotUI extends RefCounted:
+	var hand: Control = null
 	var main
 	var res: Array
 	var reels: Array = []
@@ -1060,6 +1158,12 @@ class SlotUI extends RefCounted:
 			var ov = main.overlay
 			if ov:
 				ov.set_meta("slot", self), CONNECT_ONE_SHOT)
+		if not Store.seen_tips.has("slot"):
+			hand = SlotHand.new()
+			hand.ui = self
+			hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hand.top_level = true
+			box.add_child(hand)
 		return box
 
 	func _pull() -> void:
@@ -1147,6 +1251,9 @@ class SlotUI extends RefCounted:
 		if not stopped or i < 0:
 			return
 		var k: String = res[i]
+		if not Store.seen_tips.has("slot") and not main.game.bot:
+			Store.seen_tips["slot"] = true
+			Store.save_all()
 		main.game.grant(k, res.count(k))
 		stopped = false
 		main.slot_done()
@@ -1364,6 +1471,17 @@ class Hud extends Control:
 				var d := rel.normalized()
 				var n := Vector2(-d.y, d.x)
 				draw_colored_polygon(PackedVector2Array([c + d * 14, c - d * 8 + n * 9, c - d * 8 - n * 9]), Color(0.85, 0.3, 0.25))
+		# first stage, no words needed: a finger drags across the lower screen until the player moves
+		if g.si == 0 and not Store.seen_tips.has("moved"):
+			var ph: float = fmod(g.t, 2.2) / 2.2
+			var ez := 0.5 - 0.5 * cos(ph * TAU)
+			var base := Vector2(size.x / 2, size.y * 0.72)
+			var fp := base + Vector2(lerpf(-90, 90, ez), -24 * sin(ez * PI))
+			draw_arc(base + Vector2(-90, 0), 34, 0, TAU, 28, Color(K2.INK, 0.35), 2.0)
+			for i in 6:
+				var q := base + Vector2(lerpf(-90, 90, i / 5.0), -24 * sin(i / 5.0 * PI))
+				draw_circle(q, 3, Color(K2.INK, 0.35))
+			K2.draw_finger(self, fp, 1.2, Color(K2.INK, 0.95), K2.DARK)
 		# joystick
 		if g.joy_on:
 			draw_arc(g.joy_o, 70, 0, TAU, 32, Color(K2.INK, 0.35), 1.5)

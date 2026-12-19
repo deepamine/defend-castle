@@ -11,6 +11,9 @@ const ACC := Color("e2c46a")
 const DARK := Color("1c241e")
 const RED := Color("d8604a")
 
+static func draw_finger(ci: CanvasItem, pos: Vector2, s: float, fill: Color, line: Color) -> void:
+	Ink.draw_finger(ci, pos, s, fill, line)
+
 static func ink_box(ci: CanvasItem, rect: Rect2, seed_v: int, fill: Color, line: Color, w := 1.5) -> void:
 	Ink.ink_box(ci, rect, seed_v, fill, line, w)
 

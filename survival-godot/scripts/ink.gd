@@ -39,3 +39,16 @@ static func ink_box(ci: CanvasItem, rect: Rect2, seed_v: int, fill: Color, line:
 	ci.draw_line(p2[2], p2[3].lerp(p2[2], 0.35), Color(line, 0.45), 1.0)
 
 
+
+
+## A pointing hand: flat fill, thin ink line, fingertip at pos.
+static func draw_finger(ci: CanvasItem, pos: Vector2, s: float, fill: Color, line: Color) -> void:
+	var p := PackedVector2Array([
+		pos + Vector2(-5, 0) * s, pos + Vector2(5, 0) * s, pos + Vector2(6, 22) * s, pos + Vector2(16, 20) * s,
+		pos + Vector2(20, 26) * s, pos + Vector2(19, 48) * s, pos + Vector2(10, 58) * s, pos + Vector2(-8, 58) * s,
+		pos + Vector2(-16, 40) * s, pos + Vector2(-14, 30) * s, pos + Vector2(-6, 30) * s])
+	ci.draw_colored_polygon(p, fill)
+	var q := p.duplicate()
+	q.append(p[0])
+	ci.draw_polyline(q, line, 2.0)
+	ci.draw_line(pos + Vector2(-5, 8) * s, pos + Vector2(5, 8) * s, Color(line, 0.6), 1.5)

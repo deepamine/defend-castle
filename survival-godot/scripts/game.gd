@@ -2775,6 +2775,35 @@ func _draw_over(ci: CanvasItem) -> void:
 		for i in 3:
 			ci.draw_arc(Vector2(ult_x, ult_y), 40 + i * 50 + fmod(t * 120.0, 50.0), t * 4.0 + i, t * 4.0 + i + 4.0, 24, Color(ch.col, 0.7 - i * 0.2), 4.0 - i)
 		ci.draw_circle(Vector2(ult_x, ult_y), 14, Color(ch.col, 0.8))
+	# first islands: the nearest stone pulses and an arrow shows a bot flying into it
+	if si <= 1 and wall_hits < 3 and t > 5.0 and not bot:
+		var best := Rect2()
+		var bd := 1e9
+		for w in walls:
+			var R: Rect2 = w
+			if R.size.y >= AH:
+				continue
+			var dd := R.get_center().distance_squared_to(Vector2(px, py))
+			if dd < bd:
+				bd = dd
+				best = R
+		if bd < 1e9:
+			var pulse := 0.5 + 0.5 * sin(t * 6.0)
+			ci.draw_rect(best.grow(4 + pulse * 4), Color(acc, 0.5 + 0.5 * pulse), false, 3.0)
+			var e0 := _nearest(best.get_center().x, best.get_center().y, 260)
+			if e0 != null:
+				var a := Vector2(e0.x, e0.y)
+				var b := best.get_center()
+				var d := (b - a)
+				var L := d.length()
+				if L > 30:
+					var n := d / L
+					var tip := a + n * (L - best.size.length() * 0.35)
+					for i in 5:
+						var q := a.lerp(tip, (i + fmod(t * 2.0, 1.0)) / 5.0)
+						ci.draw_circle(q, 3, Color(acc, 0.8))
+					var side := Vector2(-n.y, n.x)
+					ci.draw_colored_polygon(PackedVector2Array([tip + n * 10, tip - n * 6 + side * 8, tip - n * 6 - side * 8]), acc)
 	# boss shells breaking apart
 	for d in dying:
 		if d.t > 0:

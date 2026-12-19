@@ -14,6 +14,7 @@ var snd := true
 var music := true
 var vib := true
 var lang := ""            # "" = follow device
+var lang_chosen := false
 
 func _ready() -> void:
 	load_all()
@@ -33,6 +34,7 @@ func load_all() -> void:
 	music = c.get_value("s", "music", true)
 	vib = c.get_value("s", "vib", true)
 	lang = c.get_value("s", "lang", "")
+	lang_chosen = c.get_value("s", "lang_chosen", false)
 
 func save_all() -> void:
 	var c := ConfigFile.new()
@@ -46,6 +48,7 @@ func save_all() -> void:
 	c.set_value("s", "music", music)
 	c.set_value("s", "vib", vib)
 	c.set_value("s", "lang", lang)
+	c.set_value("s", "lang_chosen", lang_chosen)
 	c.save(PATH)
 
 func upl(k: String) -> int:
