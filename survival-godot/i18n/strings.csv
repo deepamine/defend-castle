@@ -268,9 +268,9 @@ E_trap,함정 기체,Trapper,陷阱機,罠機
 E_blink,점멸 기체,Blinker,閃現機,瞬間移動機
 E_refl,반사 기체,Mirror Bot,反射機,反射機
 UP_hp,강화 외골격,Exo Frame,強化外骨骼,強化外骨格
-UP_hp_D,시작 체력 +15,Starting health +15,初始體力 +15,初期体力 +15
+UP_hp_D,시작 체력 +10,Starting health +10,初始體力 +10,初期体力 +10
 UP_dmg,고출력 회로,Power Circuit,高功率電路,高出力回路
-UP_dmg_D,모든 피해 +10%,All damage +10%,所有傷害 +10%,すべてのダメージ +10%
+UP_dmg_D,모든 피해 +6%,All damage +6%,所有傷害 +6%,すべてのダメージ +6%
 UP_spd,경량 프레임,Light Frame,輕量框架,軽量フレーム
 UP_spd_D,이동 속도 +5%,Move speed +5%,移動速度 +5%,移動速度 +5%
 UP_mag,자석 장갑,Magnet Gloves,磁力手套,磁石グローブ

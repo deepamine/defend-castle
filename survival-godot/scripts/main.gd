@@ -644,7 +644,7 @@ func slot_done() -> void:
 # ---------- results ----------
 func _on_end(win: bool, info: Dictionary) -> void:
 	var si: int = info.si
-	var reward := int(round((8 + si * 3) * (1.0 if win else 0.35) + info.kills * 0.08 + (25 if info.get("boss", false) else 0)))
+	var reward := reward_for(si, win, info.kills, info.get("boss", false))
 	var before_open := []
 	for c in Data.CHARS:
 		if Store.char_open(c.id):
@@ -702,6 +702,10 @@ func _on_end(win: bool, info: Dictionary) -> void:
 	box.add_child(btn(tr("B_MAP"), func(): _close_overlay(); show_map()))
 	_overlay(box)
 
+## Parts for a finished stage. Kept modest so upgrades arrive gradually (bot balance pass 12).
+static func reward_for(si: int, win: bool, kills: int, boss_down: bool) -> int:
+	return int(round((5 + si * 1.6) * (1.0 if win else 0.35) + kills * 0.04 + (20 if boss_down else 0)))
+
 func _isle_last(si: int) -> bool:
 	return si == Data.stage_count() - 1 or Data.STAGES[si + 1].i != Data.STAGES[si].i
 
@@ -718,10 +722,17 @@ func _run_bot() -> void:
 		ups = {hp = 4, dmg = 4, spd = 2, mag = 2, rev = 1, twc = 2, rr = 2, start = 1}
 	elif upset == "strong":
 		ups = {hp = 7, dmg = 7, spd = 4, mag = 3, rev = 1, twc = 3, rr = 3, start = 1}
+	var auto_up := upset == "auto"
+	if args.has("ups"):
+		for kv in str(args.ups).split(","):
+			var p := kv.split(":")
+			ups[p[0]] = int(p[1])
 	Store.up = ups
 	Store.snd = false
 	var out := []
 	for si in range(a, b + 1):
+		if auto_up:
+			Store.up = _auto_ups(si)
 		for r in runs:
 			var g := GameScript.new()
 			add_child(g)
@@ -757,6 +768,28 @@ func _run_bot() -> void:
 		var f := FileAccess.open(args.out, FileAccess.WRITE)
 		f.store_string(JSON.stringify(out, " "))
 	get_tree().quit()
+
+## Upgrades a player would own on reaching stage si: parts from earlier wins (same formula as _on_end,
+## about 250 kills a stage, boss bonus), spent in a sensible order.
+func _auto_ups(si: int) -> Dictionary:
+	var parts := 0
+	for j in si:
+		parts += reward_for(j, true, 250, Data.STAGES[j].t == "b")
+	var u := {}
+	var order := ["rev", "hp", "dmg", "start", "hp", "dmg", "rr", "mag", "spd", "hp", "dmg", "twc", "rr", "mag", "hp", "dmg", "spd", "hp", "dmg", "hp", "dmg", "hp", "dmg"]
+	var mx := {}
+	for x in Data.UPS:
+		mx[x.k] = x.max
+	for k in order:
+		var l := int(u.get(k, 0))
+		if l >= mx[k]:
+			continue
+		var c := Data.up_cost(k, l)
+		if c > parts:
+			break
+		parts -= c
+		u[k] = l + 1
+	return u
 
 # ---------- command-line: perf ----------
 func _run_perf() -> void:

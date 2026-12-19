@@ -234,10 +234,36 @@ func scale(si: int) -> float:
 	if st.ter == "narrow":
 		s *= 0.88
 	# per-island trim after bot measurements (Dobong ran harder than Bukhan; Sky is the finale)
-	s *= [1.0, 1.0, 1.0, 1.12, 1.15, 1.15, 1.05, 1.08, 1.0][st.i]
-	return s
+	s *= [1.0, 1.0, 1.0, 1.12, 1.15, 1.15, 0.95, 1.0, 1.08][st.i]
+	return s * _test_mul()
+
+var _tm := -1.0
+## balance experiments only: --sx=<mul> scales every enemy (no effect in normal play)
+func _test_mul() -> float:
+	if _tm < 0:
+		_tm = 1.0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--sx="):
+				_tm = float(a.substr(5))
+	return _tm
+
+# enemy hit strength per island (bot balance pass 9: mid upgrades won nearly every stage on islands 4-7)
+const ISLE_DMG := [1.0, 1.0, 1.05, 1.65, 1.8, 1.9, 2.0, 1.15, 1.25]
+var _rm := -1.0
+var _dm := -1.0
+func test_arg(key: String) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + key + "="):
+			return float(a.substr(key.length() + 3))
+	return 1.0
 
 func rate(si: int) -> float:
+	if _rm < 0:
+		_rm = test_arg("rx")
+		_dm = test_arg("dx")
+	return _rate(si) * _rm
+
+func _rate(si: int) -> float:
 	if si < 2:
 		return [0.32, 0.5][si]
 	var n := float(STAGES.size() - 1)

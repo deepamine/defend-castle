@@ -243,7 +243,7 @@ func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
 	else:
 		rng.randomize()
 	font = load("res://fonts/ui.otf")
-	var hpb := 130.0 + 15.0 * Store.upl("hp")
+	var hpb := 130.0 + 10.0 * Store.upl("hp")
 	pmax = hpb * float(M.get("hp", 1.0))
 	php = pmax
 	if M.has("big"):
@@ -278,7 +278,7 @@ func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
 	_build_wall_cells()
 	for k in SHAPES:
 		shape_cache[k] = PackedVector2Array(SHAPES[k])
-	dmg_mul = (1.0 + 0.1 * Store.upl("dmg")) * float(M.get("dmg", 1.0))
+	dmg_mul = (1.0 + 0.06 * Store.upl("dmg")) * float(M.get("dmg", 1.0))
 	cam = Camera2D.new()
 	cam.zoom = Vector2(1.3, 1.3)
 	cam.limit_left = int(-AW / 2 - 60)
@@ -464,7 +464,7 @@ func step(dt: float) -> void:
 	if php <= 0:
 		if rev > 0:
 			rev -= 1
-			php = pmax * 0.5
+			php = pmax * 0.3
 			pinv = 2.0
 			_ring(px, py, 10, 300, 0.7, Color(1, 1, 1, 0.8), 6)
 			_knock_all(260, 600)
@@ -810,7 +810,7 @@ func _spawn_at(k: String, x: float, y: float) -> En:
 	e.hp = d.hp * sc
 	e.mhp = e.hp
 	e.sp = d.sp * (1.0 + 0.04 * minf(sc, 4.0)) * rng.randf_range(0.9, 1.1)
-	e.dmg = d.dmg * (0.85 + 0.15 * sc)
+	e.dmg = d.dmg * (0.85 + 0.15 * sc) * Data._dm * Data.ISLE_DMG[S.i]
 	e.xp = d.xp
 	e.b = d.b
 	e.sh = d.sh
