@@ -664,11 +664,15 @@ func _next_slot() -> void:
 	sl.res = res
 	_overlay(sl.build())
 	if args.has("movie") or args.has("soak"):
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.05 if args.has("movie") else 0.6).timeout
 		if not is_instance_valid(sl.lever):
 			return
 		sl._pull()
-		await get_tree().create_timer(2.2).timeout
+		var waited := 0.0
+		while is_instance_valid(sl.lever) and not sl.stopped and waited < 4.0:
+			await get_tree().process_frame
+			waited += get_process_delta_time()
+		await get_tree().create_timer(0.35 if args.has("movie") else 1.0).timeout
 		if overlay != null and sl.stopped:
 			sl._choose(maxi(0, sl.res.find(game.bot_pick(sl.res))) if game else 0)
 
@@ -1224,33 +1228,50 @@ func _run_bosses() -> void:
 	get_tree().quit()
 
 func _run_movie() -> void:
-	# promo footage: play scripted by the bot, recorded with --write-movie
+	# promo footage, recorded with --write-movie. First 3 s: a wall hit, then a jackpot evolution.
 	Store.cleared = 41
-	Sfx.music_on(true)
-	if not Store.lang_chosen:
-		show_lang_pick()
-	else:
-		show_title()
-	await get_tree().create_timer(2.0).timeout
+	Store.lang_chosen = true
 	start_stage(int(args.get("stage", "11")), args.get("hero", "romi"))
 	game.pend = 0
 	slot_queue = 0
 	await get_tree().process_frame
 	_close_overlay()
-	args.erase("_jk")
+	game.banner_t = 0.0
+	game.call_t = 0.0
 	game.bot = true
 	game.wp = {fist = 4, chain = 3, saw = 3, armor = 1, coil = 1, tgun = 1, twall = 1}
 	_build_hud_refresh()
-	_sim(6.0)
+	game.want_slot.disconnect(_on_slot)
+	_sim(5.0)
+	game.want_slot.connect(_on_slot)
 	game.bot = false
 	game.movie_bot = true
+	game.pxp = -int(game.pneed * 1.5)
 	slot_queue = 0
-	game.pxp = game.pneed - 2
+	# 0.0 s: three bots slammed into the nearest stone
+	var best := Rect2()
+	var bd := 1e9
+	for w in game.walls:
+		var R: Rect2 = w
+		var dd := R.get_center().distance_squared_to(Vector2(game.px, game.py))
+		if dd < bd and R.size.y < 600:
+			bd = dd
+			best = R
+	for i in 4:
+		var e = game._spawn_at("shield", best.get_center().x - 60 - i * 16, best.get_center().y + (i - 1.5) * 14)
+		e.kx = 640.0
+	await get_tree().create_timer(0.55).timeout
+	# 0.6 s: the lever, three alike, evolution by about 2.6 s
+	args.erase("_jk")
+	_on_slot(1)
 	await get_tree().create_timer(9.0).timeout
 	if game:
 		game.ult = 1.0
 		game.use_ult()
-	await get_tree().create_timer(float(args.get("secs", "20")) - 9.0).timeout
+	await get_tree().create_timer(float(args.get("secs", "20")) - 12.0).timeout
+	# last 2 s: the title
+	show_title()
+	await get_tree().create_timer(2.0).timeout
 	get_tree().quit()
 
 func _build_hud_refresh() -> void:
