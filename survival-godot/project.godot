@@ -1,0 +1,58 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Bluebird Isles"
+config/description="Seoul Archipelago Survival"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://assets/icon.png"
+run/low_processor_mode=false
+boot_splash/bg_color=Color(0.16, 0.2, 0.18, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Data="*res://scripts/data.gd"
+Store="*res://scripts/store.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=540
+window/size/viewport_height=960
+window/size/window_width_override=390
+window/size/window_height_override=844
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+window/vsync/vsync_mode=1
+
+[gui]
+
+theme/custom_font="res://fonts/ui.otf"
+theme/default_font_antialiasing=1
+common/drop_mouse_on_gui_input_disabled=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/strings.ko.translation", "res://i18n/strings.en.translation", "res://i18n/strings.zh_TW.translation", "res://i18n/strings.ja.translation")
+locale/fallback="en"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.16, 0.2, 0.18, 1)
+2d/snap/snap_2d_transforms_to_pixel=false
+anti_aliasing/quality/msaa_2d=0

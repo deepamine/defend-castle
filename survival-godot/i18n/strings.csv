@@ -1,0 +1,285 @@
+keys,ko,en,zh_TW,ja
+TITLE,파랑새 군도,Bluebird Isles,青鳥群島,あおい鳥の島々
+SUBTITLE,섬마다 살아남아 파란집으로,Survive every island and get home,撐過每座島，回到藍色的家,島をひとつずつ生きのびて、青い家へ
+B_PLAY,이어 하기,Play,繼續,つづける
+B_CHARS,캐릭터,Characters,角色,キャラクター
+B_UPGRADES,강화,Upgrades,強化,強化
+B_SETTINGS,설정,Settings,設定,設定
+L_PARTS,부품 %d,Parts %d,零件 %d,パーツ %d
+B_BACK,뒤로,Back,返回,もどる
+L_MAP,군도 지도,Island Map,群島地圖,島の地図
+L_BOSS_S,보스,Boss,頭目,ボス
+L_ELITE_S,정예,Elite,精英,精鋭
+H_BOSS,섬 끝 보스가 내려와요,The island boss comes down,島嶼頭目即將降臨,島のボスが降りてくる
+H_ELITE,금빛 정예가 계속 내려와요,Golden elites keep coming,金色精英會不斷出現,金色の精鋭がくり返し来る
+H_water,물에 들어가면 느려져요,Water slows you down,進入水中會變慢,水に入ると遅くなる
+H_ruins,돌담이 길을 막아요. 기체를 밀어 부딪히게 해요,Stone walls block the way. Knock bots into them,石牆擋路，把機體撞上去,石垣が道をふさぐ。機体をぶつけよう
+H_narrow,양쪽 돌담 사이 좁은 길,A narrow path between two walls,兩道石牆之間的窄路,両側を石垣にはさまれた細い道
+H_mines,깜빡이는 지뢰를 밟지 마요,Do not step on blinking mines,別踩到閃爍的地雷,点滅する地雷を踏まないで
+L_NEW,새로 열림,New,新開放,新しく登場
+L_SURVIVE,%d초 동안 버텨요,Survive for %d seconds,撐過 %d 秒,%d 秒間生きのびる
+L_DEFEAT_BOSS,%s을(를) 쓰러뜨리면 바로 깨요,Defeat %s to clear early,擊倒%s即可提早過關,%sを倒せばすぐクリア
+L_CHAR,캐릭터,Character,角色,キャラクター
+L_RULE,규칙,Rule,規則,ルール
+L_WEAK,약점,Weakness,弱點,弱点
+B_CHANGE_CHAR,캐릭터 바꾸기,Change character,更換角色,キャラクターを変える
+B_START,출발,Start,出發,出発
+L_CHARS,캐릭터,Characters,角色,キャラクター
+L_SELECTED,선택됨,Selected,已選擇,選択中
+B_PICK,이 캐릭터로,Choose,選擇,このキャラで
+L_LOCKED,%s을(를) 깨면 열려요,Clear %s to unlock,通關 %s 後解鎖,%s をクリアで解放
+L_MAX,최대,Max,最大,最大
+S_SOUND,소리,Sound,音效,サウンド
+S_MUSIC,배경음,Music,背景音樂,BGM
+S_VIB,진동,Vibration,震動,振動
+S_ON,켬,On,開,オン
+S_OFF,끔,Off,關,オフ
+S_LANG,언어,Language,語言,言語
+S_LANG_AUTO,기기 언어,Device,跟隨裝置,端末の言語
+S_LANG_KO,한국어,한국어,한국어,한국어
+S_LANG_EN,English,English,English,English
+S_LANG_ZH,繁體中文,繁體中文,繁體中文,繁體中文
+S_LANG_JA,日本語,日本語,日本語,日本語
+S_PRIVACY,"이 게임은 개인정보를 모으지 않아요. 광고와 인앱 결제가 없고, 인터넷 없이 돌아가요. 진행과 설정은 이 기기에만 저장돼요.","This game collects no personal data. No ads, no in-app purchases, and it runs offline. Progress and settings stay on this device.",本遊戲不蒐集任何個人資料。沒有廣告與應用程式內購買，可離線遊玩。進度與設定只存在這台裝置上。,このゲームは個人情報を集めません。広告もアプリ内課金もなく、オフラインで遊べます。進行と設定はこの端末にだけ保存されます。
+S_VERSION,버전 %s,Version %s,版本 %s,バージョン %s
+T_MOVE,화면 어디든 끌어서 움직여요. 공격은 저절로 나가요,Drag anywhere to move. Attacks fire on their own,在畫面任意處拖曳移動，攻擊會自動發出,画面のどこでもドラッグで移動。攻撃は自動
+L_PAUSED,잠깐 멈춤,Paused,暫停,一時停止
+B_RESUME,계속,Resume,繼續,つづける
+B_SOUND_TOGGLE,소리,Sound,音效,サウンド
+B_GIVEUP,지도로 나가기,Quit to map,回到地圖,地図にもどる
+L_CLEAR,살아남았어요,Survived,存活下來了,生きのびた
+L_DOWN,쓰러졌어요,Down,倒下了,倒れた
+R_STATS,"%d초, 처치 %d, 레벨 %d, 벽치기 %d","%ds, %d kills, level %d, %d wall hits",%d 秒，擊倒 %d，等級 %d，撞牆 %d,%d 秒、撃破 %d、レベル %d、壁ドン %d
+R_PARTS,부품 +%d,Parts +%d,零件 +%d,パーツ +%d
+R_NEWCHAR,새 캐릭터: %s,New character: %s,新角色：%s,新キャラクター：%s
+B_NEXT,다음 스테이지,Next stage,下一關,次のステージ
+B_RETRY,다시 하기,Retry,再試一次,もう一度
+B_MAP,지도,Map,地圖,地図
+ENDING,"마지막 기체가 하늘 너머로 물러갔어요. 파랑새들이 돌아오고, 모두 파란집으로 가는 배에 올라요.","The last bot retreats beyond the sky. The bluebirds return, and everyone boards the boat home.",最後一台機體退到了天空彼端。青鳥們回來了，大家搭上回藍色之家的船。,最後の機体が空の向こうへ退いた。あおい鳥が戻り、みんなは青い家へ向かう船に乗る。
+L_LEVEL,레벨 %d,Level %d,等級 %d,レベル %d
+L_PULL,레버를 당겨요,Pull the lever,拉下拉桿,レバーを引こう
+L_SLOT_RULE,"멈춘 칸 하나를 골라요. 한 칸 +1, 두 칸 겹침 +3, 세 칸 겹침은 잭팟(Lv3 이상 무기는 바로 진화)","Pick one reel. Single +1, a pair +3, three alike is a jackpot (weapons at Lv3+ evolve at once)",選一格。單格 +1，兩格相同 +3，三格相同是頭獎（Lv3 以上的武器立刻進化）,止まった枠をひとつ選ぶ。1枠 +1、2枠そろい +3、3枠そろいはジャックポット（Lv3以上の武器は即進化）
+B_PULL,당기기,Pull,拉,引く
+B_REROLL,다시 돌리기 %d번,Spin again (%d),重轉（%d）,もう一回（%d）
+L_JACK_EVO,잭팟 진화,Jackpot evolve,頭獎進化,ジャックポット進化
+L_JACK,잭팟,Jackpot,頭獎,ジャックポット
+L_PAIR,겹침,Pair,重疊,そろい
+L_NEWITEM,새로,New,新,新規
+L_JACKPOT,세 칸 겹침! 잭팟,Three alike! Jackpot,三格相同！頭獎,3つそろい！ジャックポット
+L_DOUBLE,두 칸 겹침!,A pair!,兩格相同！,2つそろい！
+L_CHOOSE,하나를 골라요,Pick one,選一個,ひとつ選ぶ
+H_BOSS_IN,보스까지 %d,Boss in %d,頭目倒數 %d,ボスまで %d
+L_LV,Lv %d,Lv %d,Lv %d,Lv %d
+L_SCRAP,고철 %d,Scrap %d,廢鐵 %d,スクラップ %d
+T_REVIVE,비상 귀환! 다시 일어나요,Emergency return! Back on your feet,緊急歸返！重新站起,緊急帰還！立ち上がる
+T_DODGE,피함,Dodge,閃避,回避
+T_GAP,빈틈,Gap,缺口,すき間
+T_BOSS_DOWN,보스를 쓰러뜨렸어요,Boss down,擊倒頭目,ボス撃破
+T_WALLHIT,벽치기! 벽에 부딪힌 기체는 크게 다쳐요,Wall hit! Bots knocked into walls take big damage,撞牆！被撞上牆的機體會受重傷,壁ドン！壁にぶつかった機体は大ダメージ
+T_MOVE_FIRE,움직여야 무기가 나가요,Keep moving to fire,要移動才會開火,動いている間だけ攻撃
+T_EVOLVE,진화!,Evolved!,進化！,進化！
+ATK_stomp,내려찍기,Stomp,重踏,踏みつけ
+ATK_roots,뿌리 솟음,Rising roots,根刺突起,根の突き上げ
+ATK_pull,갈고리,Hook,鉤爪,フック
+ATK_scythe,일직선 베기,Line slash,直線斬,一直線斬り
+ATK_charge,돌진,Charge,衝鋒,突進
+ATK_summon,호출,Summon,召喚,呼び出し
+ISLE_hangang,한강 섬,Hangang Isle,漢江島,漢江島
+ISLE_hangang_STORY,하늘이 갈라지고 기체들이 강가로 내려앉았어요. 끝까지 살아남아요.,The sky split open and bots landed on the riverbank. Hold out to the end.,天空裂開，機體降落在河岸。撐到最後。,空が裂け、機体が川辺に降りてきた。最後まで生きのびよう。
+ISLE_hangang_END,백조 전차가 강물로 가라앉았어요. 남산으로 가요.,The Swan Tank sinks into the river. On to Namsan.,天鵝戰車沉入河中。前往南山。,白鳥戦車は川に沈んだ。南山へ。
+ISLE_namsan,남산 섬,Namsan Isle,南山島,南山島
+ISLE_namsan_STORY,솔숲 비탈로 공병 기체가 기어올라 포탑부터 뜯어요.,Sappers crawl up the pine slopes and tear at turrets first.,工兵機爬上松林山坡，先拆砲塔。,工兵機が松林の坂を登り、まずタレットを壊しにくる。
+ISLE_namsan_END,철갑 거인이 쓰러지며 탑의 불이 꺼졌어요.,The Iron Giant falls and the tower light goes out.,鐵甲巨人倒下，塔上的燈熄了。,鉄甲巨人が倒れ、塔の灯が消えた。
+ISLE_bugak,북악 섬,Bugak Isle,北岳島,北岳島
+ISLE_bugak_STORY,바람 센 능선에 연막 포수와 방패 기체가 길을 막아요.,"On the windy ridge, gunners and shields block the way.",強風的稜線上，砲手與盾牌機擋住去路。,風の強い尾根で、砲手と盾機が道をふさぐ。
+ISLE_bugak_END,요새가 무너지고 관악으로 가는 다리가 내려왔어요.,The fortress falls and a bridge to Gwanak lowers.,要塞倒塌，通往冠岳的橋放了下來。,要塞が崩れ、冠岳への橋が降りた。
+ISLE_gwanak,관악 섬,Gwanak Isle,冠岳島,冠岳島
+ISLE_gwanak_STORY,비가 그치지 않는 골짜기. 점멸 기체가 곁으로 뛰어들어요.,A valley of endless rain. Blinkers leap right beside you.,雨下個不停的山谷，閃現機會跳到你身邊。,雨のやまない谷。瞬間移動機がすぐ横に跳んでくる。
+ISLE_gwanak_END,거신이 쓰러졌어요. 인왕이 보여요.,The Colossus falls. Inwang comes into view.,巨神倒下了，看得見仁王了。,巨神が倒れた。仁王が見える。
+ISLE_inwang,인왕 섬,Inwang Isle,仁王島,仁王島
+ISLE_inwang_STORY,무너진 성곽 사이로 모든 기체가 몰려와요.,Every kind of bot pours through the broken fortress walls.,所有機體從崩塌的城牆間湧來。,崩れた城壁のあいだから、あらゆる機体が押し寄せる。
+ISLE_inwang_END,수호기가 멈췄어요. 강 건너 아차가 보여요.,The Warden stops. Acha lies across the river.,守護機停下了，河對岸就是峨嵯。,守護機が止まった。川の向こうに峨嵯が見える。
+ISLE_acha,아차 섬,Acha Isle,峨嵯島,峨嵯島
+ISLE_acha_STORY,모래 강변의 옛 보루. 돌격 기체가 떼로 달려와요.,An old fort on sandy banks. Chargers rush in packs.,沙岸上的古堡壘，突擊機成群衝來。,砂の川辺の古い砦。突撃機が群れで走ってくる。
+ISLE_acha_END,돌격기가 모래에 처박혔어요. 북쪽 눈길로 가요.,The Ram plows into the sand. North to the snowy path.,衝撞機栽進沙裡。往北走向雪道。,突撃機は砂に突っ込んだ。北の雪道へ。
+ISLE_dobong,도봉 섬,Dobong Isle,道峰島,道峰島
+ISLE_dobong_STORY,눈 덮인 바위산. 드론이 하늘을 가리고 거울이 빛을 되돌려요.,Snowy crags. Drones blot out the sky and mirrors throw shots back.,積雪的岩山。無人機遮蔽天空，鏡子把攻擊反彈回來。,雪の岩山。ドローンが空をおおい、鏡が攻撃をはね返す。
+ISLE_dobong_END,벌집이 깨지고 드론들이 흩어졌어요.,The Hive cracks and the drones scatter.,蜂巢碎裂，無人機四散。,巣が割れ、ドローンは散っていった。
+ISLE_bukhan,북한 섬,Bukhan Isle,北漢島,北漢島
+ISLE_bukhan_STORY,옛 성문과 행궁. 대열 병정이 줄지어 성문을 지켜요.,Old gates and a ruined palace. Line troops guard the gate.,古城門與行宮，列隊兵整齊守著城門。,古い城門と行宮。隊列兵が並んで門を守る。
+ISLE_bukhan_END,왕관기가 무너졌어요. 마지막 길은 하늘 위예요.,The Crown falls. The last road is in the sky.,王冠機倒塌了，最後的路在天上。,王冠機が崩れた。最後の道は空の上。
+ISLE_sky,하늘 섬,Sky Isle,天空島,空の島
+ISLE_sky_STORY,구름 위 마지막 섬. 모든 기체가 한꺼번에 내려와요.,The last isle above the clouds. Everything comes at once.,雲端上的最後一座島，所有機體一起降臨。,雲の上の最後の島。すべての機体が一度に降りてくる。
+ISLE_sky_END,하늘이 다시 맑아졌어요.,The sky is clear again.,天空再次放晴。,空がまた晴れた。
+STG_0,강가의 첫 소리,First Sounds by the River,河岸的第一聲,川辺の最初の音
+STG_1,물 빠진 둔치,Drained Floodplain,退水的河灘,水の引いた河川敷
+STG_2,갈대밭 정예,Elites in the Reeds,蘆葦叢的精英,葦原の精鋭
+STG_3,다리 밑 백조,Swan Under the Bridge,橋下的天鵝,橋の下の白鳥
+STG_4,솔숲 오르막,Pine Slope,松林坡道,松林の上り坂
+STG_5,안개 낀 성곽,Misty Ramparts,起霧的城郭,霧の城郭
+STG_6,케이블 길,Cable Path,纜車道,ケーブルの道
+STG_7,탑 아래 거인,Giant Below the Tower,塔下的巨人,塔の下の巨人
+STG_8,바위 능선,Rock Ridge,岩石稜線,岩の尾根
+STG_9,무너진 초소,Fallen Outpost,崩塌的哨所,崩れた哨所
+STG_10,지뢰 밭,Minefield,地雷區,地雷原
+STG_11,깃발 고개,Banner Pass,旗幟山口,旗の峠
+STG_12,백조 요새,Swan Fortress,天鵝要塞,白鳥要塞
+STG_13,젖은 골짜기,Wet Valley,潮濕山谷,濡れた谷
+STG_14,거울 고개,Mirror Pass,鏡子山口,鏡の峠
+STG_15,거인의 길,Road of Giants,巨人之路,巨人の道
+STG_16,비 오는 정상길,Rainy Summit Trail,下雨的山頂步道,雨の山頂道
+STG_17,관악 거신,Gwanak Colossus,冠岳巨神,冠岳巨神
+STG_18,바위 문,Stone Gate,岩石之門,岩の門
+STG_19,성곽 길,Rampart Road,城郭之路,城郭の道
+STG_20,물안개 계곡,Mist Gorge,水霧溪谷,霧の渓谷
+STG_21,마지막 정예,Last Elites,最後的精英,最後の精鋭
+STG_22,인왕 수호기,Inwang Warden,仁王守護機,仁王守護機
+STG_23,모래 강변,Sandy Bank,沙岸,砂の川辺
+STG_24,좁은 협곡,Narrow Canyon,狹窄峽谷,狭い峡谷
+STG_25,옛 보루 정예,Elites of the Old Fort,古堡壘的精英,古い砦の精鋭
+STG_26,여울목,The Shallows,淺灘,浅瀬
+STG_27,아차 돌격기,Acha Ram,峨嵯衝撞機,峨嵯突撃機
+STG_28,눈 덮인 입구,Snowy Trailhead,積雪的入口,雪の登山口
+STG_29,얼음 지뢰길,Icy Mine Trail,冰封地雷路,氷の地雷道
+STG_30,봉우리 정예,Peak Elites,山峰精英,峰の精鋭
+STG_31,무너진 산장,Ruined Lodge,倒塌的山屋,崩れた山小屋
+STG_32,도봉 벌집,Dobong Hive,道峰蜂巢,道峰の巣
+STG_33,안개 개울,Foggy Creek,霧氣溪流,霧の小川
+STG_34,성문 좁은 길,Gate Passage,城門窄道,城門の細道
+STG_35,무너진 행궁,Ruined Palace,崩塌的行宮,崩れた行宮
+STG_36,지뢰 능선,Mine Ridge,地雷稜線,地雷の尾根
+STG_37,북한 왕관기,Bukhan Crown,北漢王冠機,北漢王冠機
+STG_38,구름 다리,Cloud Bridge,雲之橋,雲の橋
+STG_39,하늘 폐허 정예,Sky Ruin Elites,天空廢墟精英,空の廃墟の精鋭
+STG_40,빗물 정원,Rain Garden,雨水花園,雨の庭
+STG_41,하늘 수호기,Sky Warden,天空守護機,天空守護機
+BOSS_swan,백조 전차,Swan Tank,天鵝戰車,白鳥戦車
+BOSS_ironman,철갑 거인,Iron Giant,鐵甲巨人,鉄甲巨人
+BOSS_fortress,백조 요새,Swan Fortress,天鵝要塞,白鳥要塞
+BOSS_colossus,관악 거신,Gwanak Colossus,冠岳巨神,冠岳巨神
+BOSS_warden,인왕 수호기,Inwang Warden,仁王守護機,仁王守護機
+BOSS_ram,아차 돌격기,Acha Ram,峨嵯衝撞機,峨嵯突撃機
+BOSS_hive,도봉 벌집,Dobong Hive,道峰蜂巢,道峰の巣
+BOSS_crown,북한 왕관기,Bukhan Crown,北漢王冠機,北漢王冠機
+BOSS_sky,하늘 수호기,Sky Warden,天空守護機,天空守護機
+CH_romi,로미,Romi,蘿米,ロミ
+CH_romi_RULE,충격 주먹으로 밀어낸 기체가 벽에 부딪히면 피해 1.5배,Bots she knocks into walls take 1.5x damage,被衝擊拳擊飛撞牆的機體受到 1.5 倍傷害,衝撃パンチで壁にぶつけた機体に1.5倍ダメージ
+CH_romi_WEAK,구슬을 끌어오는 거리가 30% 짧아요,Orb pickup range is 30% shorter,吸取經驗球的距離短 30%,オーブを引き寄せる距離が30%短い
+CH_aida,아이다,Aida,艾達,アイダ
+CH_aida_RULE,흡수 구슬로 준 피해의 6%만큼 체력을 되찾아요,Heals for 6% of the damage her Drain Orb deals,以吸收球造成傷害的 6% 回復體力,吸収オーブのダメージの6%を回復
+CH_aida_WEAK,최대 체력이 25% 적어요,25% less max health,最大體力少 25%,最大体力が25%少ない
+CH_finn,핀,Finn,芬,フィン
+CH_finn_RULE,모든 기체가 30% 느리게 움직여요,All bots move 30% slower,所有機體移動慢 30%,すべての機体が30%遅くなる
+CH_finn_WEAK,모든 피해가 20% 약해요,All damage is 20% weaker,所有傷害弱 20%,すべてのダメージが20%弱い
+CH_sun,순 할매,Granny Sun,順奶奶,スンばあちゃん
+CH_sun_RULE,"돌풍으로 시작하고, 벽치기 피해가 3배예요",Starts with Gust; wall hits deal 3x damage,以狂風開局，撞牆傷害 3 倍,突風で始まり、壁ドンのダメージが3倍
+CH_sun_WEAK,체력이 절반이에요,Half health,體力只有一半,体力が半分
+CH_bora,보라,Bora,寶拉,ボラ
+CH_bora_RULE,자동 공격이 없어요. 손을 떼면 움직이던 쪽으로 큰 돌을 던져요,No auto attacks. Lift your finger to hurl a big stone the way you moved,沒有自動攻擊。放開手指時朝移動方向丟出大石頭,自動攻撃なし。指をはなすと進んでいた方向へ大きな石を投げる
+CH_bora_WEAK,다른 무기와 포탑을 쓸 수 없어요,Cannot use other weapons or turrets,無法使用其他武器與砲塔,ほかの武器とタレットが使えない
+CH_juno,주노,Juno,朱諾,ジュノ
+CH_juno_RULE,이동 속도가 40% 빨라요,Moves 40% faster,移動速度快 40%,移動速度が40%速い
+CH_juno_WEAK,멈추면 무기가 쉬어요. 움직일 때만 공격해요,Weapons rest when you stop; she only attacks while moving,一停下武器就休息，只有移動時才攻擊,止まると武器が休む。動いている間だけ攻撃
+CH_mujin,무진,Mujin,武鎮,ムジン
+CH_mujin_RULE,연사 포탑과 충격 말뚝을 세우고 시작해요. 포탑을 4개 더 세울 수 있어요,Starts with a Gun Turret and a Shock Post; can build 4 more turrets,開局就有連射砲塔與衝擊樁，可多蓋 4 座砲塔,連射タレットと衝撃杭を建てた状態で始まり、タレットを4つ多く建てられる
+CH_mujin_WEAK,이동 속도가 35% 느려요,Moves 35% slower,移動速度慢 35%,移動速度が35%遅い
+CH_kit,키트,Kit,基特,キット
+CH_kit_RULE,"16초마다 보급 상자가 떨어지고, 열면 슬롯을 두 번 돌려요",A supply chest drops every 16 s; each one spins the slot twice,每 16 秒掉落補給箱，打開後轉兩次拉霸,16秒ごとに補給箱が落ち、開けるとスロットを2回まわす
+CH_kit_WEAK,레벨 업이 없어요. 구슬 대신 고철이 떨어져요,Never levels up; bots drop scrap instead of orbs,不會升級，機體掉落廢鐵而不是經驗球,レベルアップしない。オーブのかわりにスクラップが落ちる
+CH_seo,서하,Seoha,書夏,ソハ
+CH_seo_RULE,가만히 서 있으면 피해가 2.2배예요,Deals 2.2x damage while standing still,站著不動時傷害 2.2 倍,じっと立っているとダメージ2.2倍
+CH_seo_WEAK,움직이는 동안 피해가 절반이에요,Half damage while moving,移動時傷害減半,動いている間はダメージ半分
+CH_hana,하나,Hana,哈娜,ハナ
+CH_hana_RULE,모든 피해가 2배예요,All damage doubled,所有傷害加倍,すべてのダメージが2倍
+CH_hana_WEAK,체력이 35%뿐이에요,Only 35% health,體力只有 35%,体力が35%しかない
+CH_ollie,올리,Ollie,歐利,オリー
+CH_ollie_RULE,새 무리가 곁을 돌아요. 기체를 8마리 쓰러뜨릴 때마다 새가 늘어요,A flock circles him and grows by one bird every 8 kills,鳥群在身邊盤旋，每擊倒 8 台機體就多一隻鳥,鳥の群れがまわりを飛び、8体倒すごとに1羽ふえる
+CH_ollie_WEAK,무기 칸이 2개예요,Only 2 weapon slots,只有 2 個武器欄,武器枠が2つ
+CH_mira,미라,Mira,米拉,ミラ
+CH_mira_RULE,화면의 모든 구슬을 끌어와요,Pulls in every orb on the field,吸取場上所有經驗球,フィールドのオーブをすべて引き寄せる
+CH_mira_WEAK,기체가 25% 더 많이 와요,25% more bots,機體多 25%,機体が25%多く来る
+CH_tae,태산,Taesan,泰山,テサン
+CH_tae_RULE,"체력이 2배이고, 몸에 닿은 기체를 밀쳐 내요",Double health; shoves away bots that touch him,體力 2 倍，會把碰到身體的機體推開,体力2倍。体にふれた機体を押し返す
+CH_tae_WEAK,"몸집이 커서 잘 맞고, 무기 칸이 3개예요",Big and easy to hit; only 3 weapon slots,體型大容易被打中，只有 3 個武器欄,体が大きく当たりやすい。武器枠は3つ
+CH_dodam,도담,Dodam,道潭,ドダム
+CH_dodam_RULE,유성 낙하 하나만 들지만 피해가 2.6배예요,"Carries only Meteor Drop, but deals 2.6x damage",只帶流星墜落，但傷害 2.6 倍,流星落としだけを持つが、ダメージ2.6倍
+CH_dodam_WEAK,새 무기를 얻을 수 없어요,Can never get another weapon,無法取得新武器,新しい武器を得られない
+CH_rin,린,Rin,琳,リン
+CH_rin_RULE,공격의 35%를 피해요,Dodges 35% of hits,閃避 35% 的攻擊,攻撃の35%を回避
+CH_rin_WEAK,체력을 되찾을 수 없어요,Can never heal,無法回復體力,体力を回復できない
+W_fist,충격 주먹,Shock Fist,衝擊拳,衝撃パンチ
+W_fist_EV,파쇄 주먹,Shatter Fist,粉碎拳,粉砕パンチ
+W_drain,흡수 구슬,Drain Orb,吸收球,吸収オーブ
+W_drain_EV,흡혈 성운,Leech Nebula,吸血星雲,吸血星雲
+W_ice,얼음 송곳,Ice Spike,冰錐,氷の錐
+W_ice_EV,빙결 폭풍,Frost Storm,冰封風暴,氷結嵐
+W_chain,전기 사슬,Chain Spark,電鏈,電撃チェーン
+W_chain_EV,뇌운,Thundercloud,雷雲,雷雲
+W_meteor,유성 낙하,Meteor Drop,流星墜落,流星落とし
+W_meteor_EV,유성우,Meteor Rain,流星雨,流星群
+W_saw,회전 톱날,Orbit Saw,迴旋鋸刃,回転ノコ
+W_saw_EV,톱날 폭풍,Saw Storm,鋸刃風暴,ノコ嵐
+W_flame,화염 방사,Flamethrower,火焰噴射,火炎放射
+W_flame_EV,용의 숨결,Dragon Breath,龍之吐息,竜の息
+W_frost,냉기 파동,Frost Wave,寒氣波,冷気の波
+W_frost_EV,절대영도,Absolute Zero,絕對零度,絶対零度
+W_bird,파랑새,Bluebird,青鳥,あおい鳥
+W_bird_EV,파랑새 떼,Bluebird Flock,青鳥群,あおい鳥の群れ
+W_lance,관통 창,Piercing Lance,貫穿長槍,貫通の槍
+W_lance_EV,천둥 창,Thunder Lance,雷霆長槍,雷の槍
+W_disc,튕김 원반,Bounce Disc,彈跳圓盤,跳ね円盤
+W_disc_EV,톱니 원반,Cog Disc,齒輪圓盤,歯車円盤
+W_boomer,부메랑,Boomerang,迴力鏢,ブーメラン
+W_boomer_EV,쌍날 부메랑,Twin Boomerang,雙刃迴力鏢,双刃ブーメラン
+W_gust,돌풍,Gust,狂風,突風
+W_gust_EV,폭풍 벽,Storm Wall,風暴之牆,嵐の壁
+W_mark,표식 폭탄,Mark Bomb,標記炸彈,マーク爆弾
+W_mark_EV,연쇄 표식,Chain Mark,連鎖標記,連鎖マーク
+W_throw,돌 던지기,Stone Throw,投石,石投げ
+W_throw_EV,폭발 돌,Blast Stone,爆裂石,爆裂石
+W_flock,새 무리,Flock,鳥群,鳥の群れ
+W_flock_EV,큰 새 무리,Great Flock,大鳥群,大群
+W_armor,보강 장갑,Plating,強化裝甲,補強装甲
+W_repair,수리 키트,Repair Kit,修理工具,修理キット
+W_coil,자석 코일,Magnet Coil,磁力線圈,磁石コイル
+W_engine,과급 엔진,Turbo Engine,增壓引擎,過給エンジン
+W_boots,경량 부츠,Light Boots,輕量靴,軽量ブーツ
+W_wing,날개 깃,Feather,羽翼,羽根
+W_lens,확산 렌즈,Wide Lens,擴散透鏡,拡散レンズ
+W_amp,증폭기,Amplifier,增幅器,増幅器
+W_scope,조준경,Scope,瞄準鏡,照準器
+W_tgun,연사 포탑,Gun Turret,連射砲塔,連射タレット
+W_twall,벽,Wall,牆,壁
+W_tpost,충격 말뚝,Shock Post,衝擊樁,衝撃杭
+E_walker,짐꾼 기체,Porter Bot,搬運機,運搬機
+E_swarm,드론 떼,Drone Swarm,無人機群,ドローン群
+E_split,분열 게 기체,Split Crab,分裂蟹機,分裂カニ機
+E_bomb,자폭 기체,Bomber,自爆機,自爆機
+E_shoot,연막 포수,Smoke Gunner,煙幕砲手,煙幕砲手
+E_shield,방패 기체,Shield Bot,盾牌機,盾機
+E_dash,돌격 기체,Charger,突擊機,突撃機
+E_giant,거인 기체,Giant,巨人機,巨人機
+E_eng,공병 기체,Sapper,工兵機,工兵機
+E_line,대열 병정,Line Troop,列隊兵,隊列兵
+E_ringer,포위 기체,Encircler,包圍機,包囲機
+E_guard,호위 방패병,Escort Guard,護衛盾兵,護衛盾兵
+E_cmd,지휘 기체,Commander,指揮機,指揮機
+E_trap,함정 기체,Trapper,陷阱機,罠機
+E_blink,점멸 기체,Blinker,閃現機,瞬間移動機
+E_refl,반사 기체,Mirror Bot,反射機,反射機
+UP_hp,강화 외골격,Exo Frame,強化外骨骼,強化外骨格
+UP_hp_D,시작 체력 +15,Starting health +15,初始體力 +15,初期体力 +15
+UP_dmg,고출력 회로,Power Circuit,高功率電路,高出力回路
+UP_dmg_D,모든 피해 +10%,All damage +10%,所有傷害 +10%,すべてのダメージ +10%
+UP_spd,경량 프레임,Light Frame,輕量框架,軽量フレーム
+UP_spd_D,이동 속도 +5%,Move speed +5%,移動速度 +5%,移動速度 +5%
+UP_mag,자석 장갑,Magnet Gloves,磁力手套,磁石グローブ
+UP_mag_D,구슬 끌어오는 거리 +15%,Orb pickup range +15%,吸取距離 +15%,オーブ回収距離 +15%
+UP_rev,비상 귀환 장치,Emergency Return,緊急歸返裝置,緊急帰還装置
+UP_rev_D,한 번 쓰러져도 다시 일어나요,Get back up once after falling,倒下一次也能重新站起,一度倒れても立ち上がる
+UP_twc,포탑 설계도,Turret Blueprints,砲塔設計圖,タレット設計図
+UP_twc_D,포탑과 벽 값 -10%,Turrets and walls cost 10% less,砲塔與牆便宜 10%,タレットと壁が10%安い
+UP_rr,예비 레버,Spare Lever,備用拉桿,予備レバー
+UP_rr_D,슬롯 다시 돌리기 +1번,One more slot re-spin,拉霸重轉次數 +1,スロットのやり直し +1回
+UP_start,출격 준비,Ready to Sortie,出擊準備,出撃準備
+UP_start_D,2번째 스테이지부터 무기 하나를 더 들고 시작해요,"From stage 2 on, start with one extra weapon",從第 2 關起多帶一把武器出發,2ステージ目から武器をひとつ多く持って出発

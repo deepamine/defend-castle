@@ -1,0 +1,2318 @@
+extends Node2D
+## One stage of play: simulation and drawing. UI lives in main.gd.
+
+signal ended(win: bool, info: Dictionary)
+signal want_slot(times: int)
+signal toast(text: String)
+
+const AW := 900.0
+const AH := 1400.0
+const STEP := 1.0 / 60.0
+
+class En:
+	var x := 0.0
+	var y := 0.0
+	var kx := 0.0
+	var ky := 0.0
+	var r := 10.0
+	var hp := 1.0
+	var mhp := 1.0
+	var sp := 40.0
+	var dmg := 5.0
+	var xp := 1
+	var kind := "walker"
+	var b := "walk"
+	var sh := 0
+	var fly := false
+	var elite := false
+	var boss := false
+	var slow := 0.0
+	var stun := 0.0
+	var flash := 0.0
+	var t := 0.0
+	var st := 0           # behaviour state
+	var st_t := 0.0
+	var ax := 0.0         # aux (dash dir / line dir)
+	var ay := 0.0
+	var dead := false
+	var face := 1.0
+	var mark := 0.0
+	var hitcd := {}       # weapon key -> cooldown for contact weapons
+	var bid := -1         # boss index
+	var atk_i := 0
+	var land := 0.0
+	var buff := 0.0
+	var guard_near := false
+
+class Pr:
+	var x := 0.0
+	var y := 0.0
+	var vx := 0.0
+	var vy := 0.0
+	var r := 5.0
+	var dmg := 1.0
+	var life := 1.0
+	var k := ""
+	var pierce := 1
+	var knock := 0.0
+	var hit := {}
+	var home: En = null
+	var bounce := 0
+	var lv := 1
+	var t := 0.0
+	var ox := 0.0
+	var oy := 0.0
+	var enemy := false
+
+class Pk:
+	var x := 0.0
+	var y := 0.0
+	var v := 1
+	var k := 0   # 0 xp, 1 heal, 2 scrap, 3 chest, 4 magnet
+	var pull := false
+	var t := 0.0
+
+class Part:
+	var x := 0.0
+	var y := 0.0
+	var vx := 0.0
+	var vy := 0.0
+	var life := 0.0
+	var mx := 1.0
+	var r := 2.0
+	var c := Color.WHITE
+	var k := 0   # 0 dot, 1 square, 2 streak
+
+class Tw:
+	var k := ""
+	var x := 0.0
+	var y := 0.0
+	var ax := 0.0
+	var ay := 0.0
+	var hp := 100.0
+	var mhp := 100.0
+	var cd := 0.0
+	var len := 80.0
+	var dead := false
+
+var si := 0
+var S: Dictionary
+var isle: Dictionary
+var ch: Dictionary
+var M: Dictionary          # character modifiers
+var U: Dictionary
+var bot := false
+var t := 0.0
+var over := false
+var paused := false
+var rng := RandomNumberGenerator.new()
+
+# player
+var px := 0.0
+var py := 120.0
+var pr := 12.0
+var php := 130.0
+var pmax := 130.0
+var pinv := 0.0
+var plv := 1
+var pxp := 0
+var pneed := 10
+var pdirx := 0.0
+var pdiry := 1.0
+var pmoving := false
+var pslow := 0.0
+var rev := 0
+var pull_t := 0.0
+var pull_x := 0.0
+var pull_y := 0.0
+var regen_t := 0.0
+var moved_t := 0.0
+var still_t := 0.0
+
+var wp := {}       # key -> level
+var cd := {}
+var en: Array[En] = []
+var pr_list: Array[Pr] = []
+var pk: Array[Pk] = []
+var parts: Array[Part] = []
+var rings: Array = []     # [x,y,r0,r1,life,max,color,width]
+var texts: Array = []     # [x,y,str,color,life,size]
+var warns: Array = []     # telegraphs: {k, x,y, r, t, mx, dmg, ...}
+var mines: Array = []     # [x,y,arm,dmg]
+var walls: Array = []     # Rect2 rocks
+var water: Array = []     # [x,y,rx,ry]
+var tws: Array[Tw] = []
+var arcs: Array = []      # lightning [points, life]
+var saw_a := 0.0
+var flame_on := 0.0
+var flock_n := 2
+var kills := 0
+var scrap := 12
+var spawn_acc := 0.0
+var boss: En = null
+var boss_at := 1e9
+var boss_dead := false
+var elite_t := 10.0
+var chest_t := 0.0
+var lvl_got := 0
+var pend := 0
+var slots := 0
+var jack := 0
+var reroll := 1
+var shake := 0.0
+var hitstop := 0.0
+var slowmo := 0.0
+var flash := 0.0
+var flash_c := Color.WHITE
+var call_text := ""
+var call_t := 0.0
+var wall_hits := 0
+var dmg_by := {}
+var minhp := 1.0
+var grid := {}
+var tip_shown := {}
+var joy_on := false
+var joy_o := Vector2.ZERO
+var joy_v := Vector2.ZERO
+var throw_cd := 0.0
+var bot_throw := 0.0
+var font: Font
+var cam: Camera2D
+var dmg_mul := 1.0
+var perf_mode := false
+var wave_t := 0.0
+
+const SHAPES := {
+	0: [Vector2(-1, 0.2), Vector2(-0.8, -0.7), Vector2(0, -1.05), Vector2(0.8, -0.7), Vector2(1, 0.2), Vector2(0.7, 0.9), Vector2(-0.7, 0.9)],
+	1: [Vector2(-1.3, -0.5), Vector2(-0.3, 0.1), Vector2(0, -0.4), Vector2(0.3, 0.1), Vector2(1.3, -0.5), Vector2(0.4, 0.7), Vector2(0, 0.45), Vector2(-0.4, 0.7)],
+	2: [Vector2(-1.35, -0.6), Vector2(-0.9, -0.1), Vector2(-0.7, -0.6), Vector2(0.7, -0.6), Vector2(0.9, -0.1), Vector2(1.35, -0.6), Vector2(1.1, 0.4), Vector2(0.6, 0.8), Vector2(-0.6, 0.8), Vector2(-1.1, 0.4)],
+	3: [Vector2(-0.6, -1.2), Vector2(0.6, -1.2), Vector2(0.7, -0.8), Vector2(1.15, -0.6), Vector2(1.0, 0.5), Vector2(0.6, 0.6), Vector2(0.6, 1.0), Vector2(-0.6, 1.0), Vector2(-0.6, 0.6), Vector2(-1.0, 0.5), Vector2(-1.15, -0.6), Vector2(-0.7, -0.8)],
+	9: [Vector2(-1.1, -0.3), Vector2(-0.7, -0.95), Vector2(0, -1.15), Vector2(0.7, -0.95), Vector2(1.1, -0.3), Vector2(1.2, 0.5), Vector2(0.8, 0.95), Vector2(0.3, 0.7), Vector2(-0.3, 0.7), Vector2(-0.8, 0.95), Vector2(-1.2, 0.5)],
+}
+var shape_cache := {}
+
+func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
+	si = stage
+	S = Data.STAGES[si]
+	isle = Data.ISLES[S.i]
+	ch = Data.char_by_id(hero)
+	M = ch.m
+	U = Data.unlocked(si)
+	bot = is_bot
+	if seed_v >= 0:
+		rng.seed = seed_v
+	else:
+		rng.randomize()
+	font = load("res://fonts/ui.otf")
+	var hpb := 130.0 + 15.0 * Store.upl("hp")
+	pmax = hpb * float(M.get("hp", 1.0))
+	php = pmax
+	if M.has("big"):
+		pr = 20.0
+	rev = Store.upl("rev")
+	reroll = 1 + Store.upl("rr")
+	var w0: String = ch.w
+	wp[w0] = 2
+	if U.tw.has("tgun") and not M.has("throw_only"):
+		wp["tgun"] = 1
+	if U.tw.has("twall"):
+		wp["twall"] = 1
+	if Store.upl("start") > 0 and si > 0 and not M.has("one_weapon") and not M.has("throw_only"):
+		var cands := []
+		for k in U.w:
+			if k != w0 and Data.WP.has(k):
+				cands.append(k)
+		if cands.size() > 0:
+			wp[cands[rng.randi() % cands.size()]] = 1
+	if M.has("turrets"):
+		wp["tgun"] = 2
+		wp["tpost"] = 1
+	pneed = _need()
+	# later stages start with a few level-ups waiting (as in the HTML edition)
+	for i in mini(4, si / 4):
+		plv += 1
+		pend += 1
+	pneed = _need()
+	boss_at = S.len * 0.4 if S.t == "b" else 1e9
+	chest_t = float(M.get("chest_every", 0.0))
+	_terrain()
+	for k in SHAPES:
+		shape_cache[k] = PackedVector2Array(SHAPES[k])
+	dmg_mul = (1.0 + 0.1 * Store.upl("dmg")) * float(M.get("dmg", 1.0))
+	cam = Camera2D.new()
+	cam.zoom = Vector2(1.3, 1.3)
+	cam.limit_left = int(-AW / 2 - 60)
+	cam.limit_right = int(AW / 2 + 60)
+	cam.limit_top = int(-AH / 2 - 60)
+	cam.limit_bottom = int(AH / 2 + 60)
+	cam.position_smoothing_enabled = false
+	add_child(cam)
+	cam.make_current()
+	var g := Ground.new()
+	g.game = self
+	g.z_index = -10
+	add_child(g)
+	if M.has("turrets"):
+		_build_tw("tgun", px - 60, py - 40, true)
+		_build_tw("tpost", px + 60, py - 40, true)
+
+func _need() -> int:
+	var base := 10.0 + plv * 9.0 + plv * plv * 1.5
+	return int(round(base * Data.xp_mul(si) * (3.0 if lvl_got >= 4 else 1.0)))
+
+# ---------- terrain ----------
+func _terrain() -> void:
+	# arena border is a wall; extra walls by terrain
+	var ter: String = S.ter
+	if ter == "water":
+		for i in 9:
+			water.append([rng.randf_range(-380, 380), rng.randf_range(-620, 620), rng.randf_range(50, 110), rng.randf_range(30, 60)])
+	elif ter == "ruins":
+		for i in 9:
+			var x := rng.randf_range(-380, 380)
+			var y := rng.randf_range(-620, 620)
+			if absf(x - px) < 90 and absf(y - py) < 90:
+				continue
+			walls.append(Rect2(x, y, rng.randf_range(30, 90), rng.randf_range(20, 40)))
+	elif ter == "narrow":
+		walls.append(Rect2(-AW / 2, -AH / 2, AW / 2 - 170, AH))
+		walls.append(Rect2(170, -AH / 2, AW / 2 - 170, AH))
+	elif ter == "mines":
+		for i in 22:
+			var x := rng.randf_range(-400, 400)
+			var y := rng.randf_range(-650, 650)
+			if Vector2(x - px, y - py).length() < 120:
+				continue
+			mines.append([x, y, 1.0, 12.0 + S.i * 1.5])
+	# a few low stones on every island give something to knock enemies into
+	if ter != "narrow":
+		for i in 7:
+			var x := rng.randf_range(-360, 360)
+			var y := rng.randf_range(-600, 600)
+			if Vector2(x - px, y - py).length() > 140:
+				walls.append(Rect2(x, y, rng.randf_range(34, 60), rng.randf_range(22, 34)))
+
+func arena_rect() -> Rect2:
+	if S.ter == "narrow":
+		return Rect2(-170, -AH / 2, 340, AH)
+	return Rect2(-AW / 2, -AH / 2, AW, AH)
+
+# ---------- input ----------
+func joy_begin(p: Vector2) -> void:
+	joy_on = true
+	joy_o = p
+	joy_v = Vector2.ZERO
+
+func joy_move(p: Vector2) -> void:
+	if not joy_on:
+		return
+	var d := p - joy_o
+	if d.length() > 70:
+		joy_o = p - d.normalized() * 70
+		d = p - joy_o
+	joy_v = d / 70.0
+
+func joy_end() -> void:
+	if joy_on and wp.has("throw"):
+		_throw()
+	joy_on = false
+	joy_v = Vector2.ZERO
+
+# ---------- main loop ----------
+func _process(delta: float) -> void:
+	if paused or over or bot:
+		return
+	var n := 0
+	var acc := minf(delta, 0.1)
+	while acc > 0.0001 and n < 4:
+		var d := minf(acc, STEP)
+		step(d)
+		acc -= d
+		n += 1
+	_cam_update(delta)
+	queue_redraw()
+
+func _cam_update(delta: float) -> void:
+	shake = maxf(0.0, shake - delta * 2.2)
+	var s := shake * shake * 14.0
+	cam.offset = Vector2(randf_range(-s, s), randf_range(-s, s))
+	cam.position = Vector2(px, py)
+
+func step(dt: float) -> void:
+	if over:
+		return
+	if hitstop > 0:
+		hitstop -= dt
+		return
+	if slowmo > 0:
+		slowmo -= dt
+		dt *= 0.35
+	t += dt
+	flash = maxf(0.0, flash - dt * 2.5)
+	call_t = maxf(0.0, call_t - dt)
+	_player(dt)
+	_spawn(dt)
+	_enemies(dt)
+	_weapons(dt)
+	_projectiles(dt)
+	_turrets(dt)
+	_pickups(dt)
+	_warns(dt)
+	_fx(dt)
+	if php <= 0:
+		if rev > 0:
+			rev -= 1
+			php = pmax * 0.5
+			pinv = 2.0
+			_ring(px, py, 10, 300, 0.7, Color(1, 1, 1, 0.8), 6)
+			_knock_all(260, 600)
+			callout(tr("T_REVIVE"))
+		else:
+			_end(false)
+			return
+	minhp = minf(minhp, php / pmax)
+	if S.t == "b" and boss_dead and t > boss_at + 2.0:
+		_end(true)
+	elif t >= S.len:
+		_end(true)
+
+func _end(win: bool) -> void:
+	if over:
+		return
+	over = true
+	var info := {win = win, boss = boss_dead, t = t, kills = kills, lv = plv, wall = wall_hits, si = si, minhp = minhp, jack = jack, dmg = dmg_by}
+	ended.emit(win, info)
+
+func callout(s: String) -> void:
+	call_text = s
+	call_t = 1.4
+
+# ---------- player ----------
+func _player(dt: float) -> void:
+	var v := joy_v
+	if not bot and not joy_on:
+		v = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if bot:
+		v = _bot_dir()
+	var spd := 128.0 * (1.0 + 0.05 * Store.upl("spd")) * (1.0 + 0.09 * lv("boots")) * float(M.get("spd", 1.0))
+	for w in water:
+		if _in_ell(px, py, w):
+			spd *= 0.6
+			break
+	if pslow > 0:
+		pslow -= dt
+		spd *= 0.6
+	pmoving = v.length() > 0.15
+	if pmoving:
+		pdirx = v.normalized().x
+		pdiry = v.normalized().y
+		moved_t += dt
+		still_t = 0.0
+	else:
+		still_t += dt
+	var nx := px + v.x * spd * dt
+	var ny := py + v.y * spd * dt
+	if pull_t > 0:
+		pull_t -= dt
+		var d := Vector2(pull_x - px, pull_y - py)
+		if d.length() > 30:
+			var pv := d.normalized() * 95.0 * dt
+			nx += pv.x
+			ny += pv.y
+	var p := _collide_circle(nx, ny, pr)
+	px = p.x
+	py = p.y
+	pinv = maxf(0.0, pinv - dt)
+	if lv("repair") > 0 and not M.has("noheal"):
+		regen_t += dt
+		if regen_t > 1.0:
+			regen_t = 0.0
+			heal(0.6 * lv("repair"))
+	for m in mines:
+		if m[2] <= 0 and Vector2(m[0] - px, m[1] - py).length() < 26:
+			hurt(m[3])
+			_boom(m[0], m[1], 40, 0, Color(isle.acc))
+			m[2] = 99.0
+	for m in mines:
+		if m[2] > 0 and m[2] < 50:
+			m[2] -= dt
+	mines = mines.filter(func(m): return m[2] < 50)
+	if throw_cd > 0:
+		throw_cd -= dt
+	if wp.has("throw") and bot:
+		bot_throw -= dt
+		if bot_throw <= 0:
+			bot_throw = 0.55
+			var e := _nearest(px, py, 400)
+			if e:
+				var d := Vector2(e.x - px, e.y - py).normalized()
+				pdirx = d.x
+				pdiry = d.y
+			_throw()
+	if chest_t > 0:
+		chest_t -= dt
+		if chest_t <= 0:
+			chest_t = float(M.chest_every)
+			var a := rng.randf() * TAU
+			_drop(px + cos(a) * 90, py + sin(a) * 90, 3, 1)
+
+func _in_ell(x: float, y: float, w: Array) -> bool:
+	var dx: float = (x - w[0]) / w[2]
+	var dy: float = (y - w[1]) / w[3]
+	return dx * dx + dy * dy < 1.0
+
+func _collide_circle(x: float, y: float, r: float) -> Vector2:
+	var A := arena_rect()
+	x = clampf(x, A.position.x + r, A.end.x - r)
+	y = clampf(y, A.position.y + r, A.end.y - r)
+	for w in walls:
+		var R: Rect2 = w
+		if S.ter == "narrow" and (R.size.y >= AH):
+			continue
+		var cx := clampf(x, R.position.x, R.end.x)
+		var cy := clampf(y, R.position.y, R.end.y)
+		var d := Vector2(x - cx, y - cy)
+		var l := d.length()
+		if l < r:
+			if l < 0.01:
+				d = Vector2(0, -1)
+				l = 0.0
+			var n := d.normalized()
+			x = cx + n.x * r
+			y = cy + n.y * r
+	for tw in tws:
+		if tw.k == "twall" and not tw.dead:
+			var a := Vector2(tw.x - tw.ax * tw.len / 2, tw.y - tw.ay * tw.len / 2)
+			var b := Vector2(tw.x + tw.ax * tw.len / 2, tw.y + tw.ay * tw.len / 2)
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(x, y), a, b)
+			var d := Vector2(x, y) - q
+			if d.length() < r + 5 and d.length() > 0.01:
+				var p := q + d.normalized() * (r + 5)
+				x = p.x
+				y = p.y
+	return Vector2(x, y)
+
+func hurt(d: float) -> void:
+	if pinv > 0 or over or perf_mode:
+		return
+	if M.has("dodge") and rng.randf() < float(M.dodge):
+		_text(px, py - 30, tr("T_DODGE"), Color(isle.line), 14)
+		pinv = 0.3
+		return
+	d *= 1.0 - 0.04 * lv("armor")
+	php -= d
+	pinv = 0.5
+	flash = 0.35
+	flash_c = Color(0.85, 0.25, 0.2)
+	shake = minf(1.0, shake + 0.25)
+	Sfx.play("hurt")
+	Store.buzz(40)
+	_burst(px, py, 6, 120, Color(isle.line), 0.4, 2.5, 1)
+
+func heal(a: float) -> void:
+	if M.has("noheal"):
+		return
+	php = minf(pmax, php + a)
+
+func lv(k: String) -> int:
+	return int(wp.get(k, 0))
+
+# ---------- spawning ----------
+func _horde() -> float:
+	return float(M.get("horde", 1.0))
+
+func _spawn(dt: float) -> void:
+	if perf_mode:
+		return
+	wave_t += dt
+	# 30 s wave: build (0-14), surge (14-22), breather (22-30)
+	var ph := fmod(wave_t, 30.0)
+	var wave_m := 1.0 if ph < 14 else (1.7 if ph < 22 else 0.45)
+	if si < 2:
+		wave_m = 1.0
+	var r := Data.rate(si) * (1.0 + t / maxf(30.0, S.len) * 1.2) * wave_m * _horde()
+	if boss != null and not boss_dead:
+		r *= 0.55
+	spawn_acc += r * dt * 3.2
+	var capn := int(Data.cap(si) * _horde())
+	while spawn_acc >= 1.0:
+		spawn_acc -= 1.0
+		if en.size() >= capn:
+			break
+		var k := _pick_kind()
+		if k == "line" and rng.randf() < 0.5:
+			_spawn_line()
+		elif k == "ringer" and rng.randf() < 0.3 and t > 15:
+			_spawn_ring()
+		else:
+			var p := _edge_pos()
+			_spawn_at(k, p.x, p.y)
+	if S.t == "e" and t > elite_t:
+		elite_t = t + 12.0
+		var p := _edge_pos()
+		var e := _spawn_at(_pick_kind(), p.x, p.y)
+		_make_elite(e)
+	if t >= boss_at and boss == null:
+		_spawn_boss()
+
+func _pick_kind() -> String:
+	var mix: Array = Data.MIX[S.i]
+	var tot := 0.0
+	var opts := []
+	for m in mix:
+		if U.e.has(m[0]) and t >= m[1] * (0.5 if Data.STAGES[si].t != "n" else 1.0):
+			opts.append(m)
+			tot += m[2]
+	if opts.is_empty():
+		return "walker"
+	var x := rng.randf() * tot
+	for m in opts:
+		x -= m[2]
+		if x <= 0:
+			return m[0]
+	return opts[0][0]
+
+func _edge_pos() -> Vector2:
+	# just outside the visible area around the player, inside the arena
+	var A := arena_rect()
+	for i in 8:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(330, 430)
+		var x := px + cos(a) * d * 0.75
+		var y := py + sin(a) * d
+		if A.grow(-20).has_point(Vector2(x, y)):
+			return Vector2(x, y)
+	return Vector2(clampf(px + rng.randf_range(-300, 300), A.position.x + 20, A.end.x - 20), A.position.y + 20 if py > 0 else A.end.y - 20)
+
+func _spawn_at(k: String, x: float, y: float) -> En:
+	var d: Dictionary = Data.EN[k]
+	var e := En.new()
+	e.kind = k
+	e.x = x
+	e.y = y
+	e.r = d.r
+	var sc := Data.scale(si)
+	e.hp = d.hp * sc
+	e.mhp = e.hp
+	e.sp = d.sp * (1.0 + 0.04 * minf(sc, 4.0)) * rng.randf_range(0.9, 1.1)
+	e.dmg = d.dmg * (0.85 + 0.15 * sc)
+	e.xp = d.xp
+	e.b = d.b
+	e.sh = d.sh
+	e.fly = d.has("fly")
+	e.st_t = rng.randf_range(1.0, 3.0)
+	en.append(e)
+	return e
+
+func _make_elite(e: En) -> void:
+	e.elite = true
+	e.hp *= 6.0
+	e.mhp = e.hp
+	e.r *= 1.35
+	e.dmg *= 1.3
+	e.xp *= 4
+
+func _spawn_line() -> void:
+	var A := arena_rect()
+	var horiz := rng.randf() < 0.5
+	var dir := 1.0 if rng.randf() < 0.5 else -1.0
+	for i in 6:
+		var e: En
+		if horiz:
+			e = _spawn_at("line", px - dir * 360, py - 75 + i * 30)
+			e.ax = dir
+			e.ay = 0
+		else:
+			e = _spawn_at("line", px - 75 + i * 30, py - dir * 420)
+			e.ax = 0
+			e.ay = dir
+		e.x = clampf(e.x, A.position.x + 10, A.end.x - 10)
+		e.y = clampf(e.y, A.position.y + 10, A.end.y - 10)
+
+func _spawn_ring() -> void:
+	var gap := rng.randf() * TAU
+	var n := 16
+	for i in n:
+		var a := gap + 0.5 + (TAU - 1.0) * i / float(n - 1)
+		_spawn_at("ringer", px + cos(a) * 260, py + sin(a) * 260)
+	_text(px + cos(gap) * 120, py + sin(gap) * 120, tr("T_GAP"), Color(isle.acc), 14)
+
+func _spawn_boss() -> void:
+	var bi: int = isle.boss
+	var B: Dictionary = Data.BOSSES[bi]
+	var e := En.new()
+	e.kind = "boss"
+	e.boss = true
+	e.bid = bi
+	e.r = B.r
+	var bm := 1.0 if si < 13 else 0.9
+	e.hp = B.hp * bm
+	e.mhp = e.hp
+	e.sp = B.sp
+	e.dmg = B.dmg * bm
+	e.xp = 60 + bi * 10
+	e.b = "boss"
+	e.sh = 9
+	var A := arena_rect().grow(-140)
+	e.x = clampf(px + rng.randf_range(-120, 120), A.position.x, A.end.x)
+	e.y = clampf(py - 180, A.position.y, A.end.y)
+	e.land = 1.6
+	e.st_t = 3.0
+	boss = e
+	en.append(e)
+	warns.append({k = "land", x = e.x, y = e.y, r = e.r * 2.2, t = 1.6, mx = 1.6, dmg = e.dmg})
+	Sfx.play("warn")
+	callout(tr("BOSS_" + B.id))
+	Store.buzz(80)
+
+# ---------- enemies ----------
+func _grid_build() -> void:
+	grid.clear()
+	for e in en:
+		var k := int(floor(e.x / 48.0)) * 4099 + int(floor(e.y / 48.0))
+		if grid.has(k):
+			grid[k].append(e)
+		else:
+			grid[k] = [e]
+
+func near(x: float, y: float, rad: float) -> Array:
+	var out := []
+	var c0 := int(floor((x - rad) / 48.0))
+	var c1 := int(floor((x + rad) / 48.0))
+	var r0 := int(floor((y - rad) / 48.0))
+	var r1 := int(floor((y + rad) / 48.0))
+	for cx in range(c0, c1 + 1):
+		for cy in range(r0, r1 + 1):
+			var k := cx * 4099 + cy
+			if grid.has(k):
+				out.append_array(grid[k])
+	return out
+
+func _enemies(dt: float) -> void:
+	_grid_build()
+	var A := arena_rect()
+	var wall_m := float(M.get("wall", 1.0))
+	for e in en:
+		if e.dead:
+			continue
+		e.t += dt
+		e.flash = maxf(0.0, e.flash - dt * 6.0)
+		if e.land > 0:
+			e.land -= dt
+			if e.land <= 0:
+				_boss_land(e)
+			continue
+		var spd := e.sp
+		if e.slow > 0:
+			e.slow -= dt
+			spd *= 0.5
+		if M.has("chill"):
+			spd *= 1.0 - float(M.chill)
+		if e.buff > 0:
+			e.buff -= dt
+			spd *= 1.3
+		for w in water:
+			if not e.fly and _in_ell(e.x, e.y, w):
+				spd *= 0.6
+				break
+		if e.mark > 0:
+			e.mark -= dt
+			if e.mark <= 0:
+				_mark_boom(e)
+		var dx := px - e.x
+		var dy := py - e.y
+		var dist := sqrt(dx * dx + dy * dy) + 0.001
+		var mx := dx / dist
+		var my := dy / dist
+		e.face = signf(dx) if absf(dx) > 2 else e.face
+		if e.stun > 0:
+			e.stun -= dt
+			spd = 0.0
+		else:
+			match e.b:
+				"swarm":
+					var tg := 0.9 if dist > 120 else 0.4
+					var sx := mx * (1.0 - tg) - my * tg
+					var sy := my * (1.0 - tg) + mx * tg
+					mx = sx
+					my = sy
+				"bomb":
+					if e.st == 0 and dist < 46:
+						e.st = 1
+						e.st_t = 0.8
+					if e.st == 1:
+						spd = 0.0
+						e.st_t -= dt
+						if e.st_t <= 0:
+							_bomb_blast(e)
+							continue
+				"shoot":
+					if dist < 210:
+						spd = 0.0
+						e.st_t -= dt
+						if e.st_t <= 0:
+							e.st_t = 2.4
+							_enemy_shot(e.x, e.y, mx, my, e.dmg)
+				"dash":
+					e.st_t -= dt
+					if e.st == 0 and e.st_t <= 0 and dist < 340:
+						e.st = 1
+						e.st_t = 0.8
+						e.ax = mx
+						e.ay = my
+						warns.append({k = "line", x = e.x, y = e.y, ax = mx, ay = my, l = 300.0, w = e.r * 1.6, t = 0.8, mx = 0.8, dmg = 0.0, owner = e})
+					elif e.st == 1:
+						spd = 0.0
+						if e.st_t <= 0:
+							e.st = 2
+							e.st_t = 0.5
+					elif e.st == 2:
+						mx = e.ax
+						my = e.ay
+						spd = 430.0
+						if e.st_t <= 0:
+							e.st = 0
+							e.st_t = rng.randf_range(3.0, 4.5)
+				"eng":
+					var tw := _nearest_tw(e.x, e.y)
+					if tw:
+						var d := Vector2(tw.x - e.x, tw.y - e.y)
+						if d.length() < e.r + 14:
+							spd = 0.0
+							tw.hp -= e.dmg * dt * 2.0
+						else:
+							mx = d.normalized().x
+							my = d.normalized().y
+				"line":
+					mx = e.ax
+					my = e.ay
+					if not A.grow(30).has_point(Vector2(e.x, e.y)):
+						e.dead = true
+						continue
+				"ringer":
+					spd *= 0.75
+				"cmd":
+					if dist < 170:
+						mx = -mx * 0.5
+						my = -my * 0.5
+					for o in near(e.x, e.y, 110):
+						if o != e:
+							o.buff = 0.3
+				"guard":
+					for o in near(e.x, e.y, 70):
+						if o != e:
+							o.guard_near = true
+				"trap":
+					e.st_t -= dt
+					if e.st_t <= 0:
+						e.st_t = 5.0
+						mines.append([e.x, e.y, 1.0, e.dmg])
+				"blink":
+					e.st_t -= dt
+					if e.st == 0 and e.st_t <= 0:
+						e.st = 1
+						e.st_t = 0.6
+					elif e.st == 1:
+						spd = 0.0
+						if e.st_t <= 0:
+							var a := rng.randf() * TAU
+							_burst(e.x, e.y, 5, 80, Color(isle.line), 0.3, 2, 0)
+							e.x = px + cos(a) * rng.randf_range(70, 100)
+							e.y = py + sin(a) * rng.randf_range(70, 100)
+							e.st = 0
+							e.st_t = rng.randf_range(3.0, 4.5)
+				"refl":
+					e.st_t -= dt
+					if e.st_t <= 0:
+						e.st = 1 - e.st
+						e.st_t = 2.0
+				"boss":
+					_boss_ai(e, dt, dist, mx, my)
+					if e.st == 3:
+						mx = e.ax
+						my = e.ay
+						spd = 380.0
+					elif e.st != 0:
+						spd *= 0.3
+		# knockback and wall hits (the heart of the push playstyle)
+		var ks := sqrt(e.kx * e.kx + e.ky * e.ky)
+		var nx := e.x + mx * spd * dt + e.kx * dt
+		var ny := e.y + my * spd * dt + e.ky * dt
+		if ks > 1.0:
+			var dec := exp(-3.5 * dt)
+			e.kx *= dec
+			e.ky *= dec
+		var hit_wall := false
+		if not e.fly or ks > 150:
+			var p := _collide_circle(nx, ny, e.r)
+			if absf(p.x - nx) > 0.5 or absf(p.y - ny) > 0.5:
+				hit_wall = true
+			nx = p.x
+			ny = p.y
+		else:
+			nx = clampf(nx, A.position.x, A.end.x)
+			ny = clampf(ny, A.position.y, A.end.y)
+		if hit_wall and ks > 150.0:
+			var wd := (6.0 + ks * 0.035) * wall_m * dmg_mul
+			if e.boss:
+				wd *= 2.0
+			damage(e, wd, "wall", 0.0, 0.0)
+			wall_hits += 1
+			e.kx *= -0.35
+			e.ky *= -0.35
+			e.stun = maxf(e.stun, 0.25)
+			_ring(nx, ny, 4, 26 + ks * 0.04, 0.3, Color(isle.acc), 3)
+			_burst(nx, ny, 5, 140, Color(isle.mk2), 0.35, 2.5, 1)
+			Sfx.play("wall", 1.0 + randf() * 0.2)
+			shake = minf(1.0, shake + 0.08)
+			if wall_hits == 1:
+				callout(tr("T_WALLHIT"))
+			_text(nx, ny - 14, str(int(wd)), Color(isle.acc), 15)
+		# bowling: fast flying enemies hit others
+		if ks > 220.0:
+			for o in near(nx, ny, e.r + 16):
+				if o != e and not o.dead and not o.boss:
+					var od := Vector2(o.x - nx, o.y - ny)
+					if od.length() < e.r + o.r:
+						o.kx += e.kx * 0.55
+						o.ky += e.ky * 0.55
+						damage(o, (3.0 + ks * 0.015) * wall_m * dmg_mul, "wall", 0.0, 0.0)
+						e.kx *= 0.6
+						e.ky *= 0.6
+		e.x = nx
+		e.y = ny
+		e.guard_near = false if e.b != "guard" else e.guard_near
+		# contact with player
+		if dist < e.r + pr and e.land <= 0:
+			hurt(e.dmg * (1.3 if e.buff > 0 else 1.0))
+			if M.has("big"):
+				# the giant shoves what touches him
+				e.kx -= mx * 260.0
+				e.ky -= my * 260.0
+				damage(e, 4.0 * dmg_mul, "body", 0.0, 0.0)
+	# separation (cheap, neighbours only)
+	for e in en:
+		if e.dead or e.boss:
+			continue
+		for o in near(e.x, e.y, 24):
+			if o == e or o.dead:
+				continue
+			var dx = e.x - o.x
+			var dy = e.y - o.y
+			var rr = e.r + o.r
+			var d2 = dx * dx + dy * dy
+			if d2 < rr * rr and d2 > 0.01:
+				var d := sqrt(d2)
+				var push = (rr - d) * 0.25 / d
+				e.x += dx * push
+				e.y += dy * push
+	en = en.filter(func(e): return not e.dead)
+
+func _nearest_tw(x: float, y: float) -> Tw:
+	var best: Tw = null
+	var bd := 1e9
+	for tw in tws:
+		if tw.dead:
+			continue
+		var d := Vector2(tw.x - x, tw.y - y).length_squared()
+		if d < bd:
+			bd = d
+			best = tw
+	return best
+
+func _bomb_blast(e: En) -> void:
+	e.dead = true
+	_boom(e.x, e.y, 55, 0, Color(isle.acc))
+	if Vector2(px - e.x, py - e.y).length() < 55 + pr:
+		hurt(e.dmg)
+	for o in near(e.x, e.y, 60):
+		if o != e and not o.dead:
+			damage(o, 10, "bomb", 0, 0)
+
+func _enemy_shot(x: float, y: float, dx: float, dy: float, dmg: float) -> void:
+	var p := Pr.new()
+	p.x = x
+	p.y = y
+	p.vx = dx * 150
+	p.vy = dy * 150
+	p.r = 6
+	p.dmg = dmg
+	p.life = 3.0
+	p.enemy = true
+	p.k = "eshot"
+	pr_list.append(p)
+
+func _boss_ai(e: En, dt: float, dist: float, mx: float, my: float) -> void:
+	var B: Dictionary = Data.BOSSES[e.bid]
+	e.st_t -= dt
+	if e.st == 3 and e.st_t <= 0:
+		e.st = 0
+		e.st_t = 2.6
+	if e.st == 1 and e.st_t <= 0:
+		e.st = 0
+		e.st_t = 2.8
+	if e.st == 0 and e.st_t <= 0:
+		var atks: Array = B.atk
+		var a: String = atks[e.atk_i % atks.size()]
+		e.atk_i += 1
+		e.st = 1
+		e.st_t = 1.2
+		_text(e.x, e.y - e.r - 20, tr("ATK_" + a), Color(0.95, 0.4, 0.3), 18)
+		match a:
+			"stomp":
+				warns.append({k = "circle", x = px, y = py, r = 80.0, t = 0.95, mx = 0.95, dmg = e.dmg})
+			"roots":
+				for i in 5:
+					var an := TAU * i / 5.0 + rng.randf()
+					warns.append({k = "circle", x = px + cos(an) * 55, y = py + sin(an) * 55, r = 34.0, t = 0.85, mx = 0.85, dmg = e.dmg * 0.8})
+				warns.append({k = "circle", x = px, y = py, r = 30.0, t = 1.0, mx = 1.0, dmg = e.dmg * 0.8})
+			"pull":
+				pull_t = 1.4
+				pull_x = e.x
+				pull_y = e.y
+				warns.append({k = "hook", x = e.x, y = e.y, t = 1.4, mx = 1.4, dmg = 0.0})
+			"scythe":
+				warns.append({k = "line", x = e.x, y = e.y, ax = mx, ay = my, l = 640.0, w = 44.0, t = 0.9, mx = 0.9, dmg = e.dmg})
+			"charge":
+				e.ax = mx
+				e.ay = my
+				warns.append({k = "line", x = e.x, y = e.y, ax = mx, ay = my, l = 420.0, w = e.r * 1.5, t = 0.9, mx = 0.9, dmg = 0.0, then_charge = e})
+			"summon":
+				for i in 6:
+					var an := TAU * i / 6.0
+					_spawn_at("walker", e.x + cos(an) * (e.r + 30), e.y + sin(an) * (e.r + 30))
+
+func _boss_land(e: En) -> void:
+	_ring(e.x, e.y, 10, 220, 0.6, Color(isle.acc), 8)
+	_ring(e.x, e.y, 10, 140, 0.45, Color(1, 1, 1, 0.7), 4)
+	_burst(e.x, e.y, 24, 260, Color(isle.mk2), 0.7, 3.5, 1)
+	shake = 0.9
+	Sfx.play("boom")
+	Store.buzz(120)
+	if Vector2(px - e.x, py - e.y).length() < e.r * 2.2:
+		hurt(e.dmg)
+	_knock_all(200, 500, e.x, e.y)
+
+func _knock_all(rad: float, force: float, x := INF, y := INF) -> void:
+	if x == INF:
+		x = px
+		y = py
+	for o in near(x, y, rad):
+		if o.boss:
+			continue
+		var d := Vector2(o.x - x, o.y - y)
+		if d.length() < rad:
+			var n := d.normalized()
+			o.kx += n.x * force
+			o.ky += n.y * force
+
+# ---------- damage ----------
+func damage(e: En, d: float, src: String, hx: float, hy: float) -> void:
+	if e.dead or e.land > 0:
+		return
+	if e.b == "shield" and (hx != 0.0 or hy != 0.0):
+		# shield faces the player: hits travelling against its facing are blocked
+		var fx := px - e.x
+		var fy := py - e.y
+		if fx * hx + fy * hy < 0:
+			d *= 0.3
+	if e.guard_near:
+		d *= 0.5
+	if rng.randf() < 0.08 + 0.07 * lv("scope"):
+		d *= 2.0
+		_text(e.x, e.y - e.r - 12, str(int(d)), Color(isle.acc), 17)
+	elif d >= 6 and texts.size() < 50:
+		_text(e.x + rng.randf_range(-6, 6), e.y - e.r - 6, str(int(d)), Color(isle.line).lightened(0.3), 12)
+	e.hp -= d
+	e.flash = 1.0
+	dmg_by[src] = float(dmg_by.get(src, 0.0)) + d
+	if M.has("lifesteal") and src == ch.w:
+		heal(d * float(M.lifesteal))
+	if e.hp <= 0:
+		_kill(e, src)
+	else:
+		Sfx.play("hit", 1.0, -6.0)
+
+func _kill(e: En, src: String) -> void:
+	e.dead = true
+	kills += 1
+	var c := Color(isle.mk2)
+	_burst(e.x, e.y, 6 if not e.boss else 40, 150, c, 0.45, 2.5, 1)
+	_burst(e.x, e.y, 3, 90, Color(isle.line), 0.3, 2, 0)
+	Sfx.play("kill", 0.9 + randf() * 0.3, -4.0)
+	if wp.has("flock"):
+		flock_n = mini(26, 2 + kills / 8)
+	if e.kind == "split" and not e.boss:
+		for i in 2:
+			var m := _spawn_at("walker", e.x + (i * 2 - 1) * 8, e.y)
+			m.r = 7
+			m.hp = m.hp * 0.6
+			m.xp = 1
+	if e.boss:
+		boss_dead = true
+		slowmo = 1.2
+		flash = 0.8
+		flash_c = Color(1, 0.95, 0.85)
+		hitstop = 0.12
+		for i in 3:
+			_ring(e.x, e.y, 10, 300 + i * 120, 0.8 + i * 0.2, Color(isle.acc) if i != 1 else Color(1, 1, 1, 0.8), 8 - i * 2)
+		shake = 1.0
+		Sfx.play("boom")
+		Sfx.play("clear")
+		Store.buzz(200)
+		callout(tr("T_BOSS_DOWN"))
+		for i in 12:
+			var a := TAU * i / 12.0
+			_drop(e.x + cos(a) * 40, e.y + sin(a) * 40, 0, 8)
+		_drop(e.x, e.y, 3, 1)
+		for o in en:
+			if not o.boss:
+				o.kx += (o.x - e.x) * 2.0
+				o.ky += (o.y - e.y) * 2.0
+		return
+	if e.elite:
+		hitstop = 0.06
+		_ring(e.x, e.y, 6, 70, 0.4, Color(isle.acc), 5)
+		_drop(e.x, e.y, 3, 1)
+	if M.has("no_level"):
+		if rng.randf() < 0.25:
+			_drop(e.x, e.y, 2, 1)
+	else:
+		_drop(e.x, e.y, 0, e.xp)
+	if rng.randf() < 0.12 and (U.tw.size() > 0):
+		_drop(e.x + 6, e.y, 2, 1)
+	if rng.randf() < 0.008:
+		_drop(e.x, e.y, 1, 1)
+	if rng.randf() < 0.003:
+		_drop(e.x, e.y, 4, 1)
+
+func _drop(x: float, y: float, k: int, v: int) -> void:
+	if pk.size() > 400 and k == 0:
+		# merge into the nearest orb so the floor stays readable
+		pk[rng.randi() % pk.size()].v += v
+		return
+	var p := Pk.new()
+	p.x = x
+	p.y = y
+	p.k = k
+	p.v = v
+	pk.append(p)
+
+func _mark_boom(e: En) -> void:
+	var l := lv("mark")
+	var R := 50.0 * (1.3 if l >= 3 else 1.0) * _area()
+	var d := 20.0 * (1.4 if l >= 4 else 1.0) * dmg_mul * _amp()
+	_boom(e.x, e.y, R, 0, Color(Data.WP.mark.col))
+	for o in near(e.x, e.y, R):
+		if Vector2(o.x - e.x, o.y - e.y).length() < R + o.r:
+			damage(o, d, "mark", 0, 0)
+			if l >= 6 and o != e and not o.dead and o.mark <= 0:
+				o.mark = 0.8
+
+# ---------- weapons ----------
+func _cdm() -> float:
+	return 1.0 - 0.09 * lv("engine")
+
+func _area() -> float:
+	return 1.0 + 0.12 * lv("lens")
+
+func _amp() -> float:
+	var a := 1.0 + 0.08 * lv("amp")
+	if M.has("still"):
+		a *= float(M.still) if still_t > 0.4 else float(M.moving)
+	return a
+
+func _pspd() -> float:
+	return 1.0 + 0.12 * lv("wing")
+
+func _nearest(x: float, y: float, rad: float) -> En:
+	var best: En = null
+	var bd := rad * rad
+	for e in near(x, y, rad):
+		if e.dead or e.land > 0:
+			continue
+		var d = (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)
+		if d < bd:
+			bd = d
+			best = e
+	if best == null and boss != null and not boss.dead and boss.land <= 0:
+		var d := Vector2(boss.x - x, boss.y - y).length()
+		if d < rad:
+			return boss
+	return best
+
+func _weapons(dt: float) -> void:
+	if M.has("move_fire") and not pmoving:
+		_text_once("move_fire", tr("T_MOVE_FIRE"))
+		return
+	var dm := dmg_mul * _amp()
+	var fired := 0
+	for k in wp:
+		var W: Dictionary = Data.WP[k]
+		if not W.w:
+			continue
+		var l: int = wp[k]
+		# continuous weapons
+		if k == "saw":
+			_saw(dt, l, dm)
+			continue
+		if k == "flock":
+			_flock(dt, l, dm)
+			continue
+		if k == "throw":
+			continue
+		cd[k] = float(cd.get(k, 0.5)) - dt
+		if k == "flame":
+			_flame(dt, l, dm)
+			continue
+		if cd[k] > 0:
+			continue
+		if fired > 2:
+			continue
+		fired += 1
+		match k:
+			"fist":
+				cd[k] = 0.85 * _cdm() * (0.8 if l >= 4 else 1.0)
+				var e := _nearest(px, py, 170)
+				if e == null:
+					cd[k] = 0.15
+					continue
+				var n := 1 + int(l >= 3) + int(l >= 5)
+				var base := atan2(e.y - py, e.x - px)
+				var dirs := []
+				if l >= 6:
+					for i in 8:
+						dirs.append(TAU * i / 8.0)
+				else:
+					for i in n:
+						dirs.append(base + (i - (n - 1) / 2.0) * 0.4)
+				for a in dirs:
+					_shoot("fist", a, 430 * _pspd(), 13.0 * (1 + 0.1 * l), 10.0 * (1.3 if l >= 2 else 1.0) * dm, 0.3, 3, 400.0 + 30.0 * l, l)
+			"drain":
+				cd[k] = 1.0 * _cdm() * (0.75 if l >= 4 else 1.0)
+				var n := 1 + int(l >= 3) + int(l >= 5)
+				for i in n:
+					var e := _nearest(px, py, 320)
+					var p := _shoot("drain", rng.randf() * TAU, 260 * _pspd(), 7, 7.0 * (1.3 if l >= 2 else 1.0) * dm, 2.0, 1, 40, l)
+					p.home = e
+			"ice":
+				cd[k] = 0.8 * _cdm()
+				var e := _nearest(px, py, 360)
+				if e == null:
+					cd[k] = 0.15
+					continue
+				var n := 1 + int(l >= 3) + int(l >= 5)
+				var base := atan2(e.y - py, e.x - px)
+				for i in n:
+					_shoot("ice", base + (i - (n - 1) / 2.0) * 0.18, 520 * _pspd(), 6, 9.0 * (1.3 if l >= 2 else 1.0) * dm, 0.9, 3, 60, l)
+			"chain":
+				cd[k] = 1.3 * _cdm() * (0.72 if l >= 4 else 1.0)
+				var jumps := 3 + (2 if l >= 2 else 0) + (2 if l >= 5 else 0)
+				for b in (2 if l >= 6 else 1):
+					_chain(jumps, 8.0 * (1.35 if l >= 3 else 1.0) * dm, l >= 6)
+			"meteor":
+				cd[k] = 2.2 * _cdm()
+				var n := 1 + int(l >= 2) + int(l >= 5) + (3 if l >= 6 else 0)
+				for i in n:
+					var e := _nearest(px + rng.randf_range(-120, 120), py + rng.randf_range(-160, 160), 260)
+					var x: float = e.x if e else px + rng.randf_range(-150, 150)
+					var y: float = e.y if e else py + rng.randf_range(-200, 200)
+					warns.append({k = "meteor", x = x, y = y, r = 60.0 * (1.25 if l >= 3 else 1.0) * _area(), t = 0.6 + i * 0.08, mx = 0.6, dmg = 22.0 * (1.4 if l >= 4 else 1.0) * dm, lv = l})
+			"frost":
+				cd[k] = (2.6 if l < 2 else 2.0) * _cdm()
+				var R := 130.0 * (1.3 if l >= 3 else 1.0) * _area()
+				_frost_ring(R, 5.0 * (1.6 if l >= 4 else 1.0) * dm, l)
+				if l >= 5:
+					warns.append({k = "frost2", x = px, y = py, t = 0.35, mx = 0.35, dmg = 5.0 * dm, r = R, lv = l})
+			"bird":
+				cd[k] = 1.4 * _cdm()
+				var n = [1, 2, 2, 3, 4, 8][l - 1]
+				for i in n:
+					var p := _shoot("bird", rng.randf() * TAU, 300 * _pspd() * (1.2 if l >= 5 else 1.0), 7, 7.0 * (1.4 if l >= 3 else 1.0) * dm, 2.4, (3 if l >= 6 else 1), 60, l)
+					p.home = _nearest(px, py, 380)
+			"lance":
+				cd[k] = 1.6 * _cdm() * (0.75 if l >= 4 else 1.0)
+				var e := _nearest(px, py, 420)
+				var base := atan2(e.y - py, e.x - px) if e else atan2(pdiry, pdirx)
+				var n := 1 + int(l >= 3) + int(l >= 6)
+				for i in n:
+					var p := _shoot("lance", base + (i - (n - 1) / 2.0) * 0.12, 600 * _pspd() * (1.2 if l >= 5 else 1.0), 6, 14.0 * (1.35 if l >= 2 else 1.0) * dm, 0.9, 99, 120, l)
+					p.r = 7
+			"disc":
+				cd[k] = 1.5 * _cdm()
+				var n := 1 + int(l >= 4)
+				for i in n:
+					var e := _nearest(px, py, 300)
+					var a := atan2(e.y - py, e.x - px) if e else rng.randf() * TAU
+					var p := _shoot("disc", a, 380 * _pspd(), 8, 9.0 * (1.35 if l >= 3 else 1.0) * dm, 3.0, 1, 80, l)
+					p.bounce = 3 + (2 if l >= 2 else 0) + (3 if l >= 5 else 0)
+			"boomer":
+				cd[k] = 1.7 * _cdm()
+				var e := _nearest(px, py, 360)
+				var base := atan2(e.y - py, e.x - px) if e else atan2(pdiry, pdirx)
+				var dirs := []
+				if l >= 6:
+					for i in 4:
+						dirs.append(base + TAU * i / 4.0)
+				else:
+					for i in (1 + int(l >= 4)):
+						dirs.append(base + i * PI)
+				for a in dirs:
+					var p := _shoot("boomer", a, 360 * _pspd() * (1.15 if l >= 3 else 1.0), 10 * (1.2 if l >= 5 else 1.0), 10.0 * (1.35 if l >= 2 else 1.0) * dm, 1.4, 99, 100, l)
+					p.ox = px
+					p.oy = py
+			"gust":
+				cd[k] = (2.4 if l < 3 else 1.8) * _cdm()
+				var R := 95.0 * (1.22 if l >= 2 else 1.0) * _area()
+				var f := 430.0 * (1.3 if l >= 5 else 1.0)
+				var d := 4.0 * (1.6 if l >= 4 else 1.0) * (2.0 if l >= 6 else 1.0) * dm
+				_ring(px, py, pr, R, 0.35, Color(Data.WP.gust.col), 4)
+				for o in near(px, py, R):
+					var v := Vector2(o.x - px, o.y - py)
+					if v.length() < R + o.r:
+						var n2 := v.normalized()
+						var fm := 0.35 if o.boss else 1.0
+						o.kx += n2.x * f * fm
+						o.ky += n2.y * f * fm
+						damage(o, d, "gust", n2.x, n2.y)
+						if l >= 6:
+							o.stun = maxf(o.stun, 0.5)
+			"mark":
+				cd[k] = 2.0 * _cdm()
+				var n := 1 + (2 if l >= 2 else 0) + (2 if l >= 5 else 0)
+				var cands := near(px, py, 300)
+				cands.shuffle()
+				for o in cands:
+					if n <= 0:
+						break
+					if o.mark <= 0 and not o.dead:
+						o.mark = 1.0
+						n -= 1
+
+func _text_once(key: String, s: String) -> void:
+	if not tip_shown.has(key):
+		tip_shown[key] = true
+		callout(s)
+
+func _shoot(k: String, a: float, spd: float, r: float, dmg: float, life: float, pierce: int, knock: float, l: int) -> Pr:
+	var p := Pr.new()
+	p.k = k
+	p.x = px
+	p.y = py
+	p.vx = cos(a) * spd
+	p.vy = sin(a) * spd
+	p.r = r
+	p.dmg = dmg
+	p.life = life
+	p.pierce = pierce
+	p.knock = knock
+	p.lv = l
+	pr_list.append(p)
+	if pr_list.size() > 260:
+		pr_list.pop_front()
+	return p
+
+func _throw() -> void:
+	if throw_cd > 0:
+		return
+	var l := lv("throw")
+	throw_cd = 0.38 * _cdm()
+	var a := atan2(pdiry, pdirx)
+	var n := 1 + int(l >= 3) + int(l >= 5)
+	var dm := dmg_mul * _amp()
+	for i in n:
+		var p := _shoot("throw", a + (i - (n - 1) / 2.0) * 0.22, 540 * _pspd(), 14 + l, 30.0 * (1.0 + 0.35 * (l - 1)) * dm, 0.7, 2 + int(l >= 4), 560, l)
+	Sfx.play("shot", 0.7)
+
+func _chain(jumps: int, d: float, evo: bool) -> void:
+	var cur := _nearest(px, py, 300)
+	if cur == null:
+		return
+	var pts := [Vector2(px, py)]
+	var hit := {}
+	for j in jumps:
+		pts.append(Vector2(cur.x, cur.y))
+		hit[cur] = true
+		damage(cur, d, "chain", 0, 0)
+		if evo:
+			cur.stun = maxf(cur.stun, 0.3)
+		var nxt: En = null
+		var bd := 150.0 * 150.0
+		for o in near(cur.x, cur.y, 150):
+			if hit.has(o) or o.dead:
+				continue
+			var dd = (o.x - cur.x) * (o.x - cur.x) + (o.y - cur.y) * (o.y - cur.y)
+			if dd < bd:
+				bd = dd
+				nxt = o
+		if nxt == null:
+			break
+		cur = nxt
+	arcs.append([pts, 0.18, evo])
+
+func _frost_ring(R: float, d: float, l: int) -> void:
+	_ring(px, py, pr, R, 0.45, Color(Data.WP.frost.col), 3)
+	for o in near(px, py, R):
+		if Vector2(o.x - px, o.y - py).length() < R + o.r:
+			damage(o, d, "frost", 0, 0)
+			o.slow = 1.5
+			if l >= 6 and not o.boss:
+				o.stun = maxf(o.stun, 0.8)
+
+func _saw(dt: float, l: int, dm: float) -> void:
+	var n = [2, 3, 3, 4, 4, 6][l - 1]
+	var R := (70.0 if l < 5 else 92.0) * _area() * (1.25 if l >= 6 else 1.0)
+	saw_a += dt * (3.0 if l < 4 else 4.2)
+	var d := 6.0 * (1.4 if l >= 3 else 1.0) * dm
+	for i in n:
+		var a = saw_a + TAU * i / n
+		var x := px + cos(a) * R
+		var y := py + sin(a) * R
+		for o in near(x, y, 24):
+			if Vector2(o.x - x, o.y - y).length() < o.r + 11:
+				var c: float = o.hitcd.get("saw", 0.0)
+				if t > c:
+					o.hitcd["saw"] = t + 0.35
+					damage(o, d, "saw", 0, 0)
+					o.kx += cos(a + PI / 2) * 60
+					o.ky += sin(a + PI / 2) * 60
+
+func _flock(dt: float, l: int, dm: float) -> void:
+	saw_a += dt * 2.0
+	var d := 5.0 * (1.0 + 0.3 * (l - 1)) * dm
+	var n := flock_n
+	for i in n:
+		var a := saw_a * (1.0 + (i % 3) * 0.2) + TAU * i / n
+		var R := 50.0 + (i % 4) * 22.0
+		var x := px + cos(a) * R
+		var y := py + sin(a) * R
+		for o in near(x, y, 20):
+			if Vector2(o.x - x, o.y - y).length() < o.r + 8:
+				var c: float = o.hitcd.get("flock", 0.0)
+				if t > c:
+					o.hitcd["flock"] = t + 0.5
+					damage(o, d, "flock", 0, 0)
+
+func _flame(dt: float, l: int, dm: float) -> void:
+	# burns for 1.2 s, rests 1 s
+	var on_t := 1.2 * (1.4 if l >= 4 else 1.0)
+	if cd["flame"] <= 0:
+		cd["flame"] = (on_t + 1.0) * _cdm()
+		flame_on = on_t
+	if flame_on <= 0:
+		return
+	flame_on -= dt
+	var R := 110.0 * (1.25 if l >= 2 else 1.0) * _area()
+	var wide := 0.5 if l < 5 else 0.75
+	var e := _nearest(px, py, R)
+	var a := atan2(e.y - py, e.x - px) if e else atan2(pdiry, pdirx)
+	var d := 3.0 * (1.4 if l >= 3 else 1.0) * dm
+	var dirs := [a] if l < 6 else [a, a + PI]
+	for da in dirs:
+		if rng.randf() < 0.7:
+			var s := rng.randf_range(-wide, wide)
+			_part(px, py, cos(da + s) * R * 2.2, sin(da + s) * R * 2.2, 0.4, 4, Color(Data.WP.flame.col), 0)
+		for o in near(px, py, R):
+			var v := Vector2(o.x - px, o.y - py)
+			if v.length() < R + o.r and absf(angle_difference(v.angle(), da)) < wide:
+				var c: float = o.hitcd.get("flame", 0.0)
+				if t > c:
+					o.hitcd["flame"] = t + 0.15
+					damage(o, d, "flame", v.normalized().x, v.normalized().y)
+
+func _projectiles(dt: float) -> void:
+	for p in pr_list:
+		p.t += dt
+		p.life -= dt
+		if p.enemy:
+			p.x += p.vx * dt
+			p.y += p.vy * dt
+			if Vector2(px - p.x, py - p.y).length() < pr + p.r:
+				hurt(p.dmg)
+				p.life = 0
+			continue
+		if p.home != null:
+			if p.home.dead:
+				p.home = _nearest(p.x, p.y, 300)
+			if p.home != null:
+				var d := Vector2(p.home.x - p.x, p.home.y - p.y).normalized()
+				var spd := Vector2(p.vx, p.vy).length()
+				var v := Vector2(p.vx, p.vy).lerp(d * spd, minf(1.0, dt * 6.0)).normalized() * spd
+				p.vx = v.x
+				p.vy = v.y
+		if p.k == "boomer":
+			if p.t > p.life * 0.0 + 0.55:
+				var d := Vector2(px - p.x, py - p.y)
+				var spd := Vector2(p.vx, p.vy).length()
+				var v := Vector2(p.vx, p.vy).lerp(d.normalized() * spd, minf(1.0, dt * 5.0))
+				p.vx = v.x
+				p.vy = v.y
+				if d.length() < 20 and p.t > 0.8:
+					p.life = 0
+		p.x += p.vx * dt
+		p.y += p.vy * dt
+		var hn := Vector2(p.vx, p.vy).normalized()
+		for e in near(p.x, p.y, p.r + 26):
+			if e.dead or p.hit.has(e) or e.land > 0:
+				continue
+			var rr = e.r + p.r
+			if (e.x - p.x) * (e.x - p.x) + (e.y - p.y) * (e.y - p.y) > rr * rr:
+				continue
+			if e.b == "refl" and e.st == 1 and p.k != "throw":
+				p.enemy = true
+				p.vx = -p.vx * 0.6
+				p.vy = -p.vy * 0.6
+				p.life = 1.5
+				p.dmg = 6
+				break
+			p.hit[e] = true
+			damage(e, p.dmg, p.k, hn.x, hn.y)
+			var km := 0.3 if e.boss else 1.0
+			e.kx += hn.x * p.knock * km
+			e.ky += hn.y * p.knock * km
+			_hit_fx(p, e)
+			if p.k == "drain" and not M.has("noheal"):
+				heal(0.6 + (0.6 if p.lv >= 5 else 0.0))
+			if p.k == "ice":
+				e.slow = 1.2
+				if p.lv >= 4 and rng.randf() < 0.15:
+					e.stun = 0.8
+				if p.lv >= 6:
+					_boom(e.x, e.y, 40, p.dmg * 0.6, Color(Data.WP.ice.col))
+			if p.k == "lance" and p.lv >= 6:
+				arcs.append([[Vector2(e.x, e.y - 30), Vector2(e.x, e.y)], 0.12, true])
+				for o in near(e.x, e.y, 40):
+					if o != e:
+						damage(o, p.dmg * 0.4, "lance", 0, 0)
+			if p.k == "throw" and p.lv >= 6:
+				_boom(e.x, e.y, 50, p.dmg * 0.5, Color(Data.WP.throw.col))
+			if p.k == "drain" and p.lv >= 6 and p.bounce == 0:
+				for i in 3:
+					var q := _shoot("drain", rng.randf() * TAU, 240, 5, p.dmg * 0.5, 1.0, 1, 20, 1)
+					q.x = e.x
+					q.y = e.y
+					q.bounce = 1
+			if p.bounce > 0 and p.k == "disc":
+				p.bounce -= 1
+				var nx := _nearest_except(e.x, e.y, 220, p.hit)
+				if nx:
+					var d := Vector2(nx.x - p.x, nx.y - p.y).normalized() * Vector2(p.vx, p.vy).length()
+					p.vx = d.x
+					p.vy = d.y
+					p.life = maxf(p.life, 0.8)
+					if p.lv >= 6 and pr_list.size() < 200:
+						var q := _shoot("disc", d.angle() + 0.6, d.length(), p.r * 0.8, p.dmg * 0.7, 0.8, 1, 60, 1)
+						q.x = p.x
+						q.y = p.y
+				continue
+			p.pierce -= 1
+			if p.pierce <= 0:
+				p.life = 0
+				break
+		if p.life <= 0 and p.lv >= 3 and p.k in ["fist", "ice", "lance"]:
+			_part(p.x, p.y, 0, -20, 0.3, 3, Color(isle.line), 0)
+	pr_list = pr_list.filter(func(p): return p.life > 0)
+
+func _nearest_except(x: float, y: float, rad: float, ex: Dictionary) -> En:
+	var best: En = null
+	var bd := rad * rad
+	for e in near(x, y, rad):
+		if e.dead or ex.has(e):
+			continue
+		var d = (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+func _hit_fx(p: Pr, e: En) -> void:
+	var c: Color = Data.WP[p.k].col if Data.WP.has(p.k) else Color.WHITE
+	var n := 2 + p.lv / 2
+	_burst(e.x, e.y, n, 110, c, 0.25, 1.8 + p.lv * 0.2, 0)
+	if p.lv >= 6:
+		_ring(e.x, e.y, 3, 22, 0.2, c, 2)
+
+# ---------- turrets ----------
+func tw_count() -> int:
+	var n := 0
+	for tw in tws:
+		if not tw.dead:
+			n += 1
+	return n
+
+func tw_cost(k: String) -> int:
+	return int(round(Data.WP[k].cost * (1.0 - 0.1 * Store.upl("twc"))))
+
+func build(k: String) -> bool:
+	if not wp.has(k):
+		return false
+	if scrap < tw_cost(k) or tw_count() >= 6 + int(M.get("twcap", 0)):
+		return false
+	scrap -= tw_cost(k)
+	if k == "twall":
+		_build_tw(k, px + pdirx * 46, py + pdiry * 46, false)
+	else:
+		_build_tw(k, px, py + 4, false)
+	return true
+
+func _build_tw(k: String, x: float, y: float, free: bool) -> void:
+	var tw := Tw.new()
+	tw.k = k
+	tw.x = x
+	tw.y = y
+	var l := maxi(1, lv(k))
+	match k:
+		"tgun":
+			tw.mhp = 70 + 22 * l
+		"twall":
+			tw.mhp = 100 + 45 * l
+			tw.len = 78 + 8 * l
+			tw.ax = -pdiry
+			tw.ay = pdirx
+		"tpost":
+			tw.mhp = 95 + 28 * l
+	tw.hp = tw.mhp
+	tws.append(tw)
+	_ring(x, y, 4, 40, 0.3, Color(isle.line), 3)
+	Sfx.play("wall", 1.4)
+
+func _turrets(dt: float) -> void:
+	for tw in tws:
+		if tw.dead:
+			continue
+		if tw.hp <= 0:
+			tw.dead = true
+			_burst(tw.x, tw.y, 10, 120, Color(isle.mk2), 0.5, 3, 1)
+			continue
+		var l := maxi(1, lv(tw.k))
+		tw.cd -= dt
+		match tw.k:
+			"tgun":
+				if tw.cd <= 0:
+					var e := _nearest(tw.x, tw.y, 190 + 15 * l)
+					if e:
+						tw.cd = 0.46 - 0.045 * l
+						var a := atan2(e.y - tw.y, e.x - tw.x)
+						for i in (2 if l >= 4 else 1):
+							var p := _shoot("tgun", a + i * 0.08, 480, 4, (5 + 2.4 * l) * dmg_mul, 0.6, 3 if l >= 5 else 1, 40, l)
+							p.x = tw.x
+							p.y = tw.y
+			"tpost":
+				if tw.cd <= 0:
+					var R := 82.0 + 11.0 * l
+					var e := _nearest(tw.x, tw.y, R)
+					if e:
+						tw.cd = 1.9 - 0.15 * l
+						_ring(tw.x, tw.y, 6, R, 0.3, Color(Data.WP.tpost.col), 4)
+						for o in near(tw.x, tw.y, R):
+							var v := Vector2(o.x - tw.x, o.y - tw.y)
+							if v.length() < R + o.r:
+								damage(o, (17 + 8 * l) * dmg_mul, "tpost", 0, 0)
+								var n := v.normalized()
+								o.kx += n.x * 320
+								o.ky += n.y * 320
+								if l >= 3:
+									o.stun = 0.35
+			"twall":
+				if l >= 2:
+					for o in near(tw.x, tw.y, tw.len / 2 + 20):
+						var a := Vector2(tw.x - tw.ax * tw.len / 2, tw.y - tw.ay * tw.len / 2)
+						var b := Vector2(tw.x + tw.ax * tw.len / 2, tw.y + tw.ay * tw.len / 2)
+						var q := Geometry2D.get_closest_point_to_segment(Vector2(o.x, o.y), a, b)
+						if q.distance_to(Vector2(o.x, o.y)) < o.r + 7:
+							var c: float = o.hitcd.get("twall", 0.0)
+							if t > c:
+								o.hitcd["twall"] = t + 0.5
+								damage(o, (2 + 3 * l) * dmg_mul * 0.5, "twall", 0, 0)
+								tw.hp -= o.dmg * 0.3
+				else:
+					for o in near(tw.x, tw.y, tw.len / 2 + 20):
+						var a := Vector2(tw.x - tw.ax * tw.len / 2, tw.y - tw.ay * tw.len / 2)
+						var b := Vector2(tw.x + tw.ax * tw.len / 2, tw.y + tw.ay * tw.len / 2)
+						var q := Geometry2D.get_closest_point_to_segment(Vector2(o.x, o.y), a, b)
+						if q.distance_to(Vector2(o.x, o.y)) < o.r + 7:
+							var c: float = o.hitcd.get("twall", 0.0)
+							if t > c:
+								o.hitcd["twall"] = t + 0.5
+								tw.hp -= o.dmg * 0.3
+	tws = tws.filter(func(tw): return not tw.dead)
+
+# ---------- pickups ----------
+func _mag() -> float:
+	return 100.0 * (1.0 + 0.15 * Store.upl("mag")) * (1.0 + 0.35 * lv("coil")) * float(M.get("mag", 1.0))
+
+func _pickups(dt: float) -> void:
+	var mg := _mag()
+	var mg2 := mg * mg
+	for p in pk:
+		p.t += dt
+		var dx := px - p.x
+		var dy := py - p.y
+		var d2 := dx * dx + dy * dy
+		if p.k != 3 and (p.pull or d2 < mg2):
+			p.pull = true
+			var d := sqrt(d2) + 0.01
+			var s := 380.0 + p.t * 40.0
+			p.x += dx / d * s * dt
+			p.y += dy / d * s * dt
+		if d2 < (pr + 10) * (pr + 10):
+			p.t = -999
+			match p.k:
+				0:
+					pxp += p.v
+					Sfx.play("xp", 1.0 + minf(0.5, p.v * 0.02))
+				1:
+					heal(30)
+					_text(px, py - 30, "+30", Color(0.6, 0.9, 0.6), 15)
+				2:
+					scrap += p.v * 2
+				3:
+					Sfx.play("level")
+					want_slot.emit(2 if M.has("no_level") else 1)
+				4:
+					for q in pk:
+						if q.k == 0:
+							q.pull = true
+	pk = pk.filter(func(p): return p.t > -900)
+	if not M.has("no_level") and pxp >= pneed:
+		pxp -= pneed
+		plv += 1
+		lvl_got += 1
+		pneed = _need()
+		Sfx.play("level")
+		_ring(px, py, pr, 90, 0.4, Color(isle.acc), 4)
+		want_slot.emit(1)
+
+# ---------- telegraphs (boss attacks, meteors, dash lines) ----------
+func _warns(dt: float) -> void:
+	for w in warns:
+		w.t -= dt
+		if w.k == "line" and w.has("owner"):
+			var o: En = w.owner
+			w.x = o.x
+			w.y = o.y
+		if w.t > 0:
+			continue
+		match w.k:
+			"circle":
+				_boom(w.x, w.y, w.r, 0, Color(0.85, 0.3, 0.25))
+				if Vector2(px - w.x, py - w.y).length() < w.r + pr * 0.5:
+					hurt(w.dmg)
+			"meteor":
+				_boom(w.x, w.y, w.r, w.dmg, Color(Data.WP.meteor.col))
+				Sfx.play("boom", 1.3, -8.0)
+			"line":
+				if w.dmg > 0:
+					var a := Vector2(w.x, w.y)
+					var b = a + Vector2(w.ax, w.ay) * w.l
+					var q := Geometry2D.get_closest_point_to_segment(Vector2(px, py), a, b)
+					if q.distance_to(Vector2(px, py)) < w.w / 2 + pr * 0.5:
+						hurt(w.dmg)
+					arcs.append([[a, b], 0.2, false])
+				if w.has("then_charge"):
+					var e: En = w.then_charge
+					e.st = 3
+					e.st_t = 1.0
+			"frost2":
+				_frost_ring(w.r, w.dmg, w.lv)
+			"land":
+				pass
+	warns = warns.filter(func(w): return w.t > 0)
+
+func _boom(x: float, y: float, R: float, d: float, c: Color) -> void:
+	_ring(x, y, 4, R, 0.35, c, 5)
+	_burst(x, y, 10, R * 2.5, c, 0.4, 3, 0)
+	_burst(x, y, 6, R * 2.0, Color(isle.mk2), 0.5, 2.5, 1)
+	shake = minf(1.0, shake + 0.12)
+	if d > 0:
+		for o in near(x, y, R + 20):
+			if Vector2(o.x - x, o.y - y).length() < R + o.r:
+				damage(o, d, "meteor", 0, 0)
+
+# ---------- particles ----------
+func _part(x: float, y: float, vx: float, vy: float, life: float, r: float, c: Color, k: int) -> void:
+	if parts.size() >= 500:
+		return
+	var p := Part.new()
+	p.x = x
+	p.y = y
+	p.vx = vx
+	p.vy = vy
+	p.life = life
+	p.mx = life
+	p.r = r
+	p.c = c
+	p.k = k
+	parts.append(p)
+
+func _burst(x: float, y: float, n: int, sp: float, c: Color, life: float, r: float, k: int) -> void:
+	if parts.size() > 400:
+		n = mini(n, 2)
+	for i in n:
+		var a := rng.randf() * TAU
+		var s := sp * rng.randf_range(0.35, 1.0)
+		_part(x, y, cos(a) * s, sin(a) * s, life * rng.randf_range(0.6, 1.2), r * rng.randf_range(0.6, 1.3), c, k)
+
+func _ring(x: float, y: float, r0: float, r1: float, life: float, c: Color, w: float) -> void:
+	if rings.size() < 60:
+		rings.append([x, y, r0, r1, life, life, c, w])
+
+func _text(x: float, y: float, s: String, c: Color, size: int) -> void:
+	if texts.size() < 60:
+		texts.append([x, y, s, c, 0.8, size])
+
+func _fx(dt: float) -> void:
+	for p in parts:
+		p.life -= dt
+		p.x += p.vx * dt
+		p.y += p.vy * dt
+		var f := exp(-4.0 * dt)
+		p.vx *= f
+		p.vy *= f
+	parts = parts.filter(func(p): return p.life > 0)
+	for r in rings:
+		r[4] -= dt
+	rings = rings.filter(func(r): return r[4] > 0)
+	for tx in texts:
+		tx[4] -= dt
+		tx[1] -= 30 * dt
+	texts = texts.filter(func(tx): return tx[4] > 0)
+	for a in arcs:
+		a[1] -= dt
+	arcs = arcs.filter(func(a): return a[1] > 0)
+
+# ---------- slot lever ----------
+const PAY := [0, 1, 3, 5]
+const COPY := 0.3
+
+func _wslots() -> int:
+	return int(M.get("wslots", 6))
+
+func avail(k: String) -> bool:
+	var W: Dictionary = Data.WP[k]
+	if W.has("hero_only"):
+		return k == ch.w
+	if M.has("throw_only") and (W.w or W.has("tw")):
+		return false
+	if M.has("one_weapon") and W.w and k != ch.w:
+		return false
+	if k == ch.w:
+		return true
+	if W.has("tw"):
+		return U.tw.has(k)
+	if W.w:
+		return U.w.has(k)
+	return U.g.has(k)
+
+func slot_pool() -> Array:
+	var ws := 0
+	var gs := 0
+	for k in wp:
+		if Data.WP[k].w:
+			ws += 1
+		elif not Data.WP[k].has("tw"):
+			gs += 1
+	var P := []
+	for k in Data.WP:
+		if not avail(k):
+			continue
+		var W: Dictionary = Data.WP[k]
+		var l := lv(k)
+		var mx: int = 6 if W.w else W.max
+		if l >= mx:
+			continue
+		if W.w and l == 5 and lv(W.pair) == 0:
+			continue
+		if l == 0 and not W.has("tw") and (ws >= _wslots() if W.w else gs >= 5):
+			continue
+		P.append([k, 3 if l > 0 else 2])
+	return P
+
+func roll_reel(P: Array) -> String:
+	var s := 0.0
+	for p in P:
+		s += p[1]
+	var r := rng.randf() * s
+	for p in P:
+		r -= p[1]
+		if r <= 0:
+			return p[0]
+	return P[0][0]
+
+func slot_roll() -> Array:
+	var P := slot_pool()
+	if P.is_empty():
+		return []
+	slots += 1
+	var res := [roll_reel(P)]
+	res.append(res[0] if rng.randf() < COPY else roll_reel(P))
+	res.append(res[rng.randi() % 2] if rng.randf() < COPY else roll_reel(P))
+	return res
+
+func slot_target(k: String, n: int) -> int:
+	var W: Dictionary = Data.WP[k]
+	var l := lv(k)
+	if n >= 3:
+		if W.w:
+			return 6 if l >= 3 else 5
+		return W.max
+	var tg: int = l + PAY[n]
+	if W.w:
+		tg = 6 if (tg >= 6 and lv(W.pair) > 0) else mini(5, tg)
+	else:
+		tg = mini(W.max, tg)
+	return tg
+
+func grant(k: String, n: int) -> int:
+	var W: Dictionary = Data.WP[k]
+	var l := lv(k)
+	var tg := slot_target(k, n)
+	var over_n = l + PAY[n] - tg
+	wp[k] = tg
+	if k == "armor":
+		var d := tg - l
+		pmax += 25 * d
+		php = minf(pmax, php + 45 * d)
+	if over_n > 0:
+		heal(15 * over_n)
+	if n >= 2:
+		var big := n == 3
+		if big:
+			jack += 1
+			slowmo = 0.9
+			flash = 0.7
+			flash_c = Color(1, 0.92, 0.7)
+			hitstop = 0.15
+			_ring(px, py, pr, 700, 1.1, Color(isle.acc), 10)
+			Sfx.play("jack")
+			Store.buzz(90)
+		else:
+			flash = 0.35
+			flash_c = Color(1, 0.96, 0.86)
+			_ring(px, py, pr, 260, 0.6, Color(isle.acc), 6)
+			Sfx.play("jack", 0.8)
+		shake = 0.5 if big else 0.25
+	if W.w and tg == 6 and l < 6:
+		callout(tr("T_EVOLVE") + " " + tr("W_" + k + "_EV"))
+		slowmo = maxf(slowmo, 1.1)
+		_ring(px, py, pr, 800, 1.1, Color(W.col), 10)
+	return tg - l
+
+func bot_pick(res: Array) -> String:
+	var best := ""
+	var bs := -1.0
+	for k in res:
+		var n := res.count(k)
+		var W: Dictionary = Data.WP[k]
+		var s := n * 10.0 + (3.0 if W.w else 1.0) + lv(k) * 0.5
+		if W.has("tw"):
+			s -= 2.0
+		if s > bs:
+			bs = s
+			best = k
+	return best
+
+# ---------- bot (for balance measurement) ----------
+func _bot_dir() -> Vector2:
+	var v := Vector2.ZERO
+	for e in near(px, py, 190):
+		var d := Vector2(px - e.x, py - e.y)
+		var l := maxf(8.0, d.length() - e.r)
+		var w := 1.0 if not e.boss else 4.0
+		if e.b == "bomb" and e.st == 1:
+			w = 5.0
+		v += d.normalized() * w * 900.0 / (l * l)
+	if boss != null and not boss.dead:
+		var d := Vector2(px - boss.x, py - boss.y)
+		if d.length() < 220:
+			v += d.normalized() * 1.2
+	for w in warns:
+		if w.k == "circle" or w.k == "land":
+			var d := Vector2(px - w.x, py - w.y)
+			if d.length() < w.r + 30:
+				v += d.normalized() * 4.0
+		elif w.k == "line" and (w.dmg > 0 or w.has("then_charge") or w.has("owner")):
+			var a := Vector2(w.x, w.y)
+			var b: Vector2 = a + Vector2(w.ax, w.ay) * w.l
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(px, py), a, b)
+			var d := Vector2(px, py) - q
+			if d.length() < w.w + 30:
+				v += (d.normalized() if d.length() > 1 else Vector2(-w.ay, w.ax)) * 4.0
+		elif w.k == "hook":
+			v += Vector2(px - w.x, py - w.y).normalized() * 3.0
+	for m in mines:
+		var d := Vector2(px - m[0], py - m[1])
+		if d.length() < 60:
+			v += d.normalized() * 2.0
+	for p in pr_list:
+		if p.enemy:
+			var d := Vector2(px - p.x, py - p.y)
+			if d.length() < 70:
+				v += Vector2(-p.vy, p.vx).normalized() * signf(Vector2(-p.vy, p.vx).dot(d)) * 1.5
+	# drift toward orbs when safe, and away from the arena edge
+	if v.length() < 0.6:
+		var best: Pk = null
+		var bd := 1e9
+		for p in pk:
+			var d := Vector2(p.x - px, p.y - py).length_squared()
+			if d < bd:
+				bd = d
+				best = p
+		if best:
+			v += Vector2(best.x - px, best.y - py).normalized() * 0.5
+	var A := arena_rect()
+	var c := A.get_center()
+	var edge := minf(minf(px - A.position.x, A.end.x - px), minf(py - A.position.y, A.end.y - py))
+	if edge < 120:
+		v += (c - Vector2(px, py)).normalized() * (120 - edge) / 60.0
+	for w in walls:
+		var R: Rect2 = w
+		if R.size.y >= AH:
+			continue
+		var q := Vector2(clampf(px, R.position.x, R.end.x), clampf(py, R.position.y, R.end.y))
+		var d := Vector2(px, py) - q
+		if d.length() < 40 and d.length() > 0.1:
+			v += d.normalized() * 0.8
+	if M.has("still") and v.length() < 0.6:
+		return Vector2.ZERO
+	if M.has("move_fire") and v.length() < 0.3:
+		v = Vector2(cos(t * 0.8), sin(t * 0.8)) * 0.6
+	return v.limit_length(1.0)
+
+# ---------- drawing ----------
+func _draw() -> void:
+	var ink := Color(isle.ink)
+	var line := Color(isle.line)
+	var acc := Color(isle.acc)
+	var red := Color(0.85, 0.3, 0.25)
+	# telegraphs
+	for w in warns:
+		var k: float = 1.0 - w.t / maxf(0.01, w.mx)
+		match w.k:
+			"circle", "land":
+				draw_circle(Vector2(w.x, w.y), w.r, Color(red, 0.12 + 0.2 * k))
+				draw_arc(Vector2(w.x, w.y), w.r, 0, TAU, 40, Color(red, 0.8), 2.0)
+				draw_arc(Vector2(w.x, w.y), w.r * (1.0 - k), 0, TAU, 32, Color(red, 0.6), 1.5)
+			"meteor":
+				draw_circle(Vector2(w.x, w.y), w.r * (0.4 + 0.6 * k), Color(ink, 0.35))
+				draw_arc(Vector2(w.x, w.y), w.r, 0, TAU, 32, Color(Data.WP.meteor.col, 0.6), 1.2)
+				var my: float = w.y - 300.0 * (1.0 - k)
+				draw_circle(Vector2(w.x + 60 * (1.0 - k), my), 9 + w.lv, Data.WP.meteor.col)
+			"line":
+				var a := Vector2(w.x, w.y)
+				var b: Vector2 = a + Vector2(w.ax, w.ay) * w.l
+				draw_line(a, b, Color(red, 0.15 + 0.25 * k), w.w)
+				draw_line(a, b, Color(red, 0.8), 1.5)
+			"hook":
+				draw_line(Vector2(w.x, w.y), Vector2(px, py), Color(red, 0.8), 2.0)
+	for m in mines:
+		draw_circle(Vector2(m[0], m[1]), 8, ink)
+		var blink: bool = int(t * 4.0 + m[0]) % 2 == 0
+		draw_circle(Vector2(m[0], m[1]), 3, red if blink and m[2] <= 0 else Color(line, 0.6))
+	# pickups
+	for p in pk:
+		match p.k:
+			0:
+				var s := 3.0 + minf(4.0, p.v * 0.6)
+				draw_colored_polygon(PackedVector2Array([Vector2(p.x, p.y - s), Vector2(p.x + s * 0.7, p.y), Vector2(p.x, p.y + s), Vector2(p.x - s * 0.7, p.y)]), Color(line, 0.95).lightened(0.25))
+			1:
+				draw_rect(Rect2(p.x - 6, p.y - 2, 12, 4), Color(0.6, 0.85, 0.6))
+				draw_rect(Rect2(p.x - 2, p.y - 6, 4, 12), Color(0.6, 0.85, 0.6))
+			2:
+				draw_rect(Rect2(p.x - 3.5, p.y - 3.5, 7, 7), Color(isle.mk2).lightened(0.2))
+			3:
+				var bob := sin(t * 4.0) * 2.0
+				draw_rect(Rect2(p.x - 12, p.y - 9 + bob, 24, 18), acc)
+				draw_rect(Rect2(p.x - 12, p.y - 9 + bob, 24, 18), ink, false, 1.5)
+				draw_line(Vector2(p.x - 12, p.y - 2 + bob), Vector2(p.x + 12, p.y - 2 + bob), ink, 1.5)
+			4:
+				draw_arc(Vector2(p.x, p.y), 7, PI, TAU, 12, acc, 3)
+	# turrets
+	for tw in tws:
+		match tw.k:
+			"tgun":
+				draw_rect(Rect2(tw.x - 11, tw.y - 11, 22, 22), Color(isle.mk2))
+				draw_rect(Rect2(tw.x - 11, tw.y - 11, 22, 22), ink, false, 1.5)
+				draw_circle(Vector2(tw.x, tw.y), 5, ink)
+			"tpost":
+				draw_colored_polygon(PackedVector2Array([Vector2(tw.x, tw.y - 18), Vector2(tw.x + 9, tw.y + 8), Vector2(tw.x - 9, tw.y + 8)]), Color(isle.mk2))
+				draw_circle(Vector2(tw.x, tw.y - 4), 3, acc)
+			"twall":
+				var a := Vector2(tw.x - tw.ax * tw.len / 2, tw.y - tw.ay * tw.len / 2)
+				var b := Vector2(tw.x + tw.ax * tw.len / 2, tw.y + tw.ay * tw.len / 2)
+				draw_line(a, b, Color(isle.mk2), 10)
+				draw_line(a, b, ink, 1.5)
+		if tw.hp < tw.mhp:
+			draw_line(Vector2(tw.x - 12, tw.y + 16), Vector2(tw.x - 12 + 24 * tw.hp / tw.mhp, tw.y + 16), line, 2)
+	# enemies
+	for e in en:
+		var sh: PackedVector2Array = shape_cache[e.sh]
+		var sx := e.r * e.face
+		var hop := 0.0
+		if e.land > 0:
+			hop = -e.land * 260.0
+			draw_circle(Vector2(e.x, e.y), e.r * (1.0 - e.land * 0.4), Color(ink, 0.3))
+		draw_set_transform(Vector2(e.x, e.y + hop), 0.0, Vector2(sx, e.r))
+		var body := ink
+		if e.slow > 0:
+			body = ink.lerp(Color(Data.WP.ice.col), 0.3)
+		draw_colored_polygon(sh, body)
+		if e.flash > 0:
+			draw_colored_polygon(sh, Color(1, 1, 1, e.flash * 0.7))
+		draw_polyline(sh, Color(acc if (e.elite or e.boss) else line, 0.9), (2.0 if e.boss else 1.3) / e.r, false)
+		draw_line(sh[sh.size() - 1], sh[0], Color(acc if (e.elite or e.boss) else line, 0.9), (2.0 if e.boss else 1.3) / e.r)
+		draw_set_transform(Vector2.ZERO)
+		# details that tell kinds apart
+		var ey := e.y + hop - e.r * 0.25
+		draw_circle(Vector2(e.x + e.r * 0.35 * e.face, ey), maxf(1.5, e.r * 0.13), acc if e.boss else Color(line, 0.9))
+		match e.b:
+			"bomb":
+				if e.st == 1 and int(e.st_t * 10) % 2 == 0:
+					draw_circle(Vector2(e.x, e.y - e.r), 3, red)
+				else:
+					draw_line(Vector2(e.x, e.y - e.r), Vector2(e.x + 3, e.y - e.r - 6), line, 1.2)
+			"shoot":
+				draw_line(Vector2(e.x, e.y), Vector2(e.x + e.face * e.r * 1.4, e.y - 2), line, 2.0)
+			"shield":
+				var fx := clampf((px - e.x) * 0.1, -1, 1)
+				draw_line(Vector2(e.x + fx * e.r * 1.2, e.y - e.r), Vector2(e.x + fx * e.r * 1.2, e.y + e.r), line, 3.0)
+			"refl":
+				if e.st == 1:
+					draw_arc(Vector2(e.x, e.y), e.r + 4, 0, TAU, 20, Color(1, 1, 1, 0.8), 2.0)
+			"cmd":
+				draw_line(Vector2(e.x, e.y - e.r), Vector2(e.x, e.y - e.r - 14), line, 1.2)
+				draw_rect(Rect2(e.x, e.y - e.r - 14, 9, 6), acc)
+			"guard":
+				draw_arc(Vector2(e.x, e.y), 70, 0, TAU, 32, Color(line, 0.18), 1.0)
+			"blink":
+				if e.st == 1:
+					draw_arc(Vector2(e.x, e.y), e.r + 6, 0, TAU, 16, Color(line, 0.9), 1.5)
+			"eng":
+				draw_line(Vector2(e.x - e.r, e.y + 2), Vector2(e.x - e.r - 5, e.y + 8), line, 1.5)
+				draw_line(Vector2(e.x + e.r, e.y + 2), Vector2(e.x + e.r + 5, e.y + 8), line, 1.5)
+			"trap":
+				draw_rect(Rect2(e.x - 3, e.y + e.r * 0.3, 6, 4), red)
+		if e.mark > 0:
+			draw_arc(Vector2(e.x, e.y), e.r + 5, 0, TAU, 16, Color(Data.WP.mark.col), 1.5)
+		if e.stun > 0 and not e.boss:
+			draw_arc(Vector2(e.x, e.y - e.r - 4), 4, 0, TAU, 8, Color(line, 0.8), 1.0)
+		if e.boss and e.land <= 0:
+			var w := 120.0
+			draw_rect(Rect2(e.x - w / 2, e.y - e.r - 16, w, 5), Color(ink, 0.8))
+			draw_rect(Rect2(e.x - w / 2, e.y - e.r - 16, w * maxf(0.0, e.hp / e.mhp), 5), acc)
+			if e.st == 1:
+				draw_arc(Vector2(e.x, e.y), e.r + 10 + 30 * e.st_t, 0, TAU, 40, Color(red, 0.7), 2.0)
+		elif e.elite:
+			draw_line(Vector2(e.x - e.r, e.y - e.r - 6), Vector2(e.x - e.r + 2 * e.r * e.hp / e.mhp, e.y - e.r - 6), acc, 2.0)
+	# player
+	_draw_player()
+	# weapons that live around the player
+	if wp.has("saw"):
+		var l := lv("saw")
+		var n: int = [2, 3, 3, 4, 4, 6][l - 1]
+		var R := (70.0 if l < 5 else 92.0) * _area() * (1.25 if l >= 6 else 1.0)
+		for i in n:
+			var a := saw_a + TAU * i / n
+			var c := Vector2(px + cos(a) * R, py + sin(a) * R)
+			var pts := PackedVector2Array()
+			for j in 8:
+				var aa := a * 3.0 + TAU * j / 8.0
+				pts.append(c + Vector2(cos(aa), sin(aa)) * (11.0 if j % 2 == 0 else 6.0))
+			draw_colored_polygon(pts, Color(Data.WP.saw.col))
+			draw_circle(c, 2.5, ink)
+			if l >= 3:
+				draw_arc(Vector2(px, py), R, a - 0.5, a, 8, Color(Data.WP.saw.col, 0.25), 3.0)
+	if wp.has("flock"):
+		for i in flock_n:
+			var a := saw_a * (1.0 + (i % 3) * 0.2) + TAU * i / flock_n
+			var R := 50.0 + (i % 4) * 22.0
+			var c := Vector2(px + cos(a) * R, py + sin(a) * R)
+			_chev(c, a + PI / 2, 7.0, Color(Data.WP.flock.col))
+	# projectiles
+	for p in pr_list:
+		var pos := Vector2(p.x, p.y)
+		var ang := atan2(p.vy, p.vx)
+		var c: Color = red if p.enemy else (Data.WP[p.k].col if Data.WP.has(p.k) else Color.WHITE)
+		var g := 1.0 + 0.08 * (p.lv - 1)
+		match p.k:
+			"fist":
+				draw_arc(pos, p.r, ang - 1.1, ang + 1.1, 12, c, 4.0 * g)
+				draw_arc(pos, p.r * 0.6, ang - 0.9, ang + 0.9, 10, Color(c, 0.5), 2.0)
+			"ice", "lance", "tgun":
+				var L := (34.0 if p.k == "lance" else 14.0) * g
+				draw_line(pos - Vector2(cos(ang), sin(ang)) * L, pos, Color(c, 0.35), 4.0 * g)
+				draw_line(pos - Vector2(cos(ang), sin(ang)) * L * 0.6, pos + Vector2(cos(ang), sin(ang)) * 4, c, 2.0 * g)
+			"bird":
+				_chev(pos, ang, 8.0 * g, c)
+			"disc":
+				draw_circle(pos, p.r, c)
+				draw_arc(pos, p.r, 0, TAU, 12, ink, 1.2)
+				draw_line(pos - Vector2(p.r, 0).rotated(p.t * 20), pos + Vector2(p.r, 0).rotated(p.t * 20), ink, 1.2)
+			"boomer":
+				var a2 := p.t * 16.0
+				draw_arc(pos, p.r, a2, a2 + 2.2, 10, c, 4.0)
+			"throw":
+				var pts := PackedVector2Array()
+				for j in 7:
+					var aa := p.t * 9.0 + TAU * j / 7.0
+					pts.append(pos + Vector2(cos(aa), sin(aa)) * p.r * (0.8 + 0.25 * ((j * 37) % 5) / 5.0))
+				draw_colored_polygon(pts, Color(isle.mk2).lightened(0.2))
+				draw_polyline(pts, ink, 1.5)
+			_:
+				draw_circle(pos, p.r, Color(c, 0.35))
+				draw_circle(pos, p.r * 0.55, c)
+	# lightning
+	for a in arcs:
+		var pts: Array = a[0]
+		for i in pts.size() - 1:
+			var p0: Vector2 = pts[i]
+			var p1: Vector2 = pts[i + 1]
+			var seg := PackedVector2Array([p0])
+			for j in range(1, 5):
+				var q := p0.lerp(p1, j / 5.0) + Vector2(randf_range(-7, 7), randf_range(-7, 7))
+				seg.append(q)
+			seg.append(p1)
+			draw_polyline(seg, Color(Data.WP.chain.col), 3.0 if a[2] else 2.0)
+			draw_polyline(seg, Color(1, 1, 1, 0.8), 1.0)
+	# particles and rings
+	for p in parts:
+		var k: float = p.life / p.mx
+		var c: Color = Color(p.c, k)
+		if p.k == 1:
+			draw_rect(Rect2(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r), c)
+		else:
+			draw_circle(Vector2(p.x, p.y), p.r * (0.5 + 0.5 * k), c)
+	for r in rings:
+		var k: float = 1.0 - r[4] / r[5]
+		var rad: float = lerpf(r[2], r[3], 1.0 - pow(1.0 - k, 3))
+		draw_arc(Vector2(r[0], r[1]), rad, 0, TAU, 48, Color(r[6], (1.0 - k) * 0.9), r[7] * (1.0 - k * 0.6))
+	for tx in texts:
+		var a: float = minf(1.0, tx[4] * 3.0)
+		draw_string(font, Vector2(tx[0] - 20, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 40, tx[5], Color(tx[3], a))
+
+func _chev(c: Vector2, a: float, s: float, col: Color) -> void:
+	var f := Vector2(cos(a), sin(a))
+	var n := Vector2(-f.y, f.x)
+	draw_colored_polygon(PackedVector2Array([c + f * s, c - f * s * 0.5 + n * s, c - f * s * 0.1, c - f * s * 0.5 - n * s]), col)
+
+func _draw_player() -> void:
+	var c: Color = ch.col
+	var ink := Color(isle.ink)
+	var s := pr / 12.0
+	var bob := sin(t * 12.0) * 1.5 if pmoving else 0.0
+	var blink := pinv > 0 and int(pinv * 20) % 2 == 0
+	if blink:
+		c = Color(c, 0.4)
+	var p := Vector2(px, py + bob)
+	# body block and head: flat colour, thin ink line
+	var body := PackedVector2Array([p + Vector2(-9, -2) * s, p + Vector2(9, -2) * s, p + Vector2(11, 13) * s, p + Vector2(-11, 13) * s])
+	draw_colored_polygon(body, c)
+	draw_polyline(body + PackedVector2Array([body[0]]), ink, 1.5)
+	draw_circle(p + Vector2(0, -10) * s, 8 * s, c.lightened(0.15))
+	draw_arc(p + Vector2(0, -10) * s, 8 * s, 0, TAU, 20, ink, 1.5)
+	# facing mark
+	draw_circle(p + Vector2(pdirx * 4, -10 + pdiry * 2) * s, 1.8 * s, ink)
+	# one accessory per character so the silhouette differs
+	match ch.id:
+		"romi":
+			draw_rect(Rect2(p + Vector2(9, 0) * s, Vector2(8, 9) * s), ink)
+		"aida":
+			draw_arc(p + Vector2(0, -10) * s, 11 * s, PI * 1.1, PI * 1.9, 10, ink, 2.0)
+		"finn":
+			draw_line(p + Vector2(-12, -14) * s, p + Vector2(12, -14) * s, ink, 2.0)
+		"sun":
+			draw_line(p + Vector2(12, -6) * s, p + Vector2(12, 14) * s, ink, 2.5)
+		"bora":
+			draw_circle(p + Vector2(13, 2) * s, 4 * s, Color(isle.mk2))
+		"juno":
+			draw_line(p + Vector2(-8, -18) * s, p + Vector2(-16, -12) * s, ink, 2.0)
+		"mujin":
+			draw_rect(Rect2(p + Vector2(-14, 2) * s, Vector2(5, 10) * s), ink)
+		"kit":
+			draw_rect(Rect2(p + Vector2(-8, -21) * s, Vector2(16, 4) * s), ink)
+		"seo":
+			draw_line(p + Vector2(0, -18) * s, p + Vector2(0, 16) * s, ink, 1.0)
+		"hana":
+			draw_circle(p + Vector2(0, -19) * s, 3 * s, ink)
+		"ollie":
+			draw_line(p + Vector2(-12, 14) * s, p + Vector2(-15, -14) * s, ink, 2.0)
+		"mira":
+			draw_arc(p + Vector2(0, 4) * s, 14 * s, -0.5, 0.5, 8, ink, 2.0)
+		"tae":
+			draw_rect(Rect2(p + Vector2(-13, -3) * s, Vector2(26, 4) * s), ink)
+		"dodam":
+			draw_line(p + Vector2(10, -16) * s, p + Vector2(10, 10) * s, ink, 3.0)
+		"rin":
+			draw_line(p + Vector2(-11, 13) * s, p + Vector2(-17, 18) * s, ink, 1.5)
+			draw_line(p + Vector2(11, 13) * s, p + Vector2(17, 18) * s, ink, 1.5)
+	if pull_t > 0:
+		draw_arc(Vector2(px, py), pr + 8, 0, TAU, 20, Color(0.85, 0.3, 0.25, 0.8), 2.0)
+
+
+class Ground extends Node2D:
+	var game
+	func _draw() -> void:
+		var I: Dictionary = game.isle
+		var g = game
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1000 + g.si * 31
+		var A := Rect2(-g.AW / 2 - 400, -g.AH / 2 - 400, g.AW + 800, g.AH + 800)
+		draw_rect(A, Color(I.ink))
+		var R: Rect2 = g.arena_rect() if g.S.ter != "narrow" else Rect2(-g.AW / 2, -g.AH / 2, g.AW, g.AH)
+		draw_rect(R, Color(I.base).lightened(0.16))
+		# big flat blocks of the same colour family
+		for i in 14:
+			var c := Vector2(rng.randf_range(R.position.x, R.end.x), rng.randf_range(R.position.y, R.end.y))
+			var pts := PackedVector2Array()
+			var rad := rng.randf_range(80, 200)
+			for j in 7:
+				var a := TAU * j / 7.0
+				pts.append(c + Vector2(cos(a), sin(a)) * rad * rng.randf_range(0.7, 1.15))
+			draw_colored_polygon(pts, Color(I.mk).lightened(0.2))
+		# thin hand lines
+		for i in 40:
+			var p := Vector2(rng.randf_range(R.position.x, R.end.x), rng.randf_range(R.position.y, R.end.y))
+			var col := Color(I.line, 0.35)
+			match I.dec:
+				"reed":
+					for k in 3:
+						draw_line(p + Vector2(k * 4, 0), p + Vector2(k * 6 + 3, -18), col, 1.0)
+				"pine":
+					draw_colored_polygon(PackedVector2Array([p + Vector2(0, -22), p + Vector2(11, 0), p + Vector2(-11, 0)]), Color(I.mk2, 0.6))
+				"rock":
+					draw_arc(p, 10, PI, TAU, 8, col, 1.2)
+				"puddle":
+					draw_arc(p, 14, 0, TAU, 16, col, 1.0)
+				"ruin":
+					draw_rect(Rect2(p, Vector2(18, 9)), col, false, 1.0)
+				"sand":
+					draw_line(p, p + Vector2(22, 3), col, 1.0)
+				"snow":
+					draw_line(p - Vector2(5, 0), p + Vector2(5, 0), col, 1.0)
+					draw_line(p - Vector2(0, 5), p + Vector2(0, 5), col, 1.0)
+				"cloud":
+					draw_arc(p, 12, PI, TAU, 10, col, 1.2)
+					draw_arc(p + Vector2(14, 2), 9, PI, TAU, 10, col, 1.2)
+		for w in g.water:
+			_ell(Vector2(w[0], w[1]), w[2], w[3], Color(0.22, 0.36, 0.42, 0.75))
+			_ell_line(Vector2(w[0], w[1]), w[2], w[3], Color(I.line, 0.5))
+		for w in g.walls:
+			var r: Rect2 = w
+			draw_rect(r, Color(I.mk2))
+			draw_rect(r, Color(I.ink), false, 1.5)
+			draw_line(r.position + Vector2(4, r.size.y * 0.5), r.position + Vector2(r.size.x - 4, r.size.y * 0.45), Color(I.ink, 0.6), 1.0)
+		draw_rect(R, Color(I.line, 0.7), false, 2.0)
+
+	func _ell(c: Vector2, rx: float, ry: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for j in 20:
+			var a := TAU * j / 20.0
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_colored_polygon(pts, col)
+
+	func _ell_line(c: Vector2, rx: float, ry: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for j in 21:
+			var a := TAU * j / 20.0
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_polyline(pts, col, 1.0)
