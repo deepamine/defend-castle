@@ -1,3 +1,4 @@
-BOT {"hero":"romi","hp_min":1.0,"jack":1,"kills":187,"len":55,"lv":4,"maxen":44,"ms":1167,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":5,"wallbot":false,"win":true}
-BOT {"hero":"romi","hp_min":0.45,"jack":0,"kills":361,"len":70,"lv":7,"maxen":85,"ms":3394,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":16,"wallbot":false,"win":true}
-BOT {"hero":"romi","hp_min":0.84,"jack":0,"kills":449,"len":65,"lv":8,"maxen":98,"ms":4497,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":23,"wallbot":false,"win":true}
+BOT {"hero":"romi","hp_min":1.0,"jack":1,"kills":187,"len":55,"lv":4,"maxen":44,"ms":1358,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":5,"wallbot":false,"win":true}
+BOT {"hero":"romi","hp_min":0.45,"jack":0,"kills":361,"len":70,"lv":7,"maxen":85,"ms":3557,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":16,"wallbot":false,"win":true}
+BOT {"hero":"romi","hp_min":0.94,"jack":0,"kills":433,"len":65,"lv":8,"maxen":90,"ms":4245,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":37,"wallbot":false,"win":true}
+BOT {"hero":"romi","hp_min":0.9,"jack":0,"kills":387,"len":65,"lv":9,"maxen":102,"ms":3644,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":35,"wallbot":false,"win":true}

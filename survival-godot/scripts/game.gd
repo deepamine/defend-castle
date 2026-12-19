@@ -1684,7 +1684,7 @@ func _saw(dt: float, l: int, dm: float) -> void:
 
 func _flock(dt: float, l: int, dm: float) -> void:
 	saw_a += dt * 2.0
-	var d := 7.0 * (1.0 + 0.3 * (l - 1)) * dm
+	var d := 8.5 * (1.0 + 0.3 * (l - 1)) * dm
 	var n := flock_n
 	for i in n:
 		var a := saw_a * (1.0 + (i % 3) * 0.2) + TAU * i / n

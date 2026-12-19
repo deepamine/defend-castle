@@ -1,3 +1,4 @@
-BOT {"hero":"ollie","hp_min":1.0,"jack":1,"kills":193,"len":55,"lv":5,"maxen":34,"ms":1252,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"wallbot":false,"win":true}
-BOT {"hero":"ollie","hp_min":0.18,"jack":0,"kills":166,"len":70,"lv":7,"maxen":103,"ms":2345,"si":12,"stage":"3-5","t":39.7,"timeout":false,"up":"mid","wall":15,"wallbot":false,"win":false}
-BOT {"hero":"ollie","hp_min":0.03,"jack":0,"kills":374,"len":65,"lv":9,"maxen":178,"ms":8106,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":15,"wallbot":false,"win":true}
+BOT {"hero":"ollie","hp_min":1.0,"jack":1,"kills":193,"len":55,"lv":5,"maxen":34,"ms":1199,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"wallbot":false,"win":true}
+BOT {"hero":"ollie","hp_min":0.18,"jack":0,"kills":166,"len":70,"lv":7,"maxen":103,"ms":2123,"si":12,"stage":"3-5","t":39.7,"timeout":false,"up":"mid","wall":15,"wallbot":false,"win":false}
+BOT {"hero":"ollie","hp_min":0.03,"jack":0,"kills":374,"len":65,"lv":9,"maxen":178,"ms":9400,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":15,"wallbot":false,"win":true}
+BOT {"hero":"ollie","hp_min":0.01,"jack":1,"kills":141,"len":65,"lv":7,"maxen":123,"ms":1235,"si":30,"stage":"7-3","t":38.7,"timeout":false,"up":"mid","wall":41,"wallbot":false,"win":false}

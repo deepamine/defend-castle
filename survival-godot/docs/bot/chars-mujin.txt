@@ -1,3 +1,4 @@
-BOT {"hero":"mujin","hp_min":1.0,"jack":0,"kills":199,"len":55,"lv":3,"maxen":31,"ms":979,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"wallbot":false,"win":true}
-BOT {"hero":"mujin","hp_min":0.18,"jack":1,"kills":426,"len":70,"lv":8,"maxen":51,"ms":2722,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":7,"wallbot":false,"win":true}
-BOT {"hero":"mujin","hp_min":0.91,"jack":2,"kills":465,"len":65,"lv":9,"maxen":96,"ms":3957,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":8,"wallbot":false,"win":true}
+BOT {"hero":"mujin","hp_min":1.0,"jack":0,"kills":199,"len":55,"lv":3,"maxen":31,"ms":960,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"wallbot":false,"win":true}
+BOT {"hero":"mujin","hp_min":0.18,"jack":1,"kills":426,"len":70,"lv":8,"maxen":51,"ms":2456,"si":12,"stage":"3-5","t":70.0,"timeout":false,"up":"mid","wall":7,"wallbot":false,"win":true}
+BOT {"hero":"mujin","hp_min":0.91,"jack":2,"kills":480,"len":65,"lv":9,"maxen":96,"ms":4377,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":9,"wallbot":false,"win":true}
+BOT {"hero":"mujin","hp_min":0.84,"jack":0,"kills":398,"len":65,"lv":9,"maxen":92,"ms":2923,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":41,"wallbot":false,"win":true}
