@@ -307,3 +307,6 @@ EVN_cage,사건: 우리,Event: Cage,事件：牢籠,イベント：檻
 T_LAST10,마지막 10초,Last 10 seconds,最後 10 秒,残り10秒
 B_RESUME_RUN,하던 판 이어 하기,Resume run,繼續未完的關卡,途中から再開
 T_RESUMED,하던 판을 이어서 해요,Picking up where you left off,從中斷處繼續,中断したところから再開
+T_WALL_SHORT,벽치기!,Wall hit!,撞牆！,壁ドン！
+T_WALLHIT_SUB,돌에 부딪힌 기체는 크게 다쳐요,Bots slammed into stone take big damage,撞上石頭的機體會受重傷,石にぶつかった機体は大ダメージ
+T_LEVELUP,레벨 업!,Level up!,升級！,レベルアップ！

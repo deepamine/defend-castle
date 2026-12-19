@@ -428,6 +428,9 @@ func _cam_update(delta: float) -> void:
 		focus = focus.lerp(Vector2(boss.x, boss.y), 0.5)
 	cam_focus = cam_focus.lerp(focus, minf(1.0, delta * 5.0)) if cam_focus != Vector2.INF else focus
 	cam.position = cam_focus
+	zoom_kick = maxf(0.0, zoom_kick - delta * 1.6)
+	var zk := 1.0 + 0.12 * zoom_kick * zoom_kick
+	cam.zoom = Vector2(1.3, 1.3) * zk
 
 func step(dt: float) -> void:
 	if over:
@@ -812,6 +815,7 @@ var strike_acc := 0.0
 var tide_done := false
 var boss_end_wait := 0.0
 var cam_focus := Vector2.INF
+var zoom_kick := 0.0
 var wall_bot := false
 var wall_combo := 0
 var wall_last := -9.0
@@ -1073,6 +1077,10 @@ func _enemies(dt: float) -> void:
 		e.flash = maxf(0.0, e.flash - dt * 6.0)
 		if e.land > 0:
 			e.land -= dt
+			# the ground rumbles harder as it falls
+			shake = maxf(shake, 0.25 + 0.35 * (1.0 - e.land / 1.6))
+			if int(e.land * 10) != int((e.land + dt) * 10):
+				_ring(e.x, e.y, e.r * 2.4, e.r * 0.6, 0.3, Color(0.85, 0.3, 0.25, 0.6), 2)
 			if e.land <= 0:
 				_boss_land(e)
 			continue
@@ -1340,7 +1348,12 @@ func _wall_hit(e: En, x: float, y: float, ks: float, wall_m: float) -> void:
 		hitstop = maxf(hitstop, 0.03)
 		Store.buzz(12)
 	if wall_hits == 1:
-		callout(tr("T_WALLHIT"))
+		if not Store.seen_tips.has("first_wall") and not bot:
+			Store.seen_tips["first_wall"] = true
+			big_moment(x, y, Color(isle.acc), 0.55)
+			show_banner(tr("T_WALL_SHORT"), tr("T_WALLHIT_SUB"), Color(isle.acc), 1.6)
+		else:
+			callout(tr("T_WALLHIT"))
 	_text(x, y - 16, str(int(wd)) + "!", Color(isle.acc), 18 if big else 15)
 	if wall_combo >= 3:
 		_text(px, py - 46, "x%d" % wall_combo, Color(isle.acc), 16 + mini(12, wall_combo))
@@ -2162,6 +2175,9 @@ func _pickups(dt: float) -> void:
 		Sfx.play("level")
 		_ring(px, py, pr, 90, 0.4, Color(isle.acc), 4)
 		_rays(px, py, 12, pr, 110, 0.4, Color(isle.acc), 4)
+		if plv == 2 and si <= 3 and not bot:
+			big_moment(px, py, Color(isle.acc), 0.35)
+			show_banner(tr("T_LEVELUP"), tr("L_PULL"), Color(isle.acc), 1.0)
 		want_slot.emit(1)
 
 # ---------- telegraphs (boss attacks, meteors, dash lines) ----------
@@ -2330,6 +2346,7 @@ func show_banner(s: String, sub: String, c: Color, secs := 1.6) -> void:
 
 ## The shared shape of every big moment: stop, slow, flash, rings, rays, a glowing frame.
 func big_moment(x: float, y: float, c: Color, power: float) -> void:
+	zoom_kick = maxf(zoom_kick, 0.6 + 0.4 * power)
 	hitstop = maxf(hitstop, 0.08 + 0.06 * power)
 	slowmo = maxf(slowmo, 0.6 + 0.5 * power)
 	flash = maxf(flash, 0.4 + 0.4 * power)

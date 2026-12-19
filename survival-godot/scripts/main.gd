@@ -14,6 +14,7 @@ var args := {}
 var cur_stage := 0
 var theme_: Theme
 var slot_queue := 0
+var slot_wait := false
 var hud_draw: Control
 var shots_dir := ""
 
@@ -101,6 +102,9 @@ func _ready() -> void:
 	if args.has("savetest"):
 		_run_savetest()
 		get_tree().quit()
+		return
+	if args.has("firstmin"):
+		_run_firstmin.call_deferred()
 		return
 	if args.has("resumetest"):
 		_run_resumetest.call_deferred()
@@ -679,8 +683,13 @@ func _close_overlay() -> void:
 # ---------- slot lever ----------
 func _on_slot(times: int) -> void:
 	slot_queue += times
-	if overlay == null:
-		_next_slot()
+	if overlay == null and not slot_wait:
+		# let the level-up light play for a moment before the lever covers it
+		slot_wait = true
+		await get_tree().create_timer(0.45 if game and not game.bot else 0.0).timeout
+		slot_wait = false
+		if overlay == null:
+			_next_slot()
 
 func _next_slot() -> void:
 	if slot_queue <= 0 or game == null:
@@ -1178,6 +1187,51 @@ func _run_soak() -> void:
 		last = Time.get_ticks_usec()
 	f.store_line("end")
 	f.close()
+	get_tree().quit()
+
+func _run_firstmin() -> void:
+	# the first minutes of a new player: first wall hit, first level up, the 1-4 boss landing
+	shots_dir = args.firstmin
+	Store.snd = false
+	Store.seen_tips = {"moved": true, "slot": true}
+	Store.lang_chosen = true
+	start_stage(0, "romi")
+	game.pend = 0
+	await get_tree().create_timer(0.6).timeout
+	game.movie_bot = true
+	var best := Rect2()
+	var bd := 1e9
+	for w in game.walls:
+		var R: Rect2 = w
+		var dd := R.get_center().distance_squared_to(Vector2(game.px, game.py))
+		if dd < bd and R.size.y < 600:
+			bd = dd
+			best = R
+	for i in 3:
+		var e = game._spawn_at("walker", best.get_center().x - 60 - i * 16, best.get_center().y + (i - 1) * 14)
+		e.kx = 560.0
+	await get_tree().create_timer(0.25).timeout
+	await _shot("m1_first_wall")
+	await get_tree().create_timer(1.6).timeout
+	game.pxp = game.pneed - 1
+	game._drop(game.px + 4, game.py, 0, 3)
+	await get_tree().create_timer(0.35).timeout
+	await _shot("m2_first_levelup")
+	_close_overlay()
+	slot_queue = 0
+	start_stage(3, "romi")
+	game.pend = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.want_slot.disconnect(_on_slot)
+	game.bot = true
+	_sim(game.boss_at - 0.4)
+	game.bot = false
+	game.movie_bot = true
+	await get_tree().create_timer(0.9).timeout
+	await _shot("m3_boss_falling")
+	await get_tree().create_timer(1.15).timeout
+	await _shot("m4_boss_landed")
 	get_tree().quit()
 
 func _run_resumetest() -> void:
