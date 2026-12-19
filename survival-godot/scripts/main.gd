@@ -688,6 +688,7 @@ func _run_bot() -> void:
 			var g := GameScript.new()
 			add_child(g)
 			g.setup(si, hero, true, int(args.get("seed", "1")) * 1000 + si * 10 + r)
+			g.wall_bot = args.has("wallbot")
 			var t0 := Time.get_ticks_msec()
 			var res := {}
 			g.ended.connect(func(win, info): res.merge(info))
@@ -709,7 +710,7 @@ func _run_bot() -> void:
 			while not g.over and g.t < limit:
 				g.step(GameScript.STEP)
 				maxen = maxi(maxen, g.en.size())
-			var line := {stage = Data.label(si), si = si, hero = hero, up = upset, win = res.get("win", false), t = snapped(g.t, 0.1), len = Data.STAGES[si].len, lv = g.plv, kills = g.kills, wall = g.wall_hits, hp_min = snapped(g.minhp, 0.01), jack = g.jack, maxen = maxen, ms = Time.get_ticks_msec() - t0, timeout = not g.over}
+			var line := {wallbot = g.wall_bot, stage = Data.label(si), si = si, hero = hero, up = upset, win = res.get("win", false), t = snapped(g.t, 0.1), len = Data.STAGES[si].len, lv = g.plv, kills = g.kills, wall = g.wall_hits, hp_min = snapped(g.minhp, 0.01), jack = g.jack, maxen = maxen, ms = Time.get_ticks_msec() - t0, timeout = not g.over}
 			print("BOT ", JSON.stringify(line))
 			out.append(line)
 			g.queue_free()

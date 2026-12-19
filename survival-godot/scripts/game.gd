@@ -670,6 +670,7 @@ var strike_acc := 0.0
 var tide_done := false
 var boss_end_wait := 0.0
 var cam_focus := Vector2.INF
+var wall_bot := false
 var fog := 0.0
 var bounty: En = null
 
@@ -2482,6 +2483,27 @@ func _bot_dir() -> Vector2:
 			var d := Vector2(px - p.x, py - p.y)
 			if d.length() < 70:
 				v += Vector2(-p.vy, p.vx).normalized() * signf(Vector2(-p.vy, p.vx).dot(d)) * 1.5
+	# human-like play: when not pressed, keep close to a stone so pushed bots slam into it
+	if wall_bot and v.length() < 1.2:
+		var best_w := Rect2()
+		var bdw := 1e9
+		for w in walls:
+			var R: Rect2 = w
+			if R.size.y >= AH:
+				continue
+			var dd := R.get_center().distance_squared_to(Vector2(px, py))
+			if dd < bdw:
+				bdw = dd
+				best_w = R
+		if bdw < 1e9:
+			var c0 := best_w.get_center()
+			var away := (Vector2(px, py) - c0).normalized()
+			if away == Vector2.ZERO:
+				away = Vector2(0, 1)
+			var want := c0 + away * (best_w.size.length() * 0.5 + 45.0)
+			var to := want - Vector2(px, py)
+			if to.length() > 16:
+				v += to.normalized() * 0.8
 	# drift toward orbs when safe, and away from the arena edge
 	if v.length() < 0.6:
 		var best: Pk = null
