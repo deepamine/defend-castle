@@ -54,6 +54,9 @@ func _ready() -> void:
 	if args.has("movie"):
 		_run_movie.call_deferred()
 		return
+	if args.has("fx"):
+		_run_fx.call_deferred()
+		return
 	if args.has("bosses"):
 		_run_bosses.call_deferred()
 		return
@@ -439,6 +442,17 @@ func _build_hud() -> void:
 	pz.position = Vector2(root.size.x - 72 - sm[2], 14 + sm[1])
 	pz.pressed.connect(pause)
 	hud.add_child(pz)
+	# ultimate: bottom right, one thumb
+	var ub := K.InkButton.new(tr("B_ULT"))
+	ub.name = "Ult"
+	ub.custom_minimum_size = Vector2(104, 104)
+	ub.size = Vector2(104, 104)
+	ub.position = Vector2(root.size.x - 120 - sm[2], root.size.y - 128 - sm[3])
+	ub.add_theme_font_size_override("font_size", 20)
+	ub.pressed.connect(func():
+		if game:
+			game.use_ult())
+	hud.add_child(ub)
 	# turret buttons along the bottom
 	var bar := HBoxContainer.new()
 	bar.name = "TwBar"
@@ -462,6 +476,10 @@ func _build_hud() -> void:
 func _process(_d: float) -> void:
 	if game and hud and is_instance_valid(hud):
 		hud_draw.queue_redraw()
+		var ub := hud.get_node_or_null("Ult")
+		if ub:
+			ub.disabled = not game.ult_ready()
+			ub.text = tr("B_ULT") if game.ult_ready() else "%d%%" % int(game.ult * 100)
 		var bar := hud.get_node_or_null("TwBar")
 		if bar:
 			for b in bar.get_children():
@@ -875,6 +893,45 @@ func _run_store() -> void:
 	await _shot("s5_map")
 	get_tree().quit()
 
+func _run_fx() -> void:
+	# capture the big moments in real time: boss arrival and landing, ultimate, evolution, boss death
+	shots_dir = args.fx
+	Store.snd = false
+	start_stage(int(args.get("stage", "12")), args.get("hero", "romi"))
+	game.pend = 0
+	slot_queue = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.want_slot.disconnect(_on_slot)
+	game.bot = true
+	game.wp = {fist = 5, chain = 4, saw = 3, acid = 3, armor = 1, coil = 1, tgun = 1, twall = 1}
+	_build_hud_refresh()
+	_sim(game.boss_at - 1.0)
+	game.ult = 0.0
+	game.banner_t = 0.0
+	game.bot = false
+	game.movie_bot = true
+	await get_tree().create_timer(0.6).timeout
+	await _shot("fx1_boss_arrive")
+	await get_tree().create_timer(1.25).timeout
+	await _shot("fx2_boss_land")
+	await get_tree().create_timer(2.0).timeout
+	game.ult = 1.0
+	game.use_ult()
+	await get_tree().create_timer(0.25).timeout
+	await _shot("fx3_ult")
+	await get_tree().create_timer(1.2).timeout
+	game.grant("fist", 3)
+	await get_tree().create_timer(0.3).timeout
+	await _shot("fx4_evolve")
+	await get_tree().create_timer(2.0).timeout
+	if game.boss and not game.boss.dead:
+		game.damage(game.boss, game.boss.hp + 1.0, "fist", 0, 0)
+	for i in 8:
+		await get_tree().create_timer(0.35).timeout
+		await _shot("fx5_boss_seq%d" % i)
+	get_tree().quit()
+
 func _run_bosses() -> void:
 	shots_dir = args.bosses
 	start_stage(0, "romi")
@@ -1144,6 +1201,9 @@ class Icons extends RefCounted:
 				ci.draw_line(c - Vector2(0, s * 0.55), c + Vector2(0, s * 0.55), col, 1.5)
 			"throw":
 				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.4, -s * 0.2), c + Vector2(0, -s * 0.45), c + Vector2(s * 0.45, -s * 0.1), c + Vector2(s * 0.3, s * 0.4), c + Vector2(-s * 0.3, s * 0.35)]), col)
+			"acid":
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.55, s * 0.1), c + Vector2(-s * 0.2, -s * 0.25), c + Vector2(s * 0.3, -s * 0.2), c + Vector2(s * 0.55, s * 0.15), c + Vector2(s * 0.1, s * 0.35)]), col)
+				ci.draw_arc(c + Vector2(s * 0.1, -s * 0.45), s * 0.12, 0, TAU, 8, col, 2.0)
 			"armor":
 				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.45, -s * 0.45), c + Vector2(s * 0.45, -s * 0.45), c + Vector2(s * 0.35, s * 0.2), c + Vector2(0, s * 0.55), c + Vector2(-s * 0.35, s * 0.2)]), col)
 			"coil", "amp":
@@ -1178,6 +1238,9 @@ class Hud extends Control:
 		var f: Font = get_theme_default_font()
 		var top: float = 14.0 + sm[1]
 		var I: Dictionary = g.isle
+		# darkening for boss arrival and ultimates
+		if g.dark > 0:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.06, 0.05, minf(0.6, g.dark)))
 		# fog event: the edges close in
 		if g.fog > 0:
 			var fc := Color(K2.BG, 0.85 * g.fog)
@@ -1189,6 +1252,30 @@ class Hud extends Control:
 		# flash
 		if g.flash > 0:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(g.flash_c, g.flash * 0.35))
+		# glowing frame on big moments
+		if g.frame_glow > 0:
+			var fa: float = g.frame_glow
+			for i in 3:
+				var w := 10.0 + i * 10.0
+				var col := Color(g.frame_c, fa * (0.55 - i * 0.16))
+				draw_rect(Rect2(0, 0, size.x, w), col)
+				draw_rect(Rect2(0, size.y - w, size.x, w), col)
+				draw_rect(Rect2(0, 0, w, size.y), col)
+				draw_rect(Rect2(size.x - w, 0, w, size.y), col)
+		# banner: big name across the screen
+		if g.banner_t > 0:
+			var ba: float = minf(1.0, g.banner_t * 3.0)
+			var slide: float = clampf((1.8 - g.banner_t) * 6.0, 0.0, 1.0)
+			var by := size.y * 0.36
+			var bw := size.x * slide
+			draw_rect(Rect2((size.x - bw) / 2, by - 54, bw, 92), Color(K2.DARK, 0.82 * ba))
+			draw_line(Vector2((size.x - bw) / 2, by - 54), Vector2((size.x + bw) / 2, by - 54), Color(g.banner_c, ba), 3.0)
+			draw_line(Vector2((size.x - bw) / 2, by + 38), Vector2((size.x + bw) / 2, by + 38), Color(g.banner_c, ba), 3.0)
+			var bs := 40
+			while bs > 18 and f.get_string_size(g.banner, HORIZONTAL_ALIGNMENT_LEFT, -1, bs).x > size.x - 40:
+				bs -= 2
+			draw_string(f, Vector2(20, by + 2), g.banner, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40, bs, Color(g.banner_c, ba))
+			draw_string(f, Vector2(20, by + 28), g.banner_sub, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40, 19, Color(K2.INK, ba))
 		# low hp pulse on the edges
 		var hpk: float = g.php / g.pmax
 		if hpk < 0.3:

@@ -292,3 +292,15 @@ EV_bounty_done,현상금 획득! 고철과 구슬,Bounty claimed! Scrap and orbs
 EVN_supply,사건: 보급 상자,Event: Supply crate,事件：補給箱,イベント：補給箱
 EVN_fog,사건: 안개,Event: Fog,事件：濃霧,イベント：霧
 EVN_bounty,사건: 현상금,Event: Bounty,事件：懸賞,イベント：賞金
+W_acid,산성 장판,Acid Pool,酸液池,酸の水たまり
+W_acid_EV,독 늪,Toxic Swamp,劇毒沼澤,毒の沼
+ULT_quake,대충격파,Great Shockwave,大衝擊波,大衝撃波
+ULT_vortex,흡수 소용돌이,Drain Vortex,吸收漩渦,吸収の渦
+ULT_freeze,시간 정지,Time Stop,時間停止,時間停止
+B_ULT,궁극기,ULT,大招,必殺
+EV_tide,물이 불어나요. 물에서는 느려져요,The water is rising. Water slows you,水位上漲，在水中會變慢,水かさが増す。水の中は遅くなる
+EV_strike,폭격이 쏟아져요. 붉은 원에서 벗어나요,Airstrike incoming. Leave the red circles,轟炸來襲，離開紅色圓圈,爆撃が来る。赤い円から離れて
+EV_cage,돌담 우리가 솟았어요. 빈틈으로 나가거나 벽치기를 노려요,A stone cage rises. Slip out the gap or use the walls,石牆牢籠升起。從缺口離開，或利用撞牆,石垣の檻がせり上がる。すき間から出るか壁ドンをねらえ
+EVN_tide,사건: 물결,Event: Rising tide,事件：漲潮,イベント：満ち潮
+EVN_strike,사건: 폭격,Event: Airstrike,事件：轟炸,イベント：爆撃
+EVN_cage,사건: 우리,Event: Cage,事件：牢籠,イベント：檻

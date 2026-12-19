@@ -186,6 +186,28 @@ var sep_flip := 0
 var far_flip := 0
 var skip_en_draw := false
 var movie_bot := false
+# big-moment effects
+var rays: Array = []      # [x, y, n, r0, r1, life, max, color, width, rot]
+var decals: Array = []    # [x, y, rx, ry, life, max, color, kind]
+var frame_glow := 0.0
+var frame_c := Color.WHITE
+var banner := ""
+var banner_sub := ""
+var banner_t := 0.0
+var banner_c := Color.WHITE
+var dark := 0.0
+var dying: Array = []
+var acid: Array = []      # puddles {x, y, r, life, mx, dmg, lv}
+var ground
+var cage_walls: Array = []
+var water0: Array = []
+var lines: Array = []     # [a, b, life, max, color, width]     # boss death sequences {x, y, r, sh, face, t, next}
+# hero ultimate
+var ult := 0.3
+var ult_kind := "quake"
+var ult_t := 0.0
+var ult_x := 0.0
+var ult_y := 0.0
 var elayer
 var over_node
 
@@ -267,6 +289,7 @@ func setup(stage: int, hero: String, is_bot := false, seed_v := -1) -> void:
 	add_child(cam)
 	cam.make_current()
 	var g := Ground.new()
+	ground = g
 	g.game = self
 	g.z_index = -10
 	add_child(g)
@@ -388,7 +411,14 @@ func _cam_update(delta: float) -> void:
 	shake = maxf(0.0, shake - delta * 2.2)
 	var s := shake * shake * 14.0
 	cam.offset = Vector2(randf_range(-s, s), randf_range(-s, s))
-	cam.position = Vector2(px, py)
+	# during a boss arrival or death the camera leans toward the boss
+	var focus := Vector2(px, py)
+	if not dying.is_empty():
+		focus = focus.lerp(Vector2(dying[0].x, dying[0].y), 0.6)
+	elif boss != null and boss.land > 0:
+		focus = focus.lerp(Vector2(boss.x, boss.y), 0.5)
+	cam_focus = cam_focus.lerp(focus, minf(1.0, delta * 5.0)) if cam_focus != Vector2.INF else focus
+	cam.position = cam_focus
 
 func step(dt: float) -> void:
 	if over:
@@ -412,7 +442,7 @@ func step(dt: float) -> void:
 		var t3 := Time.get_ticks_usec()
 		_projectiles(dt); _turrets(dt)
 		var t4 := Time.get_ticks_usec()
-		_pickups(dt); _warns(dt); _fx(dt)
+		_pickups(dt); _warns(dt); _fx(dt); _ult_tick(dt)
 		var t5 := Time.get_ticks_usec()
 		prof["player"] = prof.get("player", 0) + t1 - t0
 		prof["enemies"] = prof.get("enemies", 0) + t2 - t1
@@ -430,6 +460,7 @@ func step(dt: float) -> void:
 		_pickups(dt)
 		_warns(dt)
 		_fx(dt)
+		_ult_tick(dt)
 	if php <= 0:
 		if rev > 0:
 			rev -= 1
@@ -445,8 +476,10 @@ func step(dt: float) -> void:
 	if si <= 1 and wall_hits == 0 and t > 10.0 and not tip_shown.has("wall_hint"):
 		tip_shown["wall_hint"] = true
 		callout(tr("T_WALL_HINT"))
-	if S.t == "b" and boss_dead and t > boss_at + 2.0:
-		_end(true)
+	if S.t == "b" and boss_dead and dying.is_empty() and t > boss_at + 2.0:
+		boss_end_wait += dt
+		if boss_end_wait > 1.6:
+			_end(true)
 	elif t >= S.len:
 		_end(true)
 
@@ -633,6 +666,10 @@ func _spawn(dt: float) -> void:
 var ev_kind := ""
 var ev_at := -1.0
 var ev_t := 0.0
+var strike_acc := 0.0
+var tide_done := false
+var boss_end_wait := 0.0
+var cam_focus := Vector2.INF
 var fog := 0.0
 var bounty: En = null
 
@@ -660,6 +697,36 @@ func _events(dt: float) -> void:
 				warns.append({k = "supply", x = x, y = y, r = 34.0, t = 2.0, mx = 2.0, dmg = 0.0})
 			"fog":
 				fog = 0.01
+			"tide":
+				water0 = water.duplicate(true)
+				if water.is_empty():
+					for i in 5:
+						var a := rng.randf() * TAU
+						water.append([px + cos(a) * 160, py + sin(a) * 200, 60.0, 34.0])
+				for w in water:
+					w[2] *= 1.6
+					w[3] *= 1.6
+				ground.queue_redraw()
+			"strike":
+				pass
+			"cage":
+				var gap := rng.randi() % 18
+				var A := arena_rect().grow(-30)
+				for i in 18:
+					if i == gap or i == (gap + 1) % 18:
+						continue
+					var a := TAU * i / 18.0
+					var cx := clampf(px + cos(a) * 200, A.position.x, A.end.x)
+					var cy := clampf(py + sin(a) * 200, A.position.y, A.end.y)
+					var R := Rect2(cx - 22, cy - 14, 44, 28)
+					walls.append(R)
+					cage_walls.append(R)
+					_ring(cx, cy, 4, 30, 0.3, Color(isle.mk2), 3)
+				_text(px + cos(TAU * (gap + 0.5) / 18.0) * 200, py + sin(TAU * (gap + 0.5) / 18.0) * 200, tr("T_GAP"), Color(isle.acc), 16)
+				_build_wall_cells()
+				ground.queue_redraw()
+				shake = 0.5
+				Sfx.play("wall", 0.6)
 			"bounty":
 				var p := _edge_pos()
 				bounty = _spawn_at("giant" if U.e.has("giant") else "shield", p.x, p.y)
@@ -670,6 +737,22 @@ func _events(dt: float) -> void:
 		ev_t += dt
 		if ev_kind == "fog":
 			fog = clampf(minf(ev_t / 2.0, (16.0 - ev_t) / 2.0), 0.0, 1.0)
+		if ev_kind == "strike" and ev_t < 6.0:
+			strike_acc -= dt
+			if strike_acc <= 0:
+				strike_acc = 0.8
+				warns.append({k = "strike", x = px + rng.randf_range(-90, 90), y = py + rng.randf_range(-90, 90), r = 58.0, t = 1.1, mx = 1.1, dmg = 6.0 + si * 0.3})
+		if ev_kind == "tide" and ev_t > 16.0 and not tide_done:
+			tide_done = true
+			water = water0.duplicate(true)
+			ground.queue_redraw()
+		if ev_kind == "cage" and ev_t > 14.0 and not cage_walls.is_empty():
+			for R in cage_walls:
+				_burst(R.get_center().x, R.get_center().y, 6, 140, Color(isle.mk2), 0.5, 3, 1)
+			walls = walls.filter(func(w): return not cage_walls.has(w))
+			cage_walls = []
+			_build_wall_cells()
+			ground.queue_redraw()
 		if ev_kind == "bounty" and bounty != null and bounty.dead:
 			bounty = null
 			scrap += 20
@@ -784,7 +867,10 @@ func _spawn_boss() -> void:
 	en.append(e)
 	warns.append({k = "land", x = e.x, y = e.y, r = e.r * 2.2, t = 1.6, mx = 1.6, dmg = e.dmg})
 	Sfx.play("warn")
-	callout(tr("BOSS_" + B.id))
+	dark = 0.7
+	frame_glow = 1.0
+	frame_c = Color(0.85, 0.3, 0.25)
+	show_banner(tr("BOSS_" + B.id), tr("ISLE_" + isle.id), Color(isle.acc), 2.2)
 	Store.buzz(80)
 
 # ---------- enemies ----------
@@ -1162,6 +1248,11 @@ func _boss_ai(e: En, dt: float, dist: float, mx: float, my: float) -> void:
 					_spawn_at("walker", e.x + cos(an) * (e.r + 30), e.y + sin(an) * (e.r + 30))
 
 func _boss_land(e: En) -> void:
+	big_moment(e.x, e.y, Color(isle.acc), 0.7)
+	for i in 14:
+		var a := TAU * i / 14.0
+		_decal(e.x + cos(a) * e.r * 1.4, e.y + sin(a) * e.r * 1.4, 18, 7, 6.0, Color(isle.ink), 1)
+	_decal(e.x, e.y, e.r * 1.8, e.r * 0.9, 8.0, Color(isle.ink), 0)
 	_ring(e.x, e.y, 10, 220, 0.6, Color(isle.acc), 8)
 	_ring(e.x, e.y, 10, 140, 0.45, Color(1, 1, 1, 0.7), 4)
 	_burst(e.x, e.y, 24, 260, Color(isle.mk2), 0.7, 3.5, 1)
@@ -1215,6 +1306,8 @@ func damage(e: En, d: float, src: String, hx: float, hy: float) -> void:
 func _kill(e: En, src: String) -> void:
 	e.dead = true
 	kills += 1
+	ult = minf(1.0, ult + (0.004 * e.xp if not e.boss else 0.5))
+	_kill_fx(e, src)
 	var c := Color(isle.mk2)
 	_burst(e.x, e.y, 6 if not e.boss else 40, 150, c, 0.45, 2.5, 1)
 	_burst(e.x, e.y, 3, 90, Color(isle.line), 0.3, 2, 0)
@@ -1229,17 +1322,14 @@ func _kill(e: En, src: String) -> void:
 			m.xp = 1
 	if e.boss:
 		boss_dead = true
-		slowmo = 1.2
-		flash = 0.8
-		flash_c = Color(1, 0.95, 0.85)
-		hitstop = 0.12
-		for i in 3:
-			_ring(e.x, e.y, 10, 300 + i * 120, 0.8 + i * 0.2, Color(isle.acc) if i != 1 else Color(1, 1, 1, 0.8), 8 - i * 2)
-		shake = 1.0
-		Sfx.play("boom")
-		Sfx.play("clear")
+		# 1.4 s: the shell flickers white and bursts in many places, then one huge blast
+		dying.append({x = e.x, y = e.y, r = e.r, sh = e.sh, face = e.face, t = 1.4, next = 0.0})
+		slowmo = 1.6
+		hitstop = 0.15
+		dark = 0.4
+		shake = 0.6
+		Sfx.play("boom", 0.8)
 		Store.buzz(200)
-		callout(tr("T_BOSS_DOWN"))
 		for i in 12:
 			var a := TAU * i / 12.0
 			_drop(e.x + cos(a) * 40, e.y + sin(a) * 40, 0, 8)
@@ -1326,6 +1416,20 @@ func _weapons(dt: float) -> void:
 		return
 	var dm := dmg_mul * _amp()
 	var fired := 0
+	for a in acid:
+		a.life -= dt
+		for o in near(a.x, a.y, a.r + 16):
+			var v := Vector2(a.x - o.x, a.y - o.y)
+			if v.length() < a.r + o.r * 0.5:
+				o.slow = maxf(o.slow, 0.4)
+				if a.lv >= 6 and not o.boss:
+					o.x += v.x * dt * 1.2
+					o.y += v.y * dt * 1.2
+				var c: float = o.hitcd.get("acid", 0.0)
+				if t > c:
+					o.hitcd["acid"] = t + 0.4
+					damage(o, a.dmg, "acid", 0, 0)
+	acid = acid.filter(func(a): return a.life > 0)
 	for k in wp:
 		var W: Dictionary = Data.WP[k]
 		if not W.w:
@@ -1456,6 +1560,20 @@ func _weapons(dt: float) -> void:
 						damage(o, d, "gust", n2.x, n2.y)
 						if l >= 6:
 							o.stun = maxf(o.stun, 0.5)
+			"acid":
+				cd[k] = 2.4 * _cdm()
+				for i in (1 + int(l >= 4)):
+					var cands := near(px, py, 260)
+					var tx := px + rng.randf_range(-120, 120)
+					var ty := py + rng.randf_range(-160, 160)
+					if not cands.is_empty():
+						var e0 = cands[rng.randi() % cands.size()]
+						tx = e0.x
+						ty = e0.y
+					var R := 52.0 * (1.25 if l >= 2 else 1.0) * _area() * (1.5 if l >= 6 else 1.0)
+					var life := 3.0 if l < 5 else 4.5
+					acid.append({x = tx, y = ty, r = R, life = life, mx = life, dmg = 5.0 * (1.4 if l >= 3 else 1.0) * dm, lv = l})
+					_ring(tx, ty, 4, R, 0.3, Color(Data.WP.acid.col), 3)
 			"mark":
 				cd[k] = 2.0 * _cdm()
 				var n := 1 + (2 if l >= 2 else 0) + (2 if l >= 5 else 0)
@@ -1898,6 +2016,12 @@ func _warns(dt: float) -> void:
 					e.st_t = 1.0
 			"frost2":
 				_frost_ring(w.r, w.dmg, w.lv)
+			"strike":
+				_boom(w.x, w.y, w.r, w.dmg * 2.0, Color(0.85, 0.3, 0.25))
+				_decal(w.x, w.y, w.r * 0.8, w.r * 0.45, 4.0, Color(isle.ink), 0)
+				Sfx.play("boom", 1.2, -6.0)
+				if Vector2(px - w.x, py - w.y).length() < w.r + pr * 0.5:
+					hurt(w.dmg)
 			"supply":
 				_ring(w.x, w.y, 4, 60, 0.4, Color(isle.acc), 5)
 				_burst(w.x, w.y, 12, 160, Color(isle.mk2), 0.5, 3, 1)
@@ -1968,6 +2092,222 @@ func _fx(dt: float) -> void:
 	for a in arcs:
 		a[1] -= dt
 	arcs = arcs.filter(func(a): return a[1] > 0)
+	for r in rays:
+		r[5] -= dt
+	rays = rays.filter(func(r): return r[5] > 0)
+	for d in decals:
+		d[4] -= dt
+	decals = decals.filter(func(d): return d[4] > 0)
+	for l in lines:
+		l[2] -= dt
+	lines = lines.filter(func(l): return l[2] > 0)
+	frame_glow = maxf(0.0, frame_glow - dt * 1.2)
+	banner_t = maxf(0.0, banner_t - dt)
+	dark = maxf(0.0, dark - dt * 0.8)
+	for d in dying:
+		d.t -= dt
+		d.next -= dt
+		if d.next <= 0 and d.t > 0:
+			d.next = 0.1
+			var a := rng.randf() * TAU
+			var rr: float = rng.randf() * d.r
+			var q := Vector2(d.x + cos(a) * rr, d.y + sin(a) * rr)
+			_ring(q.x, q.y, 3, 34, 0.3, Color(isle.acc), 4)
+			_burst(q.x, q.y, 6, 200, Color(isle.acc), 0.4, 3, 0)
+			_burst(q.x, q.y, 3, 160, Color(isle.mk2), 0.5, 3, 1)
+			shake = minf(1.0, shake + 0.12)
+			Sfx.play("hit", 0.6)
+		if d.t <= 0 and d.next > -99:
+			d.next = -100
+			big_moment(d.x, d.y, Color(isle.acc), 1.0)
+			_ring(d.x, d.y, 10, 1100, 1.4, Color(isle.acc), 12)
+			_rays(d.x, d.y, 30, d.r, 900, 1.3, Color(1, 1, 1, 0.9), 6)
+			_decal(d.x, d.y, d.r * 2.2, d.r * 1.1, 20.0, Color(isle.ink), 0)
+			show_banner(tr("T_BOSS_DOWN"), tr("BOSS_" + Data.BOSSES[isle.boss].id), Color(isle.acc), 2.0)
+			Sfx.play("boom")
+			Sfx.play("clear")
+			Store.buzz(220)
+	dying = dying.filter(func(d): return d.t > -0.5)
+
+# ---------- big moments ----------
+func _rays(x: float, y: float, n: int, r0: float, r1: float, life: float, c: Color, w: float) -> void:
+	if rays.size() < 12:
+		rays.append([x, y, n, r0, r1, life, life, c, w, rng.randf() * TAU])
+
+func _decal(x: float, y: float, rx: float, ry: float, life: float, c: Color, kind: int) -> void:
+	if decals.size() >= (40 if low_q else 90):
+		decals.pop_front()
+	decals.append([x, y, rx, ry, life, life, c, kind])
+
+func show_banner(s: String, sub: String, c: Color, secs := 1.6) -> void:
+	banner = s
+	banner_sub = sub
+	banner_c = c
+	banner_t = secs
+
+## The shared shape of every big moment: stop, slow, flash, rings, rays, a glowing frame.
+func big_moment(x: float, y: float, c: Color, power: float) -> void:
+	hitstop = maxf(hitstop, 0.08 + 0.06 * power)
+	slowmo = maxf(slowmo, 0.6 + 0.5 * power)
+	flash = maxf(flash, 0.4 + 0.4 * power)
+	flash_c = Color(1, 0.95, 0.85).lerp(c, 0.25)
+	frame_glow = 1.0
+	frame_c = c
+	shake = minf(1.0, 0.4 + 0.5 * power)
+	_ring(x, y, 8, 220 + 500 * power, 0.7 + 0.4 * power, c, 10)
+	_ring(x, y, 4, 150 + 260 * power, 0.5 + 0.3 * power, Color(1, 1, 1, 0.9), 5)
+	_ring(x, y, 20, 90 + 160 * power, 0.9 + 0.3 * power, Color(c, 0.7), 3)
+	_rays(x, y, 10 + int(14 * power), 30, 260 + 420 * power, 0.6 + 0.4 * power, c, 7 + 6 * power)
+	_burst(x, y, int(16 + 20 * power), 380 * (0.6 + power), c, 0.8, 3.5, 2)
+	_burst(x, y, int(10 + 10 * power), 260, Color(1, 1, 1), 0.5, 2.5, 0)
+
+func _line(a: Vector2, b: Vector2, life: float, c: Color, w: float) -> void:
+	if lines.size() < 80:
+		lines.append([a, b, life, life, c, w])
+
+## Each weapon finishes a bot in its own way.
+func _kill_fx(e: En, src: String) -> void:
+	if low_q and not e.elite and not e.boss:
+		return
+	var p := Vector2(e.x, e.y)
+	var away := (p - Vector2(px, py)).normalized()
+	match src:
+		"ice", "frost":
+			var c := Color(Data.WP.ice.col)
+			for i in 6:
+				var a := TAU * i / 6.0 + rng.randf() * 0.4
+				_line(p, p + Vector2(cos(a), sin(a)) * (e.r + 10), 0.35, c, 2.0)
+			_burst(e.x, e.y, 5, 170, c, 0.5, 3, 1)
+			_decal(e.x, e.y, e.r * 1.2, e.r * 0.6, 2.0, Color(c, 0.35), 2)
+		"flame", "meteor":
+			_decal(e.x, e.y, e.r * 1.5, e.r * 0.8, 3.5, Color(isle.ink), 0)
+			for i in 5:
+				_part(e.x + rng.randf_range(-6, 6), e.y, rng.randf_range(-30, 30), rng.randf_range(-140, -60), rng.randf_range(0.4, 0.8), 2.5, Color(Data.WP.flame.col), 0)
+		"saw":
+			var a := rng.randf() * TAU
+			var d := Vector2(cos(a), sin(a)) * (e.r + 14)
+			_line(p - d, p + d, 0.25, Color(1, 1, 1, 0.9), 2.5)
+			_line(p - d * 0.6 + Vector2(3, 3), p + d * 0.6 + Vector2(3, 3), 0.25, Color(Data.WP.saw.col), 1.5)
+		"gust":
+			for i in 3:
+				var o := Vector2(-away.y, away.x) * (i - 1) * 7.0
+				_line(p + o, p + o + away * 40, 0.3, Color(Data.WP.gust.col, 0.8), 1.5)
+		"acid":
+			_ring(e.x, e.y, 3, e.r + 12, 0.35, Color(Data.WP.acid.col), 3)
+			for i in 4:
+				_part(e.x + rng.randf_range(-8, 8), e.y + rng.randf_range(-4, 4), 0, rng.randf_range(-60, -30), 0.6, 2.5, Color(Data.WP.acid.col), 0)
+		"chain":
+			for i in 3:
+				var a := rng.randf() * TAU
+				_line(p, p + Vector2(cos(a), sin(a)) * rng.randf_range(14, 26), 0.15, Color(1, 1, 1), 1.5)
+		"tgun":
+			_part(e.x, e.y, rng.randf_range(-60, 60), -120, 0.5, 2.5, Color(isle.acc), 1)
+			_ring(e.x, e.y, 2, 16, 0.2, Color(isle.acc), 2)
+		"tpost":
+			_ring(e.x, e.y, 4, 30, 0.3, Color(Data.WP.tpost.col), 3)
+			_burst(e.x, e.y, 5, 120, Color(isle.mk2), 0.5, 3, 1)
+		"fist", "throw", "wall", "ult":
+			var c2: Color = ch.col if src == "ult" else Color(1, 1, 1, 0.9)
+			_ring(e.x, e.y, 4, e.r + 18, 0.25, c2, 3)
+			_burst(e.x, e.y, 4, 200, Color(isle.mk2), 0.4, 3, 1)
+		"mark":
+			_ring(e.x, e.y, 4, e.r + 16, 0.3, Color(Data.WP.mark.col), 3)
+		"bird", "flock":
+			for i in 4:
+				var a := rng.randf() * TAU
+				_part(e.x, e.y, cos(a) * 90, sin(a) * 90 - 40, 0.6, 2.5, Color(Data.WP.bird.col), 1)
+		_:
+			pass
+	if e.elite:
+		_rays(e.x, e.y, 10, e.r, e.r + 90, 0.45, Color(isle.acc), 5)
+
+# ---------- hero ultimate ----------
+const ULT_OF := {romi = "quake", sun = "quake", tae = "quake", mujin = "quake", bora = "quake", dodam = "quake", aida = "vortex", mira = "vortex", ollie = "vortex", kit = "vortex", juno = "vortex", finn = "freeze", seo = "freeze", rin = "freeze", hana = "freeze"}
+
+func ult_ready() -> bool:
+	return ult >= 1.0 and ult_t <= 0.0 and not over
+
+func use_ult() -> void:
+	if not ult_ready():
+		return
+	ult = 0.0
+	ult_kind = ULT_OF.get(ch.id, "quake")
+	var c: Color = ch.col
+	big_moment(px, py, c, 1.0)
+	dark = 0.55
+	show_banner(tr("ULT_" + ult_kind), tr("CH_" + ch.id), c, 1.3)
+	Sfx.play("jack", 0.7)
+	Sfx.play("boom", 0.8)
+	Store.buzz(120)
+	pinv = maxf(pinv, 1.0)
+	var dm := dmg_mul * _amp() * (1.0 + 0.1 * Data.scale(si))
+	match ult_kind:
+		"quake":
+			_ring(px, py, 10, 520, 0.9, Color(isle.mk2), 14)
+			for o in near(px, py, 330):
+				var v := Vector2(o.x - px, o.y - py)
+				if v.length() < 330:
+					var n := v.normalized()
+					var fm := 0.3 if o.boss else 1.0
+					o.kx += n.x * 760 * fm
+					o.ky += n.y * 760 * fm
+					o.stun = maxf(o.stun, 0.4)
+					damage(o, 40.0 * dm, "ult", n.x, n.y)
+			for i in 10:
+				var a := TAU * i / 10.0
+				_decal(px + cos(a) * 60, py + sin(a) * 60, 30, 14, 4.0, Color(isle.ink), 0)
+		"vortex":
+			ult_t = 2.6
+			ult_x = px
+			ult_y = py - 10
+		"freeze":
+			ult_t = 3.0
+			for o in en:
+				if absf(o.x - px) < 320 and absf(o.y - py) < 560:
+					o.stun = maxf(o.stun, 3.0)
+					o.slow = 3.5
+			_rays(px, py, 36, 40, 600, 1.0, Color(Data.WP.ice.col), 5)
+
+func _ult_tick(dt: float) -> void:
+	ult = minf(1.0, ult + dt * 0.006)
+	if ult_t <= 0:
+		return
+	ult_t -= dt
+	var dm := dmg_mul * _amp() * (1.0 + 0.1 * Data.scale(si))
+	match ult_kind:
+		"vortex":
+			ult_x = lerpf(ult_x, px, dt * 2.0)
+			ult_y = lerpf(ult_y, py, dt * 2.0)
+			if int(ult_t * 20) % 3 == 0:
+				_ring(ult_x, ult_y, 260, 20, 0.35, Color(ch.col, 0.8), 3)
+			for o in near(ult_x, ult_y, 280):
+				var v := Vector2(ult_x - o.x, ult_y - o.y)
+				var d := v.length()
+				if d < 280 and d > 1:
+					var fm := 0.2 if o.boss else 1.0
+					o.x += v.x / d * 220 * dt * fm
+					o.y += v.y / d * 220 * dt * fm
+					var c: float = o.hitcd.get("ult", 0.0)
+					if t > c:
+						o.hitcd["ult"] = t + 0.25
+						damage(o, 6.0 * dm, "ult", 0, 0)
+						heal(0.4)
+			if ult_t <= 0:
+				big_moment(ult_x, ult_y, ch.col, 0.6)
+				for o in near(ult_x, ult_y, 160):
+					damage(o, 30.0 * dm, "ult", 0, 0)
+					var v2 := Vector2(o.x - ult_x, o.y - ult_y).normalized()
+					o.kx += v2.x * 520
+					o.ky += v2.y * 520
+		"freeze":
+			if ult_t <= 0:
+				# shatter everything still frozen
+				Sfx.play("boom", 1.4)
+				big_moment(px, py, Color(Data.WP.ice.col), 0.6)
+				for o in en:
+					if o.stun > 0 and absf(o.x - px) < 340 and absf(o.y - py) < 580:
+						damage(o, 34.0 * dm, "ult", 0, 0)
+						_burst(o.x, o.y, 4, 160, Color(Data.WP.ice.col), 0.5, 2.5, 1)
 
 # ---------- slot lever ----------
 const PAY := [0, 1, 3, 5]
@@ -2067,11 +2407,13 @@ func grant(k: String, n: int) -> int:
 		var big := n == 3
 		if big:
 			jack += 1
-			slowmo = 0.9
-			flash = 0.7
-			flash_c = Color(1, 0.92, 0.7)
-			hitstop = 0.15
-			_ring(px, py, pr, 700, 1.1, Color(isle.acc), 10)
+			big_moment(px, py, Color(isle.acc), 1.0)
+			# coins of light raining outward
+			for i in 30:
+				var a := rng.randf() * TAU
+				var sp := rng.randf_range(160, 520)
+				_part(px, py, cos(a) * sp, sin(a) * sp - 120, rng.randf_range(0.6, 1.1), rng.randf_range(3, 5), Color(isle.acc), 1)
+			show_banner(tr("L_JACK"), tr("W_" + k), Color(isle.acc), 1.3)
 			Sfx.play("jack")
 			Store.buzz(90)
 		else:
@@ -2081,9 +2423,10 @@ func grant(k: String, n: int) -> int:
 			Sfx.play("jack", 0.8)
 		shake = 0.5 if big else 0.25
 	if W.w and tg == 6 and l < 6:
-		callout(tr("T_EVOLVE") + " " + tr("W_" + k + "_EV"))
-		slowmo = maxf(slowmo, 1.1)
-		_ring(px, py, pr, 800, 1.1, Color(W.col), 10)
+		big_moment(px, py, Color(W.col), 1.0)
+		_rays(px, py, 8, 10, 900, 1.2, Color(1, 1, 1, 0.8), 3)
+		show_banner(tr("T_EVOLVE"), tr("W_" + k + "_EV"), Color(W.col), 1.8)
+		Sfx.play("level", 0.8)
 	return tg - l
 
 func bot_pick(res: Array) -> String:
@@ -2102,6 +2445,8 @@ func bot_pick(res: Array) -> String:
 
 # ---------- bot (for balance measurement) ----------
 func _bot_dir() -> Vector2:
+	if ult_ready() and (near(px, py, 160).size() >= 14 or (boss != null and not boss.dead and boss.land <= 0)):
+		use_ult()
 	var v := Vector2.ZERO
 	for e in near(px, py, 190):
 		var d := Vector2(px - e.x, py - e.y)
@@ -2115,7 +2460,7 @@ func _bot_dir() -> Vector2:
 		if d.length() < 220:
 			v += d.normalized() * 1.2
 	for w in warns:
-		if w.k == "circle" or w.k == "land":
+		if w.k == "circle" or w.k == "land" or w.k == "strike":
 			var d := Vector2(px - w.x, py - w.y)
 			if d.length() < w.r + 30:
 				v += d.normalized() * 4.0
@@ -2179,11 +2524,26 @@ func _draw_all() -> void:
 	var line := Color(isle.line)
 	var acc := Color(isle.acc)
 	var red := Color(0.85, 0.3, 0.25)
+	# ground marks: scorch, frost, cracks
+	for d in decals:
+		var k: float = clampf(d[4] / d[5] * 2.0, 0.0, 1.0)
+		var c: Color = d[6]
+		var pts := PackedVector2Array()
+		for j in 10:
+			var a := TAU * j / 10.0
+			var wob := 0.85 + 0.15 * sin(a * 3.0 + d[0])
+			pts.append(Vector2(d[0] + cos(a) * d[2] * wob, d[1] + sin(a) * d[3] * wob))
+		if d[7] == 1:
+			ci_crack(d, c, k)
+		else:
+			draw_colored_polygon(pts, Color(c, c.a * 0.55 * k))
+	for a in acid:
+		_draw_acid(a)
 	# telegraphs
 	for w in warns:
 		var k: float = 1.0 - w.t / maxf(0.01, w.mx)
 		match w.k:
-			"circle", "land":
+			"circle", "land", "strike":
 				draw_circle(Vector2(w.x, w.y), w.r, Color(red, 0.12 + 0.2 * k))
 				draw_arc(Vector2(w.x, w.y), w.r, 0, TAU, 40, Color(red, 0.8), 2.0)
 				draw_arc(Vector2(w.x, w.y), w.r * (1.0 - k), 0, TAU, 32, Color(red, 0.6), 1.5)
@@ -2354,6 +2714,34 @@ func _draw_over(ci: CanvasItem) -> void:
 			_:
 				ci.draw_circle(pos, p.r, Color(c, 0.35))
 				ci.draw_circle(pos, p.r * 0.55, c)
+	if ult_t > 0 and ult_kind == "vortex":
+		for i in 3:
+			ci.draw_arc(Vector2(ult_x, ult_y), 40 + i * 50 + fmod(t * 120.0, 50.0), t * 4.0 + i, t * 4.0 + i + 4.0, 24, Color(ch.col, 0.7 - i * 0.2), 4.0 - i)
+		ci.draw_circle(Vector2(ult_x, ult_y), 14, Color(ch.col, 0.8))
+	# boss shells breaking apart
+	for d in dying:
+		if d.t > 0:
+			var sh: PackedVector2Array = shape_cache[d.sh] if shape_cache.has(d.sh) else shape_cache[9]
+			ci.draw_set_transform(Vector2(d.x + randf_range(-3, 3), d.y + randf_range(-3, 3)), 0.0, Vector2(d.r * d.face, d.r))
+			var wf: float = 0.5 + 0.5 * sin(d.t * 40.0)
+			ci.draw_colored_polygon(sh, ink.lerp(Color.WHITE, wf))
+			ci.draw_set_transform(Vector2.ZERO)
+	# light rays of big moments
+	for r in rays:
+		var k: float = 1.0 - r[5] / r[6]
+		var rad: float = lerpf(r[3], r[4], 1.0 - pow(1.0 - k, 2.5))
+		var c: Color = Color(r[7], (1.0 - k) * 0.75)
+		for i in int(r[2]):
+			var a: float = r[9] + TAU * i / r[2]
+			var dir := Vector2(cos(a), sin(a))
+			var nrm := Vector2(-dir.y, dir.x)
+			var p0 := Vector2(r[0], r[1]) + dir * rad * 0.35
+			var p1 := Vector2(r[0], r[1]) + dir * rad
+			var w: float = r[8] * (1.0 - k * 0.5)
+			ci.draw_colored_polygon(PackedVector2Array([p0 - nrm * w * 0.3, p1 - nrm * w * 0.1, p1 + nrm * w * 0.1, p0 + nrm * w * 0.3]), c)
+	for l in lines:
+		var k: float = l[2] / l[3]
+		ci.draw_line(l[0], l[1], Color(l[4], l[4].a * k), l[5])
 	# lightning
 	for a in arcs:
 		var pts: Array = a[0]
@@ -2383,6 +2771,30 @@ func _draw_over(ci: CanvasItem) -> void:
 		var a: float = minf(1.0, tx[4] * 3.0)
 		ci.draw_string(font, Vector2(tx[0] - 100, tx[1]), tx[2], HORIZONTAL_ALIGNMENT_CENTER, 200, tx[5], Color(tx[3], a))
 
+
+func _draw_acid(a: Dictionary) -> void:
+	var c := Color(Data.WP.acid.col)
+	var k: float = clampf(a.life / 0.4, 0.0, 1.0) * clampf((a.mx - a.life) / 0.2 + 0.3, 0.0, 1.0)
+	var pts := PackedVector2Array()
+	for j in 14:
+		var an := TAU * j / 14.0
+		var wob := 0.88 + 0.12 * sin(an * 3.0 + t * 2.0 + a.x)
+		pts.append(Vector2(a.x + cos(an) * a.r * wob, a.y + sin(an) * a.r * 0.62 * wob))
+	draw_colored_polygon(pts, Color(c, 0.28 * k))
+	var q := pts.duplicate()
+	q.append(pts[0])
+	draw_polyline(q, Color(c, 0.8 * k), 1.5)
+	if not low_q:
+		for j in 3:
+			var bt := fmod(t * 1.3 + j * 0.37 + a.x * 0.01, 1.0)
+			var bx: float = a.x + sin(j * 2.1 + a.y) * a.r * 0.5
+			draw_arc(Vector2(bx, a.y - bt * 10.0), 2.0 + bt * 3.0, 0, TAU, 8, Color(c, (1.0 - bt) * k), 1.2)
+
+func ci_crack(d: Array, c: Color, k: float) -> void:
+	var p := Vector2(d[0], d[1])
+	var a := float(d[0]) * 0.1
+	draw_line(p, p + Vector2(cos(a), sin(a)) * d[2], Color(c, 0.6 * k), 2.0)
+	draw_line(p, p + Vector2(cos(a + 2.2), sin(a + 2.2)) * d[2] * 0.7, Color(c, 0.6 * k), 1.5)
 
 func _chev(ci: CanvasItem, c: Vector2, a: float, s: float, col: Color) -> void:
 	var f := Vector2(cos(a), sin(a))

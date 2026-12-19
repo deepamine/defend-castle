@@ -78,6 +78,7 @@ const WP := {
 	boomer={w=1, col=Color("f0b030"), pair="wing"},
 	gust={w=1, col=Color("bfe6ff"), pair="lens"},
 	mark={w=1, col=Color("d8482e"), pair="amp"},
+	acid={w=1, col=Color("a8b86a"), pair="lens"},
 	throw={w=1, col=Color("9aa86a"), pair="amp", hero_only=1},
 	flock={w=1, col=Color("2f7bff"), pair="coil", hero_only=1},
 	armor={w=0, max=5, col=Color("c8b088")},
@@ -128,13 +129,13 @@ const STAGES := [
 	# Namsan (4)
 	{i=1, t="n", ter="", len=55, u={w=["frost"], tw=["twall"], e=["shield"], ev=["supply"]}},
 	{i=1, t="n", ter="ruins", len=60, u={w=["flame"], g=["engine"], e=["dash", "eng"], ev=["fog"]}},
-	{i=1, t="e", ter="narrow", len=60, u={g=["scope"], e=["line"]}},
+	{i=1, t="e", ter="narrow", len=60, u={g=["scope"], e=["line"], ev=["tide"]}},
 	{i=1, t="b", ter="", len=65, u={tw=["tpost"], g=["armor"]}},
 	# Bugak (5)
 	{i=2, t="n", ter="", len=60, u={w=["lance"], e=["guard"], ev=["bounty"]}},
-	{i=2, t="n", ter="ruins", len=60, u={w=["disc"], g=["wing"], e=["trap"]}},
+	{i=2, t="n", ter="ruins", len=60, u={w=["disc"], g=["wing"], e=["trap"], ev=["strike"]}},
 	{i=2, t="n", ter="mines", len=60, u={e=["ringer", "shoot"]}},
-	{i=2, t="e", ter="", len=65, u={g=["lens"], e=["cmd"]}},
+	{i=2, t="e", ter="", len=65, u={w=["acid"], g=["lens"], e=["cmd"], ev=["cage"]}},
 	{i=2, t="b", ter="ruins", len=70, u={}},
 	# Gwanak (5)
 	{i=3, t="n", ter="water", len=60, u={w=["boomer"], e=["blink"]}},
