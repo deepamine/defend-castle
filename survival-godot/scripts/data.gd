@@ -234,7 +234,7 @@ func scale(si: int) -> float:
 	if st.ter == "narrow":
 		s *= 0.88
 	# per-island trim after bot measurements (Dobong ran harder than Bukhan; Sky is the finale)
-	s *= [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 1.0, 0.95][st.i]
+	s *= [1.0, 1.0, 1.0, 1.12, 1.15, 1.15, 1.05, 1.08, 1.0][st.i]
 	return s
 
 func rate(si: int) -> float:

@@ -678,6 +678,8 @@ var tide_done := false
 var boss_end_wait := 0.0
 var cam_focus := Vector2.INF
 var wall_bot := false
+var wall_combo := 0
+var wall_last := -9.0
 var fog := 0.0
 var bounty: En = null
 
@@ -1086,22 +1088,8 @@ func _enemies(dt: float) -> void:
 		else:
 			nx = clampf(nx, A.position.x, A.end.x)
 			ny = clampf(ny, A.position.y, A.end.y)
-		if hit_wall and ks > 150.0:
-			var wd := (6.0 + ks * 0.035) * wall_m * dmg_mul
-			if e.boss:
-				wd *= 2.0
-			damage(e, wd, "wall", 0.0, 0.0)
-			wall_hits += 1
-			e.kx *= -0.35
-			e.ky *= -0.35
-			e.stun = maxf(e.stun, 0.25)
-			_ring(nx, ny, 4, 26 + ks * 0.04, 0.3, Color(isle.acc), 3)
-			_burst(nx, ny, 5, 140, Color(isle.mk2), 0.35, 2.5, 1)
-			Sfx.play("wall", 1.0 + randf() * 0.2)
-			shake = minf(1.0, shake + 0.08)
-			if wall_hits == 1:
-				callout(tr("T_WALLHIT"))
-			_text(nx, ny - 14, str(int(wd)), Color(isle.acc), 15)
+		if hit_wall and ks > 110.0:
+			_wall_hit(e, nx, ny, ks, wall_m)
 		# bowling: fast flying enemies hit others
 		if ks > 220.0:
 			for o in near(nx, ny, e.r + 16):
@@ -1180,6 +1168,46 @@ func _near_wall(x: float, y: float, r: float) -> bool:
 	if x - r < A.position.x + 2 or x + r > A.end.x - 2 or y - r < A.position.y + 2 or y + r > A.end.y - 2:
 		return true
 	return wall_cells.has(int(floor(x / 48.0)) * 4099 + int(floor(y / 48.0)))
+
+## A bot slamming into stone: the core hit of the game. Scales with the stage so it stays worth it late,
+## takes a share of the bot's health, shakes its neighbours, feeds the ultimate and chains into a combo.
+func _wall_hit(e: En, x: float, y: float, ks: float, wall_m: float) -> void:
+	var sc := 0.6 + 0.4 * Data.scale(si)
+	var wd := (8.0 + ks * 0.05) * sc * wall_m * dmg_mul
+	if e.boss:
+		wd *= 2.0
+	else:
+		wd += e.mhp * 0.12 * wall_m
+	damage(e, wd, "wall", 0.0, 0.0)
+	wall_hits += 1
+	wall_combo = wall_combo + 1 if t - wall_last < 1.5 else 1
+	wall_last = t
+	ult = minf(1.0, ult + 0.012)
+	e.kx *= -0.3
+	e.ky *= -0.3
+	e.stun = maxf(e.stun, 0.6)
+	# shock: neighbours of the impact get hurt and stagger
+	for o in near(x, y, 40):
+		if o != e and not o.dead and Vector2(o.x - x, o.y - y).length() < 40 + o.r:
+			damage(o, wd * 0.45, "wall", 0.0, 0.0)
+			o.stun = maxf(o.stun, 0.3)
+	var big := ks > 300.0
+	_ring(x, y, 4, 30 + ks * 0.06, 0.32, Color(isle.acc), 4 if big else 3)
+	_rays(x, y, 8, e.r * 0.6, e.r + 30 + ks * 0.04, 0.25, Color(1, 1, 1, 0.95), 5 if big else 3)
+	_burst(x, y, 8, 180, Color(isle.mk2), 0.45, 3, 1)
+	_decal(x, y, 16 + ks * 0.02, 8, 5.0, Color(isle.ink), 1)
+	Sfx.play("wall", 1.0 + randf() * 0.2)
+	shake = minf(1.0, shake + (0.16 if big else 0.08))
+	if big:
+		hitstop = maxf(hitstop, 0.03)
+		Store.buzz(12)
+	if wall_hits == 1:
+		callout(tr("T_WALLHIT"))
+	_text(x, y - 16, str(int(wd)) + "!", Color(isle.acc), 18 if big else 15)
+	if wall_combo >= 3:
+		_text(px, py - 46, "x%d" % wall_combo, Color(isle.acc), 16 + mini(12, wall_combo))
+	if rng.randf() < 0.3:
+		_drop(x, y, 0, 2)
 
 func _nearest_tw(x: float, y: float) -> Tw:
 	var best: Tw = null
