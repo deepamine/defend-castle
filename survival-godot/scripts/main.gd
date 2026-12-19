@@ -1018,6 +1018,21 @@ func _run_fx() -> void:
 	await _shot("fx1_boss_arrive")
 	await get_tree().create_timer(1.25).timeout
 	await _shot("fx2_boss_land")
+	# a wall hit up close: three bots thrown into the nearest stone
+	var best := Rect2()
+	var bd := 1e9
+	for w in game.walls:
+		var R: Rect2 = w
+		var dd := R.get_center().distance_squared_to(Vector2(game.px, game.py))
+		if dd < bd and R.size.y < 600:
+			bd = dd
+			best = R
+	for i in 3:
+		var e = game._spawn_at("shield", best.get_center().x - 70 - i * 18, best.get_center().y + (i - 1) * 16)
+		e.kx = 620.0
+		e.ky = 0.0
+	await get_tree().create_timer(0.12).timeout
+	await _shot("fx2b_wallhit")
 	await get_tree().create_timer(2.0).timeout
 	game.ult = 1.0
 	game.use_ult()

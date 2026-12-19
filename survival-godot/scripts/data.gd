@@ -248,7 +248,7 @@ func _test_mul() -> float:
 	return _tm
 
 # enemy hit strength per island (bot balance pass 9: mid upgrades won nearly every stage on islands 4-7)
-const ISLE_DMG := [1.0, 1.0, 1.05, 1.65, 1.8, 2.1, 2.2, 1.15, 1.2]
+const ISLE_DMG := [1.0, 1.0, 1.05, 1.8, 1.95, 2.25, 2.3, 1.35, 1.3]
 var _rm := -1.0
 var _dm := -1.0
 func test_arg(key: String) -> float:

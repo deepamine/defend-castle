@@ -2062,6 +2062,7 @@ func _pickups(dt: float) -> void:
 		pneed = _need()
 		Sfx.play("level")
 		_ring(px, py, pr, 90, 0.4, Color(isle.acc), 4)
+		_rays(px, py, 12, pr, 110, 0.4, Color(isle.acc), 4)
 		want_slot.emit(1)
 
 # ---------- telegraphs (boss attacks, meteors, dash lines) ----------
@@ -3141,7 +3142,9 @@ class EnemyLayer extends Node2D:
 				continue
 			counts[k] = i + 1
 			var y: float = e.y + (-e.land * 260.0 if e.land > 0 else 0.0)
-			var sx: float = e.r * e.face
+			# hit squash: wider and flatter for a moment when struck
+			var sq: float = e.flash
+			var sx: float = e.r * e.face * (1.0 + 0.28 * sq)
 			var o := i * 12
 			var lc: Color = acc if (e.elite or e.boss) else line
 			var bc: Color = ink
@@ -3151,9 +3154,10 @@ class EnemyLayer extends Node2D:
 				bc = bc.lerp(Color.WHITE, e.flash * 0.7)
 			var A: PackedFloat32Array = ob[k]
 			var B: PackedFloat32Array = bb[k]
-			A[o] = sx; A[o + 1] = 0.0; A[o + 3] = e.x; A[o + 4] = 0.0; A[o + 5] = e.r; A[o + 7] = y
+			var sy: float = e.r * (1.0 - 0.2 * sq)
+			A[o] = sx; A[o + 1] = 0.0; A[o + 3] = e.x; A[o + 4] = 0.0; A[o + 5] = sy; A[o + 7] = y
 			A[o + 8] = lc.r; A[o + 9] = lc.g; A[o + 10] = lc.b; A[o + 11] = 0.9
-			B[o] = sx; B[o + 1] = 0.0; B[o + 3] = e.x; B[o + 4] = 0.0; B[o + 5] = e.r; B[o + 7] = y
+			B[o] = sx; B[o + 1] = 0.0; B[o + 3] = e.x; B[o + 4] = 0.0; B[o + 5] = sy; B[o + 7] = y
 			B[o + 8] = bc.r; B[o + 9] = bc.g; B[o + 10] = bc.b; B[o + 11] = 1.0
 			if ne < 700:
 				var q := ne * 12
