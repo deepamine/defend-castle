@@ -733,6 +733,10 @@ func _run_bot() -> void:
 	for si in range(a, b + 1):
 		if auto_up:
 			Store.up = _auto_ups(si)
+			if args.has("ups"):
+				for kv in str(args.ups).split(","):
+					var p := kv.split(":")
+					Store.up[p[0]] = int(p[1])
 		for r in runs:
 			var g := GameScript.new()
 			add_child(g)
@@ -776,7 +780,7 @@ func _auto_ups(si: int) -> Dictionary:
 	for j in si:
 		parts += reward_for(j, true, 250, Data.STAGES[j].t == "b")
 	var u := {}
-	var order := ["rev", "hp", "dmg", "start", "hp", "dmg", "rr", "mag", "spd", "hp", "dmg", "twc", "rr", "mag", "hp", "dmg", "spd", "hp", "dmg", "hp", "dmg", "hp", "dmg"]
+	var order := ["hp", "dmg", "hp", "dmg", "rev", "rr", "mag", "start", "spd", "hp", "dmg", "twc", "rr", "mag", "hp", "dmg", "spd", "hp", "dmg", "hp", "dmg", "hp", "dmg"]
 	var mx := {}
 	for x in Data.UPS:
 		mx[x.k] = x.max

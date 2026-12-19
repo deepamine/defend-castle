@@ -101,7 +101,7 @@ const UPS := [
 ]
 
 func up_cost(k: String, lv: int) -> int:
-	return int(round(35.0 * pow(1.6, lv) * (1.6 if k in ["rev", "start"] else 1.0)))
+	return int(round(35.0 * pow(1.6, lv) * (5.0 if k in ["rev", "start"] else 1.0)))
 
 # ---------- islands ----------
 # hue family: base (most of the screen), mk/mk2 (ground shapes), line (thin ink lines), acc (one accent)
@@ -248,7 +248,7 @@ func _test_mul() -> float:
 	return _tm
 
 # enemy hit strength per island (bot balance pass 9: mid upgrades won nearly every stage on islands 4-7)
-const ISLE_DMG := [1.0, 1.0, 1.05, 1.65, 1.8, 1.9, 2.0, 1.15, 1.25]
+const ISLE_DMG := [1.0, 1.0, 1.05, 1.65, 1.8, 2.1, 2.2, 1.15, 1.2]
 var _rm := -1.0
 var _dm := -1.0
 func test_arg(key: String) -> float:

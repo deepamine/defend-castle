@@ -464,7 +464,7 @@ func step(dt: float) -> void:
 	if php <= 0:
 		if rev > 0:
 			rev -= 1
-			php = pmax * 0.3
+			php = pmax * 0.25
 			pinv = 2.0
 			_ring(px, py, 10, 300, 0.7, Color(1, 1, 1, 0.8), 6)
 			_knock_all(260, 600)
