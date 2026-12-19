@@ -1,4 +1,3 @@
-BOT {"hero":"aida","hp_min":1.0,"jack":1,"kills":183,"len":55,"lv":5,"maxen":57,"ms":1080,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"win":true}
-BOT {"hero":"aida","hp_min":0.04,"jack":1,"kills":242,"len":70,"lv":7,"maxen":110,"ms":6506,"si":12,"stage":"3-5","t":53.8,"timeout":false,"up":"mid","wall":16,"win":false}
-BOT {"hero":"aida","hp_min":0.44,"jack":0,"kills":487,"len":65,"lv":9,"maxen":119,"ms":8215,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":3,"win":true}
-BOT {"hero":"aida","hp_min":0.05,"jack":0,"kills":373,"len":65,"lv":9,"maxen":165,"ms":9050,"si":30,"stage":"7-3","t":65.0,"timeout":false,"up":"mid","wall":60,"win":true}
+BOT {"hero":"aida","hp_min":0.99,"jack":1,"kills":177,"len":55,"lv":4,"maxen":64,"ms":1025,"si":4,"stage":"2-1","t":55.0,"timeout":false,"up":"mid","wall":0,"wallbot":false,"win":true}
+BOT {"hero":"aida","hp_min":0.04,"jack":0,"kills":152,"len":70,"lv":6,"maxen":96,"ms":1877,"si":12,"stage":"3-5","t":40.2,"timeout":false,"up":"mid","wall":26,"wallbot":false,"win":false}
+BOT {"hero":"aida","hp_min":0.11,"jack":0,"kills":495,"len":65,"lv":9,"maxen":103,"ms":3286,"si":20,"stage":"5-3","t":65.0,"timeout":false,"up":"mid","wall":21,"wallbot":false,"win":true}

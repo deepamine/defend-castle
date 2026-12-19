@@ -473,6 +473,13 @@ func step(dt: float) -> void:
 			_end(false)
 			return
 	minhp = minf(minhp, php / pmax)
+	# the last ten seconds: banner, red frame, the surge
+	if S.len - t <= 10.0 and not tip_shown.has("last10") and not over:
+		tip_shown["last10"] = true
+		show_banner(tr("T_LAST10"), Data.label(si), Color(0.85, 0.3, 0.25), 1.4)
+		frame_glow = 1.0
+		frame_c = Color(0.85, 0.3, 0.25)
+		Sfx.play("warn", 1.3, -4.0)
 	if si <= 1 and wall_hits == 0 and t > 10.0 and not tip_shown.has("wall_hint"):
 		tip_shown["wall_hint"] = true
 		callout(tr("T_WALL_HINT"))

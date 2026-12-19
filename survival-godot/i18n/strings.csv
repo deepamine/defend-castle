@@ -304,3 +304,4 @@ EV_cage,돌담 우리가 솟았어요. 빈틈으로 나가거나 벽치기를 �
 EVN_tide,사건: 물결,Event: Rising tide,事件：漲潮,イベント：満ち潮
 EVN_strike,사건: 폭격,Event: Airstrike,事件：轟炸,イベント：爆撃
 EVN_cage,사건: 우리,Event: Cage,事件：牢籠,イベント：檻
+T_LAST10,마지막 10초,Last 10 seconds,最後 10 秒,残り10秒

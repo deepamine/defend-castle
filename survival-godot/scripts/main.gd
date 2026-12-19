@@ -1338,6 +1338,12 @@ class Hud extends Control:
 			draw_rect(Rect2(x0, top + 58, bw, 5), Color(K2.DARK, 0.8))
 			draw_rect(Rect2(x0, top + 58, bw * clampf(float(g.pxp) / g.pneed, 0, 1), 5), K2.INK)
 		draw_string(f, Vector2(x0, top + 86), tr("L_LV") % g.plv + "   " + tr("L_SCRAP") % g.scrap, HORIZONTAL_ALIGNMENT_LEFT, bw, 17, K2.DIM)
+		# countdown in the final seconds
+		var left: float = st.len - g.t
+		if left <= 5.0 and left > 0 and not g.over:
+			var fr: float = left - floor(left)
+			var cs := int(60 + 30 * fr)
+			draw_string(f, Vector2(0, size.y * 0.2), str(int(ceil(left))), HORIZONTAL_ALIGNMENT_CENTER, size.x, cs, Color(0.9, 0.4, 0.32, 0.35 + 0.5 * fr))
 		# callout
 		if g.call_t > 0:
 			var a: float = minf(1.0, g.call_t * 2.0)
