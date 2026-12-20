@@ -109,6 +109,9 @@ func _ready() -> void:
 	if args.has("firstmin"):
 		_run_firstmin.call_deferred()
 		return
+	if args.has("wallhint"):
+		_run_wallhint.call_deferred()
+		return
 	if args.has("resumetest"):
 		_run_resumetest.call_deferred()
 		return
@@ -511,7 +514,7 @@ func start_stage(si: int, hero := "", resuming := false) -> void:
 	game.want_slot.connect(_on_slot)
 	_build_hud()
 	var capture := false
-	for a in ["movie", "store", "fx", "shots", "ults", "firstmin", "resumetest", "soak"]:
+	for a in ["movie", "store", "fx", "shots", "ults", "firstmin", "wallhint", "resumetest", "soak"]:
 		if args.has(a):
 			capture = true
 	if game.pend > 0 and not resuming and not capture:
@@ -1265,6 +1268,31 @@ func _run_firstmin() -> void:
 	await _shot("m4_boss_landed")
 	get_tree().quit()
 
+func _run_wallhint() -> void:
+	# 1-1 before any wall hit: the stone glow and the see-through bot slamming into it, with the hint text
+	shots_dir = args.wallhint
+	Store.snd = false
+	Store.seen_tips = {"moved": true, "move": true, "slot": true, "first_wall": true}
+	Store.lang_chosen = true
+	start_stage(0, "romi")
+	game.pend = 0
+	await get_tree().process_frame
+	_close_overlay()
+	game.want_slot.disconnect(_on_slot)
+	for target in [11.38, 11.56]:
+		while game.t < target - 0.02:
+			game.step(GameScript.STEP)
+			game.wall_hits = 0
+			game.php = game.pmax
+		if game.call_t <= 0.0:
+			game.callout(tr("T_WALL_HINT"), 3.2)
+		game.paused = true
+		game._cam_update(0.016)
+		game.redraw()
+		await _shot("wallhint_%s" % ("flight" if target < 11.5 else "slam"))
+		game.paused = false
+	get_tree().quit()
+
 func _run_resumetest() -> void:
 	# play 1-4 into the boss fight, snapshot, throw the game away, resume, compare
 	shots_dir = args.resumetest
@@ -1721,6 +1749,21 @@ class Icons extends RefCounted:
 # ---------- HUD drawing ----------
 class Hud extends Control:
 	var main
+
+	# a long callout (wider than mw at 22) splits into two lines at its sentence break rather than running to the screen edges
+	func _callout_lines(f: Font, txt: String, mw: float) -> Array:
+		if f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x <= mw:
+			return [txt]
+		for sep in [". ", ": ", "。", "，", "、", ", "]:
+			var at := txt.find(sep)
+			if at > txt.length() / 5 and at < txt.length() - 2:
+				return [txt.substr(0, at + sep.length()).strip_edges(), txt.substr(at + sep.length()).strip_edges()]
+		var mid := txt.length() / 2
+		var sp := txt.find(" ", mid)
+		if sp < 0:
+			sp = mid
+		return [txt.substr(0, sp).strip_edges(), txt.substr(sp).strip_edges()]
+
 	func _draw() -> void:
 		var g = main.game
 		if g == null:
@@ -1808,13 +1851,24 @@ class Hud extends Control:
 		if g.call_t > 0:
 			var a: float = minf(1.0, g.call_t * 2.0)
 			var y := size.y * 0.3
-			draw_rect(Rect2(0, y - 34, W, 52), Color(K2.DARK, 0.55 * a))
-			draw_line(Vector2(0, y - 34), Vector2(W, y - 34), Color(I.acc, a), 1.0)
-			draw_line(Vector2(0, y + 18), Vector2(W, y + 18), Color(I.acc, a), 1.0)
-			var fs := 26
-			while fs > 14 and f.get_string_size(g.call_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > W - 24:
+			# wide side margins: phone edges (rounded corners, an embedding frame) can hide the outer pixels
+			var mw := W - 64
+			var lines := _callout_lines(f, g.call_text, W * 0.72)
+			var fs := 26 if lines.size() == 1 else 22
+			var widest := func(n: int) -> float:
+				var m := 0.0
+				for ln in lines:
+					m = maxf(m, f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x)
+				return m
+			while fs > 13 and widest.call(fs) > mw:
 				fs -= 1
-			draw_string(f, Vector2(12, y), g.call_text, HORIZONTAL_ALIGNMENT_CENTER, W - 24, fs, Color(K2.INK, a))
+			var lh := fs + 8.0
+			var extra := lh * (lines.size() - 1)
+			draw_rect(Rect2(0, y - 34, W, 52 + extra), Color(K2.DARK, 0.55 * a))
+			draw_line(Vector2(0, y - 34), Vector2(W, y - 34), Color(I.acc, a), 1.0)
+			draw_line(Vector2(0, y + 18 + extra), Vector2(W, y + 18 + extra), Color(I.acc, a), 1.0)
+			for li in lines.size():
+				draw_string(f, Vector2(32, y + li * lh), lines[li], HORIZONTAL_ALIGNMENT_CENTER, mw, fs, Color(K2.INK, a))
 		# boss off-screen arrow
 		if g.boss != null and not g.boss.dead:
 			var vp := get_viewport_rect().size

@@ -494,7 +494,7 @@ func step(dt: float) -> void:
 		Sfx.play("warn", 1.3, -4.0)
 	if si <= 1 and wall_hits == 0 and t > 10.0 and not tip_shown.has("wall_hint"):
 		tip_shown["wall_hint"] = true
-		callout(tr("T_WALL_HINT"))
+		callout(tr("T_WALL_HINT"), 3.2)
 	if S.t == "b" and boss_dead and dying.is_empty() and t > boss_at + 2.0:
 		boss_end_wait += dt
 		if boss_end_wait > 1.6:
@@ -593,9 +593,9 @@ func _end(win: bool) -> void:
 	var info := {win = win, boss = boss_dead, t = t, kills = kills, lv = plv, wall = wall_hits, si = si, minhp = minhp, jack = jack, dmg = dmg_by}
 	ended.emit(win, info)
 
-func callout(s: String) -> void:
+func callout(s: String, dur := 1.4) -> void:
 	call_text = s
-	call_t = 1.4
+	call_t = dur
 
 # ---------- player ----------
 func _player(dt: float) -> void:
@@ -1348,6 +1348,8 @@ func _wall_hit(e: En, x: float, y: float, ks: float, wall_m: float) -> void:
 		hitstop = maxf(hitstop, 0.03)
 		Store.buzz(12)
 	if wall_hits == 1:
+		if call_text == tr("T_WALL_HINT"):
+			call_t = 0.0
 		if not Store.seen_tips.has("first_wall") and not bot:
 			Store.seen_tips["first_wall"] = true
 			big_moment(x, y, Color(isle.acc), 0.55)
@@ -2878,6 +2880,15 @@ func _bot_dir() -> Vector2:
 	return v.limit_length(1.0)
 
 # ---------- drawing ----------
+## the see-through bot of the first-island wall demo
+func _ghost(ci: CanvasItem, sh: PackedVector2Array, pos: Vector2, rot: float, sc: Vector2, fill: Color, edge: Color) -> void:
+	ci.draw_set_transform(pos, rot, sc)
+	ci.draw_colored_polygon(sh, fill)
+	var ring := sh.duplicate()
+	ring.append(sh[0])
+	ci.draw_polyline(ring, edge, 1.5 / sc.x)
+	ci.draw_set_transform(Vector2.ZERO)
+
 func _draw() -> void:
 	var td := Time.get_ticks_usec()
 	_draw_all()
@@ -3109,8 +3120,9 @@ func _draw_over(ci: CanvasItem) -> void:
 			ci.draw_arc(Vector2(ult_x, ult_y), 40 + i * 50 + fmod(t * 120.0, 50.0), t * 4.0 + i, t * 4.0 + i + 4.0, 24, Color(ch.col, 0.7 - i * 0.2), 4.0 - i)
 		ci.draw_circle(Vector2(ult_x, ult_y), 14, Color(ch.col, 0.8))
 	if perf_mode: _pm("first_islands_the_")
-	# first islands: the nearest stone pulses and an arrow shows a bot flying into it
-	if si <= 1 and wall_hits < 3 and t > 5.0 and not bot:
+	# first islands, until the first wall hit: the nearest stone glows softly and a see-through bot
+	# shows the trick on a loop: kicked from the player's side, it slams into the stone and bursts
+	if si <= 1 and wall_hits == 0 and t > 5.0 and not bot:
 		var best := Rect2()
 		var bd := 1e9
 		for w in walls:
@@ -3122,22 +3134,49 @@ func _draw_over(ci: CanvasItem) -> void:
 				bd = dd
 				best = R
 		if bd < 1e9:
-			var pulse := 0.5 + 0.5 * sin(t * 6.0)
-			ci.draw_rect(best.grow(4 + pulse * 4), Color(acc, 0.5 + 0.5 * pulse), false, 3.0)
-			var e0 := _nearest(best.get_center().x, best.get_center().y, 260)
-			if e0 != null:
-				var a := Vector2(e0.x, e0.y)
-				var b := best.get_center()
-				var d := (b - a)
-				var L := d.length()
-				if L > 30:
-					var n := d / L
-					var tip := a + n * (L - best.size.length() * 0.35)
-					for i in 5:
-						var q := a.lerp(tip, (i + fmod(t * 2.0, 1.0)) / 5.0)
-						ci.draw_circle(q, 3, Color(acc, 0.8))
-					var side := Vector2(-n.y, n.x)
-					ci.draw_colored_polygon(PackedVector2Array([tip + n * 10, tip - n * 6 + side * 8, tip - n * 6 - side * 8]), acc)
+			var ph := fmod(t - 5.0, 1.5)
+			var hitk := clampf(1.0 - (ph - 0.5) / 0.4, 0.0, 1.0) if ph >= 0.5 else 0.0
+			# soft glow hugging the stone: a few faint outlines, breathing slowly, brighter on impact
+			var br := 0.75 + 0.25 * sin(t * 2.4)
+			for i in 3:
+				ci.draw_rect(best.grow(2.0 + i * 3.0), Color(acc, (0.34 - i * 0.1) * br + hitk * (0.4 - i * 0.1)), false, 2.5)
+			var c0 := best.get_center()
+			var h := best.size * 0.5
+			var u := Vector2(px, py) - c0
+			if u.length() < 1.0:
+				u = Vector2(0, 1)
+			u = u.normalized()
+			var te := minf(h.x / maxf(absf(u.x), 0.001), h.y / maxf(absf(u.y), 0.001))
+			var edge := c0 + u * te
+			var gr := 14.0
+			var hit := edge + u * gr
+			var start := edge + u * 100.0
+			var rot := u.angle() - PI / 2.0
+			var sh0: PackedVector2Array = shape_cache[0]
+			var gcol := Color(ink, 0.42)
+			var gline := Color(1, 1, 1, 0.6)
+			if ph < 0.2:
+				# the kick: a short arc behind the bot, on the player's side
+				var k := ph / 0.2
+				ci.draw_arc(start + u * 20.0, 15.0 + k * 6.0, (-u).angle() - 0.9, (-u).angle() + 0.9, 10, Color(1, 1, 1, 0.55 * (1.0 - k)), 3.0)
+				_ghost(ci, sh0, start, rot, Vector2(gr, gr), gcol, gline)
+			elif ph < 0.5:
+				# flying fast into the stone, with speed lines
+				var k := (ph - 0.2) / 0.3
+				var q := start.lerp(hit, k * k)
+				for j in 3:
+					var off := Vector2(-u.y, u.x) * (j - 1) * 6.0
+					ci.draw_line(q + u * (gr + 2.0) + off, q + u * (gr + 10.0 + 22.0 * k) + off, Color(1, 1, 1, 0.35), 2.0)
+				_ghost(ci, sh0, q, rot, Vector2(gr, gr), gcol, gline)
+			elif ph < 0.9:
+				# the slam: the bot squashes and flashes, a ring and sparks burst from the stone
+				var k := (ph - 0.5) / 0.4
+				_ghost(ci, sh0, hit, rot, Vector2(gr * 1.35, gr * 0.6), Color(1, 1, 1, 0.8 * (1.0 - k)) if k < 0.35 else Color(gcol, gcol.a * (1.0 - k)), Color(gline, gline.a * (1.0 - k)))
+				ci.draw_arc(edge, 10.0 + k * 40.0, 0, TAU, 24, Color(acc, 0.95 * (1.0 - k)), 4.0)
+				for j in 9:
+					var aa := u.angle() + (j - 4) * 0.36
+					var dv := Vector2(cos(aa), sin(aa))
+					ci.draw_line(edge + dv * (8.0 + k * 20.0), edge + dv * (20.0 + k * 34.0), Color(1, 1, 1, 0.9 * (1.0 - k)), 2.5)
 	if perf_mode: _pm("boss_shells_breaki")
 	# boss shells breaking apart
 	for d in dying:
