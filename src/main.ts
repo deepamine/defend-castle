@@ -9,7 +9,9 @@ import type { ShareInfo } from './share';
 import * as save from './save';
 import { draw, resizeRender, setTheme } from './render';
 import { play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
+import { t, fillStatic } from './content/texts';
 
+fillStatic();
 const game = new Game();
 const root = document.getElementById('game')!;
 const cv = document.getElementById('cv') as HTMLCanvasElement;
@@ -76,12 +78,11 @@ function button(label: string, onClick: () => void, cls = '') {
   return b;
 }
 const starRow = (n: number, cls = '') => `<div class="stars ${cls}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</div>`;
-const goalTexts = (st: StageDef) => ['성 지키기', `성 체력 ${Math.round(st.hpGoal * 100)}% 이상`, `최대 콤보 ${st.comboGoal} 이상`];
+const goalTexts = (st: StageDef) => [t('goals.survive'), t('goals.hp', { pct: Math.round(st.hpGoal * 100) }), t('goals.combo', { n: st.comboGoal })];
 const kindsOf = (st: StageDef) => {
   const k = new Set<string>();
   for (const w of st.waves) for (const [id, f] of Object.entries(w.mix)) if (f) k.add(id);
-  const icon: Record<string, string> = { basic: '🧍 졸개', balloon: '🎈 풍선병', heavy: '🛡️ 중갑병' };
-  return [...k].map((id) => icon[id]).concat(st.boss ? ['👹 거인'] : []).join(', ');
+  return [...k].map((id) => t(`enemies.${id}`)).concat(st.boss ? [t('enemies.giant')] : []).join(', ');
 };
 
 let toastT = 0;
@@ -129,24 +130,24 @@ function showOverlay(p: Phase) {
   if (p === 'title') {
     overlay.className = 'top';
     overlay.innerHTML = `
-      <h1 class="title">집어던져!<br>성주<small>(가제)</small></h1>
-      <p class="sub">다가오는 적을 손가락으로 집어<br>높이 던지고 떨어뜨려 성을 지키세요.<br>던진 적으로 다른 적을 쓰러뜨리면 콤보!<br>성 안에 떨어뜨리면 아군이 됩니다.</p>`;
-    overlay.append(button(save.totalStars() ? '이어하기' : '시작하기', () => game.toMap()));
-    overlay.append(button('⚙️ 소리 설정', openSettings, 'small'));
+      <h1 class="title">${t('title.logo')}<small>${t('title.tag')}</small></h1>
+      <p class="sub">${t('title.howTo')}</p>`;
+    overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
+    overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
   } else if (p === 'map') {
     renderMap();
     // 오늘 출석 보상이 남았으면 지도에 들어올 때 바로 보여 준다
     if (meta.loginCanClaim()) openLogin();
   } else if (p === 'pick') {
     overlay.className = 'dim';
-    overlay.innerHTML = `<p class="title" style="font-size:36px">웨이브 ${game.wave}/${game.waveCount} 클리어!</p><p class="sub">카드 한 장을 고르면 바로 다음 웨이브</p>`;
+    overlay.innerHTML = `<p class="title" style="font-size:36px">${t('cardPick.title', { wave: game.wave, total: game.waveCount })}</p><p class="sub">${t('cardPick.sub')}</p>`;
     const list = document.createElement('div');
     list.className = 'cards';
     for (const c of game.choices) {
       const b = document.createElement('button');
       b.className = 'card';
       const lv = game.lvl(c.id);
-      b.innerHTML = `<div class="ic">${c.icon}</div><div><b>${c.name}${lv ? ` <span class="lv">Lv.${lv + 1}</span>` : ''}</b><span>${c.desc}</span></div>`;
+      b.innerHTML = `<div class="ic">${c.icon}</div><div><b>${c.name}${lv ? ` <span class="lv">${t('cardPick.level', { n: lv + 1 })}</span>` : ''}</b><span>${c.desc}</span></div>`;
       b.addEventListener('click', () => game.chooseCard(c.id));
       list.append(b);
     }
@@ -165,7 +166,7 @@ function bumpStats(win: boolean, stars: number) {
     bosses: game.stage!.daily ? 0 : game.bossKills, wins: win && !game.stage!.daily ? 1 : 0, star3: stars === 3 && !game.stage!.daily ? 1 : 0,
     daily: game.stage!.daily ? 1 : 0,
   });
-  return done > 0 ? `<p class="sub">📋 미션 ${done}개 완료! 지도에서 보상을 받으세요</p>` : '';
+  return done > 0 ? `<p class="sub">${t('result.missionsDone', { n: done })}</p>` : '';
 }
 
 // 결과 화면을 떠날 때 전면 광고 차례면 먼저 보여 준다 (일일 도전은 세지 않는다)
@@ -182,7 +183,7 @@ function row(...btns: HTMLElement[]) {
 }
 // 공유 버튼: 오늘 공유 보상이 남았으면 표시
 const shareBtn = (info: () => ShareInfo) =>
-  button(share.shareRewardReady() ? `📤 공유 +${share.SHARE_GOLD}G` : '📤 공유', () => openShare(info()), 'small');
+  button(share.shareRewardReady() ? t('share.buttonReward', { g: share.SHARE_GOLD }) : t('share.button'), () => openShare(info()), 'small');
 
 function renderDailyEnd(win: boolean) {
   save.addGold(game.gold);
@@ -190,12 +191,12 @@ function renderDailyEnd(win: boolean) {
   const msg = bumpStats(win, 0);
   overlay.className = 'dim result-screen';
   overlay.innerHTML = `
-    <p class="title" style="font-size:40px">${win ? '오늘의 도전 성공!' : '오늘의 도전 끝'}</p>
-    <p class="result">점수 ${game.score}${isBest ? ' (오늘 최고!)' : ''}<br>오늘 최고 ${best}<br>최대 콤보 ${game.maxCombo}<br>💰 +${game.gold}</p>${msg}`;
-  overlay.append(button('한 번 더', startDaily, 'go'));
+    <p class="title" style="font-size:40px">${win ? t('daily.win') : t('daily.end')}</p>
+    <p class="result">${t('daily.result', { score: game.score, bestMark: isBest ? t('daily.bestMark') : '', best, combo: game.maxCombo, gold: game.gold })}</p>${msg}`;
+  overlay.append(button(t('daily.again'), startDaily, 'go'));
   overlay.append(row(
-    shareBtn(() => ({ title: `${meta.dayKey().slice(5).replace('-', '월 ')}일 도전`, sub: win ? '성공!' : `웨이브 ${game.wave}/4`, stars: null, score: game.score, combo: game.maxCombo, chapter: game.stage!.chapter })),
-    button('지도', () => game.toMap(), 'small'),
+    shareBtn(() => ({ title: t('daily.shareTitle', { month: meta.dayKey().slice(5, 7), day: meta.dayKey().slice(8) }), sub: win ? t('daily.shareWin') : t('daily.shareWave', { wave: game.wave }), stars: null, score: game.score, combo: game.maxCombo, chapter: game.stage!.chapter })),
+    button(t('common.map'), () => game.toMap(), 'small'),
   ));
 }
 
@@ -203,8 +204,8 @@ function renderDailyEnd(win: boolean) {
 function nearMiss(st: StageDef, goals: boolean[]) {
   const out: string[] = [];
   const max = game.maxHp(), need = Math.ceil(st.hpGoal * max - game.castleHp);
-  if (!goals[1] && need <= max * 0.15) out.push(`성 체력 ${need}만 더 지켰으면 별 하나 더!`);
-  if (!goals[2] && st.comboGoal - game.maxCombo <= 2) out.push(`콤보 ${st.comboGoal - game.maxCombo}만 더 이었으면 별 하나 더!`);
+  if (!goals[1] && need <= max * 0.15) out.push(t('result.nearHp', { n: need }));
+  if (!goals[2] && st.comboGoal - game.maxCombo <= 2) out.push(t('result.nearCombo', { n: st.comboGoal - game.maxCombo }));
   return out.length ? `<p class="near">😣 ${out.join('<br>😣 ')}</p>` : '';
 }
 
@@ -234,13 +235,13 @@ function renderWin() {
   overlay.className = 'dim result-screen';
   const chapterDone = st.boss && prev === 0;
   const next = st.n + 1;
-  const opened = chapterDone && next <= STAGE_COUNT && save.unlocked(next) ? `<p class="unlock">🔓 ${CHAPTERS[st.chapter + 1].name} 열림!</p>` : '';
+  const opened = chapterDone && next <= STAGE_COUNT && save.unlocked(next) ? `<p class="unlock">${t('clear.unlocked', { chapter: CHAPTERS[st.chapter + 1].name })}</p>` : '';
   overlay.innerHTML = `
-    <p class="title ${chapterDone ? 'big-win' : ''}" style="font-size:40px">${chapterDone ? `${st.chapter + 1}장 정복!` : `스테이지 ${st.n} 클리어!`}</p>${opened}
+    <p class="title ${chapterDone ? 'big-win' : ''}" style="font-size:40px">${chapterDone ? t('clear.chapterTitle', { n: st.chapter + 1 }) : t('clear.stageTitle', { n: st.n })}</p>${opened}
     ${starRow(stars, 'big fly')}
     <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? '✅' : '❌'} ${t}</li>`).join('')}</ul>
     ${nearMiss(st, goals)}
-    <p class="result">점수 ${game.score}${isBest ? ' (최고 기록!)' : ''}, 최대 콤보 ${game.maxCombo}<br><span id="goldLine">💰 +${game.gold}</span></p>${msg}`;
+    <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
   // 별이 하나씩 날아와 박힌다
   for (let i = 0; i < stars; i++) window.setTimeout(() => play('card'), 350 + i * 350);
   if (chapterDone) {
@@ -249,29 +250,29 @@ function renderWin() {
   }
   // 광고 보고 금화 2배: 이번 판에서 번 만큼 한 번 더
   if (game.gold > 0 && ads.rewardedLeft('gold2') > 0) {
-    const b = button(`📺 광고 보고 금화 +${game.gold}`, async () => {
+    const b = button(t('clear.adGold', { gold: game.gold }), async () => {
       b.disabled = true;
       if (await ads.showRewarded('gold2')) {
         save.addGold(game.gold);
-        document.getElementById('goldLine')!.textContent = `💰 +${game.gold * 2} (2배!)`;
+        document.getElementById('goldLine')!.textContent = t('clear.goldDoubled', { gold: game.gold * 2 });
         b.remove();
         play('clear');
       } else b.disabled = false;
     }, 'small ad');
     overlay.append(b);
   }
-  const shareInfo = () => ({ title: chapterDone ? `${st.chapter + 1}장 정복!` : `스테이지 ${st.n} 클리어`, sub: `${CHAPTERS[st.chapter].name}, ${st.name}`, stars, score: game.score, combo: game.maxCombo, chapter: st.chapter });
+  const shareInfo = () => ({ title: chapterDone ? t('clear.shareChapter', { n: st.chapter + 1 }) : t('clear.shareStage', { n: st.n }), sub: t('clear.shareSub', { chapter: CHAPTERS[st.chapter].name, stage: st.name }), stars, score: game.score, combo: game.maxCombo, chapter: st.chapter });
   if (next > STAGE_COUNT) {
-    overlay.insertAdjacentHTML('beforeend', '<p class="sub">모든 스테이지를 깼습니다! 별을 더 모아 보세요.</p>');
-    overlay.append(button('지도로', leave(() => game.toMap()), 'go'));
-    overlay.append(row(button('다시 하기', leave(retry), 'small'), shareBtn(shareInfo)));
+    overlay.insertAdjacentHTML('beforeend', `<p class="sub">${t('clear.allDone')}</p>`);
+    overlay.append(button(t('common.toMap'), leave(() => game.toMap()), 'go'));
+    overlay.append(row(button(t('common.retry'), leave(retry), 'small'), shareBtn(shareInfo)));
   } else if (save.unlocked(next)) {
-    overlay.append(button(`다음 스테이지 ${next} ▶`, leave(() => startStage(next)), 'go pulse'));
-    overlay.append(row(button('다시 하기', leave(retry), 'small'), button('지도', leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
+    overlay.append(button(t('clear.next', { n: next }), leave(() => startStage(next)), 'go pulse'));
+    overlay.append(row(button(t('common.retry'), leave(retry), 'small'), button(t('common.map'), leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
   } else {
-    overlay.insertAdjacentHTML('beforeend', `<p class="sub">다음 장을 열려면 ${save.lockReason(next)}</p>`);
-    overlay.append(button('다시 해서 별 모으기', leave(retry), 'go'));
-    overlay.append(row(button('지도', leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
+    overlay.insertAdjacentHTML('beforeend', `<p class="sub">${t('clear.nextLocked', { reason: save.lockReason(next) ?? '' })}</p>`);
+    overlay.append(button(t('clear.replayForStars'), leave(retry), 'go'));
+    overlay.append(row(button(t('common.map'), leave(() => game.toMap()), 'small'), shareBtn(shareInfo)));
   }
 }
 
@@ -281,15 +282,15 @@ function renderOver() {
   if (!st.daily && !game.revived) {
     overlay.className = 'dim result-screen';
     overlay.innerHTML = `
-      <p class="title" style="font-size:40px">성이 무너지기 직전!</p>
-      <p class="sub">광고를 보면 체력 절반으로 다시 일어납니다.<br>성에 붙은 적은 튕겨 나갑니다.</p>
-      ${game.wave === game.waveCount ? `<p class="near">😣 마지막 웨이브, 적 ${game.remaining}명 남았습니다!</p>` : ''}`;
-    const b = button('📺 광고 보고 부활', async () => {
+      <p class="title" style="font-size:40px">${t('revive.title')}</p>
+      <p class="sub">${t('revive.sub')}</p>
+      ${game.wave === game.waveCount ? `<p class="near">${t('revive.near', { n: game.remaining })}</p>` : ''}`;
+    const b = button(t('revive.ad'), async () => {
       b.disabled = true;
       if (await ads.showRewarded('revive')) game.revive();
       else b.disabled = false;
     }, 'go ad');
-    overlay.append(b, row(button('포기하기', finishOver, 'small')));
+    overlay.append(b, row(button(t('revive.giveUp'), finishOver, 'small')));
     return;
   }
   finishOver();
@@ -303,35 +304,35 @@ function finishOver() {
   if (!free) meta.loseHeart();
   const msg = bumpStats(false, 0);
   const rem = game.remaining;
-  const near = game.wave === game.waveCount && rem <= 8 ? `<p class="near">😣 아깝다! 적 ${rem}명만 더 막으면 클리어였어요</p>` : '';
+  const near = game.wave === game.waveCount && rem <= 8 ? `<p class="near">${t('over.near', { n: rem })}</p>` : '';
   overlay.className = 'dim result-screen';
   overlay.innerHTML = `
-    <p class="title" style="font-size:40px">성이 함락됐습니다</p>${near}
-    <p class="result">스테이지 ${st.n}, 웨이브 ${game.wave}/${game.waveCount}에서 패배<br>점수 ${game.score}, 최대 콤보 ${game.maxCombo}<br>💰 +${game.gold} (번 금화는 그대로 받습니다)</p>
-    <p class="sub">${free ? '1~5스테이지는 하트가 줄지 않습니다.' : `❤️ 하트 1개를 잃었습니다 (남은 하트 ${meta.hearts()}/${meta.HEART_MAX})`}</p>${msg}`;
-  overlay.append(button('다시 도전', leave(retry), 'go'));
-  const btns = [button('🛒 정비하러 지도로', leave(() => game.toMap()), 'small')];
+    <p class="title" style="font-size:40px">${t('over.title')}</p>${near}
+    <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })}</p>
+    <p class="sub">${free ? t('over.freeHeart') : t('over.lostHeart', { hearts: meta.hearts(), max: meta.HEART_MAX })}</p>${msg}`;
+  overlay.append(button(t('over.retry'), leave(retry), 'go'));
+  const btns = [button(t('over.toShop'), leave(() => game.toMap()), 'small')];
   // 큰 콤보를 냈으면 진 판이어도 공유할 수 있다
-  if (game.maxCombo >= 10) btns.push(shareBtn(() => ({ title: `${game.maxCombo} 콤보!`, sub: `스테이지 ${st.n}`, stars: null, score: game.score, combo: game.maxCombo, chapter: st.chapter })));
+  if (game.maxCombo >= 10) btns.push(shareBtn(() => ({ title: t('over.shareTitle', { n: game.maxCombo }), sub: t('over.shareSub', { n: st.n }), stars: null, score: game.score, combo: game.maxCombo, chapter: st.chapter })));
   overlay.append(row(...btns));
 }
 
 function openShare(info: ShareInfo) {
   const c = share.resultImage(info);
   const el = sheet(`
-    <p class="sheet-title">결과 공유</p>
-    <img class="share-img" alt="결과 이미지" src="${c.toDataURL('image/png')}">
-    <p class="meta">${share.shareRewardReady() ? `오늘 처음 공유하면 💰 ${share.SHARE_GOLD}` : '오늘 공유 보상은 받았습니다'}</p>`);
-  const msg = `집어던져! 성주 ${info.title}${info.stars !== null ? ` ${'⭐'.repeat(info.stars)}` : ''} 점수 ${info.score}, 최대 콤보 ${info.combo}`;
-  el.append(button('📤 공유하기', async () => {
+    <p class="sheet-title">${t('share.title')}</p>
+    <img class="share-img" alt="${t('share.imageAlt')}" src="${c.toDataURL('image/png')}">
+    <p class="meta">${share.shareRewardReady() ? t('share.rewardReady', { g: share.SHARE_GOLD }) : t('share.rewardTaken')}</p>`);
+  const msg = t('share.message', { title: info.title, stars: info.stars !== null ? ` ${'⭐'.repeat(info.stars)}` : '', score: info.score, combo: info.combo });
+  el.append(button(t('share.now'), async () => {
     const r = await share.shareResult(c, msg);
     if (r === 'shared' || r === 'copied') {
       const g = share.claimShareReward();
-      toast(`${r === 'copied' ? '링크를 복사했습니다' : '공유했습니다'}${g ? `, 💰 +${g}` : ''}`);
+      toast(`${r === 'copied' ? t('share.copied') : t('share.shared')}${g ? t('share.rewardGot', { g }) : ''}`);
       closeModal();
-    } else if (r === 'failed') toast('공유할 수 없는 브라우저입니다');
+    } else if (r === 'failed') toast(t('share.failed'));
   }, 'go'));
-  el.append(button('닫기', closeModal, 'small'));
+  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 // ---- 지도: 아래에서 위로 올라가는 길. 장마다 열 칸, 마지막 칸은 보스 ----
@@ -357,11 +358,11 @@ function renderMap() {
       pts.push(`${x},${y}`);
       const open = save.unlocked(n);
       const cls = ['node-st', st.boss ? 'boss' : '', open ? 'open' : 'locked', n === cur ? 'cur' : '', save.cleared(n) ? 'done' : ''].join(' ');
-      nodes += `<button class="${cls}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="스테이지 ${n}">
+      nodes += `<button class="${cls}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="${t('map.stageLabel', { n })}">
         <span class="num">${open ? (st.boss ? '👹' : n) : '🔒'}</span>${open && save.cleared(n) ? starRow(d.stars[n], 'xs') : ''}</button>`;
     }
     html += `<section class="chapter ch${c}">
-      <div class="ch-head"><b>${c + 1}장 ${ch.name}</b><span>${locked ? `🔒 별 ${ch.need}개 필요` : `⭐ ${chStars}/${PER_CHAPTER * 3}`}</span></div>
+      <div class="ch-head"><b>${t('map.chapter', { n: c + 1, name: ch.name })}</b><span>${locked ? t('map.chapterLocked', { need: ch.need }) : t('map.chapterStars', { have: chStars, max: PER_CHAPTER * 3 })}</span></div>
       <div class="path" style="height:${PER_CHAPTER * ROW + 80}px">
         <svg width="450" height="${PER_CHAPTER * ROW + 80}"><polyline points="${pts.join(' ')}" /></svg>
         ${nodes}
@@ -374,20 +375,20 @@ function renderMap() {
         <span class="chip">⭐ ${save.totalStars()}/${STAGE_COUNT * 3}</span>
         <span class="chip gold">💰 ${d.gold}</span>
         <button class="chip heart" data-act="hearts">❤️ ${meta.hearts()}<small id="heartT"></small></button>
-        <button class="icon-btn" data-act="gear" aria-label="설정">⚙️</button>
+        <button class="icon-btn" data-act="gear" aria-label="${t('common.settings')}">⚙️</button>
       </div>
       <div class="map-row quick">
-        <button data-act="login"><span>🎁</span>출석${meta.loginCanClaim() ? '<i class="dot"></i>' : ''}</button>
-        <button data-act="missions"><span>📋</span>미션${meta.missions().some((m) => m.done && !m.claimed) ? '<i class="dot"></i>' : ''}</button>
-        <button data-act="ach"><span>🏆</span>업적${meta.achievements().some((a) => a.done && !a.claimed) ? '<i class="dot"></i>' : ''}</button>
-        <button data-act="daily"><span>📅</span>일일 도전${meta.dailyToday().plays ? '' : '<i class="dot"></i>'}</button>
+        <button data-act="login"><span>🎁</span>${t('map.login')}${meta.loginCanClaim() ? '<i class="dot"></i>' : ''}</button>
+        <button data-act="missions"><span>📋</span>${t('map.missions')}${meta.missions().some((m) => m.done && !m.claimed) ? '<i class="dot"></i>' : ''}</button>
+        <button data-act="ach"><span>🏆</span>${t('map.achievements')}${meta.achievements().some((a) => a.done && !a.claimed) ? '<i class="dot"></i>' : ''}</button>
+        <button data-act="daily"><span>📅</span>${t('map.daily')}${meta.dailyToday().plays ? '' : '<i class="dot"></i>'}</button>
       </div>
     </div>
     <div class="map-scroll">${html}</div>
     <div class="map-bottom">
-      <button class="mb" data-act="shop"><span>🛒</span>상점</button>
-      <button class="btn go" data-act="play">▶ 스테이지 ${cur}</button>
-      <button class="mb" data-act="tree"><span>🌳</span>기술</button>
+      <button class="mb" data-act="shop"><span>🛒</span>${t('map.shop')}</button>
+      <button class="btn go" data-act="play">${t('map.play', { n: cur })}</button>
+      <button class="mb" data-act="tree"><span>🌳</span>${t('map.tree')}</button>
     </div>`;
   overlay.querySelectorAll<HTMLButtonElement>('.node-st').forEach((b) => b.addEventListener('click', () => openStage(Number(b.dataset.n))));
   overlay.querySelector('[data-act=gear]')!.addEventListener('click', openSettings);
@@ -416,7 +417,7 @@ function tickHearts() {
   const el = document.getElementById('heartT');
   if (!el) return;
   const ms = meta.nextHeartMs();
-  el.textContent = ms ? ` ${meta.mmss(ms)}` : ' 가득';
+  el.textContent = ms ? ` ${meta.mmss(ms)}` : ` ${t('map.heartsFull')}`;
 }
 setInterval(tickHearts, 1000);
 
@@ -429,58 +430,58 @@ function sheet(html: string) {
 function openHearts() {
   const n = meta.hearts(), ms = meta.nextHeartMs();
   const el = sheet(`
-    <p class="sheet-title">하트</p>
+    <p class="sheet-title">${t('hearts.title')}</p>
     <p class="hearts-row">${'❤️'.repeat(n)}${'🤍'.repeat(meta.HEART_MAX - n)}</p>
-    <p class="meta">지면 하트 1개가 줄고, ${meta.HEART_MIN}분마다 1개씩 찹니다.<br>1~${meta.FREE_UNTIL}스테이지와 일일 도전은 하트 없이 할 수 있습니다.</p>
-    <p class="meta"><b>${ms ? `다음 하트까지 ${meta.mmss(ms)}` : '하트가 가득 찼습니다'}</b></p>`);
+    <p class="meta">${t('hearts.desc', { min: meta.HEART_MIN, free: meta.FREE_UNTIL })}</p>
+    <p class="meta"><b>${ms ? t('hearts.next', { time: meta.mmss(ms) }) : t('hearts.full')}</b></p>`);
   const left = ads.rewardedLeft('hearts');
   if (n < meta.HEART_MAX && left > 0) {
-    el.append(button(`📺 광고 보고 하트 가득 (오늘 ${left}번)`, async () => {
+    el.append(button(t('hearts.ad', { n: left }), async () => {
       if (await ads.showRewarded('hearts')) {
         meta.addHearts(meta.HEART_MAX);
-        toast('❤️ 하트가 가득 찼습니다');
+        toast(t('hearts.filled'));
         if (game.phase === 'map') renderMap();
         openHearts();
       }
     }, 'go ad'));
   }
-  el.append(button('닫기', closeModal, 'small'));
+  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 function openLogin() {
   const can = meta.loginCanClaim(), idx = meta.loginIndex();
   const cells = meta.LOGIN.map((r, i) => {
     const st = i < idx ? 'got' : i === idx && can ? 'today' : '';
-    return `<div class="day ${st}"><small>${i + 1}일</small><span>${r.icon}</span><b>${r.label}</b></div>`;
+    return `<div class="day ${st}"><small>${t('login.day', { n: i + 1 })}</small><span>${r.icon}</span><b>${r.label}</b></div>`;
   }).join('');
   const el = sheet(`
-    <p class="sheet-title">7일 출석 보상</p>
+    <p class="sheet-title">${t('login.title')}</p>
     <div class="days">${cells}</div>
-    <p class="meta">하루에 한 번 받습니다. 하루를 건너뛰어도 이어집니다.</p>`);
+    <p class="meta">${t('login.desc')}</p>`);
   if (can) {
-    el.append(button('받기', () => {
+    el.append(button(t('login.claim'), () => {
       const r = meta.claimLogin();
-      if (r) toast(`${r.icon} ${r.label} 받았습니다!`);
+      if (r) toast(t('login.claimed', { icon: r.icon, label: r.label }));
       play('clear');
       closeModal();
       renderMap();
     }, 'go'));
-  } else el.append(button('닫기', closeModal, 'small'));
+  } else el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 function openList(kind: 'missions' | 'ach') {
   const rows = kind === 'missions' ? meta.missions().map((m) => ({ id: m.id, icon: '📋', name: m.text, prog: m.prog, goal: m.goal, reward: m.reward, done: m.done, claimed: m.claimed }))
     : meta.achievements();
   const el = sheet(`
-    <p class="sheet-title">${kind === 'missions' ? '오늘의 미션' : '업적'}</p>
-    ${kind === 'missions' ? '<p class="meta">자정에 새 미션 3개로 바뀝니다.</p>' : ''}
+    <p class="sheet-title">${kind === 'missions' ? t('missions.title') : t('achievements.title')}</p>
+    ${kind === 'missions' ? `<p class="meta">${t('missions.desc')}</p>` : ''}
     <div class="list"></div>`);
   const list = el.querySelector('.list')!;
   for (const r of rows) {
     const b = document.createElement('button');
     b.className = `row-item ${r.claimed ? 'claimed' : r.done ? 'ready' : ''}`;
     b.disabled = !r.done || r.claimed;
-    b.innerHTML = `<span class="ic">${r.icon}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price">${r.claimed ? '받음' : r.done ? `받기 ${r.reward}G` : `${r.reward}G`}</span>`;
+    b.innerHTML = `<span class="ic">${r.icon}</span><span class="tx"><b>${r.name}</b><span class="bar"><i style="width:${(r.prog / r.goal) * 100}%"></i></span><small>${r.prog}/${r.goal}</small></span><span class="price">${r.claimed ? t('missions.claimed') : r.done ? t('missions.claim', { g: r.reward }) : t('common.price', { g: r.reward })}</span>`;
     b.addEventListener('click', () => {
       if (kind === 'missions' ? meta.claimMission(r.id) : meta.claimAch(r.id)) {
         play('card');
@@ -491,17 +492,17 @@ function openList(kind: 'missions' | 'ach') {
     });
     list.append(b);
   }
-  el.append(button('닫기', closeModal, 'small'));
+  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 function openDaily() {
   const D = meta.dailyToday();
   const el = sheet(`
-    <p class="sheet-title">📅 오늘의 도전</p>
-    <p class="meta">오늘 날짜로 정해진 한 판입니다. 같은 날이면 누구나 같은 적이 같은 순서로 나옵니다. 마지막 웨이브에는 거인이 나옵니다.<br>하트 없이 몇 번이든 할 수 있고, 가장 높은 점수가 남습니다.</p>
-    <p class="meta"><b>오늘 최고 ${D.best}점, ${D.plays}번 도전</b></p>`);
-  el.append(button('▶ 도전', startDaily, 'go'));
-  el.append(button('닫기', closeModal, 'small'));
+    <p class="sheet-title">${t('daily.title')}</p>
+    <p class="meta">${t('daily.desc')}</p>
+    <p class="meta"><b>${t('daily.record', { best: D.best, plays: D.plays })}</b></p>`);
+  el.append(button(t('daily.go'), startDaily, 'go'));
+  el.append(button(t('common.close'), closeModal, 'small'));
 }
 
 function openStage(n: number) {
@@ -511,11 +512,11 @@ function openStage(n: number) {
   const best = save.data().best[n];
   modal.innerHTML = `
     <div class="sheet">
-      <p class="sheet-title">${st.boss ? '👹 보스 ' : ''}스테이지 ${n}</p>
+      <p class="sheet-title">${t(st.boss ? 'stageSheet.bossTitle' : 'stageSheet.title', { n })}</p>
       <p class="stage-name">${CHAPTERS[st.chapter].name}, ${st.name}</p>
       ${starRow(stars, 'mid')}
       <ul class="goals dark">${goalTexts(st).map((t, i) => `<li class="${i < stars ? 'ok' : ''}">⭐ ${t}</li>`).join('')}</ul>
-      <p class="meta">웨이브 ${st.waves.length}개${best ? `, 최고 점수 ${best}` : ''}<br>${kindsOf(st)}</p>
+      <p class="meta">${t('stageSheet.waves', { n: st.waves.length })}${best ? t('stageSheet.best', { best }) : ''}<br>${kindsOf(st)}</p>
       ${why ? `<p class="meta lock">🔒 ${why}</p>` : ''}
     </div>`;
   modal.className = 'open';
@@ -526,7 +527,7 @@ function openStage(n: number) {
     const box = document.createElement('div');
     box.className = 'boosters';
     const drawBoosters = () => {
-      box.innerHTML = '<p class="bname dark">시작 부스터</p>';
+      box.innerHTML = `<p class="bname dark">${t('stageSheet.boosters')}</p>`;
       let spend = 0;
       for (const id of picked) if (!meta.owned('boosters', id)) spend += meta.BOOSTERS.find((x) => x.id === id)!.price;
       for (const it of meta.BOOSTERS) {
@@ -535,7 +536,7 @@ function openStage(n: number) {
         const on = picked.has(it.id);
         b.className = `boost ${on ? 'on' : ''}`;
         b.disabled = !on && !own && save.data().gold - spend < it.price;
-        b.innerHTML = `<span class="ic">${it.icon}</span><b>${it.name}</b><small>${it.desc}</small><span class="price">${own ? `보유 ${own}` : `${it.price}G`}</span>`;
+        b.innerHTML = `<span class="ic">${it.icon}</span><b>${it.name}</b><small>${it.desc}</small><span class="price">${own ? t('stageSheet.owned', { n: own }) : t('common.price', { g: it.price })}</span>`;
         b.addEventListener('click', () => {
           if (on) picked.delete(it.id);
           else picked.add(it.id);
@@ -547,26 +548,26 @@ function openStage(n: number) {
     drawBoosters();
     sheet.append(box);
     if (ads.rewardedLeft('booster') > 0) {
-      const ab = button(`📺 광고 보고 무료 부스터 (오늘 ${ads.rewardedLeft('booster')}번)`, async () => {
+      const ab = button(t('stageSheet.adBooster', { n: ads.rewardedLeft('booster') }), async () => {
         if (!(await ads.showRewarded('booster'))) return;
         const it = meta.BOOSTERS[Math.floor(Math.random() * meta.BOOSTERS.length)];
         meta.give('boosters', it.id);
-        toast(`${it.icon} ${it.name} 1개를 받았습니다`);
+        toast(t('stageSheet.boosterGot', { icon: it.icon, name: it.name }));
         picked.add(it.id);
         drawBoosters();
         if (ads.rewardedLeft('booster') <= 0) ab.remove();
-        else ab.textContent = `📺 광고 보고 무료 부스터 (오늘 ${ads.rewardedLeft('booster')}번)`;
+        else ab.textContent = t('stageSheet.adBooster', { n: ads.rewardedLeft('booster') });
       }, 'small ad');
       sheet.append(ab);
     }
     const free = meta.heartFree(n);
     if (!free && meta.hearts() <= 0) {
-      sheet.insertAdjacentHTML('beforeend', `<p class="meta lock">❤️ 하트가 없습니다. 다음 하트까지 ${meta.mmss(meta.nextHeartMs())}</p>`);
+      sheet.insertAdjacentHTML('beforeend', `<p class="meta lock">${t('stageSheet.noHearts', { time: meta.mmss(meta.nextHeartMs()) })}</p>`);
     } else {
-      sheet.append(button(free ? '▶ 시작' : `▶ 시작 (❤️ ${meta.hearts()})`, () => startStage(n, [...picked]), 'go'));
+      sheet.append(button(free ? t('stageSheet.start') : t('stageSheet.startHearts', { n: meta.hearts() }), () => startStage(n, [...picked]), 'go'));
     }
   }
-  sheet.append(button('닫기', closeModal, 'small'));
+  sheet.append(button(t('common.close'), closeModal, 'small'));
 }
 
 // ---- 판 안 파워업 버튼 ----
@@ -601,11 +602,11 @@ function renderShop() {
   const gold = save.data().gold;
   overlay.innerHTML = `
     <div class="shop">
-      <div class="shop-head"><b>정비</b><span class="gold">💰 ${gold}</span></div>
-      <p class="hint">산 것은 모든 스테이지에 이어집니다. 금화는 스테이지에서 모읍니다.</p>
+      <div class="shop-head"><b>${t('shop.title')}</b><span class="gold">💰 ${gold}</span></div>
+      <p class="hint">${t('shop.hint')}</p>
       <div class="tabs">
-        <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">🛒 상점</button>
-        <button data-tab="tree" class="${shopTab === 'tree' ? 'on' : ''}">🌳 기술</button>
+        <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">${t('shop.tabShop')}</button>
+        <button data-tab="tree" class="${shopTab === 'tree' ? 'on' : ''}">${t('shop.tabTree')}</button>
       </div>
       <div class="pane"></div>
     </div>`;
@@ -621,11 +622,11 @@ function renderShop() {
     for (const it of SHOP) {
       const cost = save.shopCost(it.id);
       const lv = save.upg(it.id);
-      const state = it.id === 'cap' ? `지금 탑마다 ${1 + lv}명, ${lv}/${it.max}단계` : `${lv}/${it.max}단계`;
+      const state = it.id === 'cap' ? t('shop.capLevel', { n: 1 + lv, lv, max: it.max }) : t('shop.level', { lv, max: it.max });
       const b = document.createElement('button');
       b.className = 'item';
       b.disabled = cost === null || cost > gold;
-      b.innerHTML = `<span class="ic">${it.icon}</span><span class="tx"><b>${it.name}</b><small>${it.desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? '완료' : `${cost}G`}</span>`;
+      b.innerHTML = `<span class="ic">${it.icon}</span><span class="tx"><b>${it.name}</b><small>${it.desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
       b.addEventListener('click', () => {
         if (save.buy(it.id)) {
           play('card');
@@ -646,7 +647,7 @@ function renderShop() {
         const b = document.createElement('button');
         b.className = `node ${st}`;
         b.disabled = st !== 'next' || n.cost > gold;
-        b.innerHTML = `<span class="ic">${n.icon}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? '배움' : `${n.cost}G`}</span>`;
+        b.innerHTML = `<span class="ic">${n.icon}</span><b>${n.name}</b><small>${n.desc}</small><span class="price">${st === 'owned' ? t('tree.learned') : t('common.price', { g: n.cost })}</span>`;
         b.addEventListener('click', () => {
           if (save.learn(n.id)) {
             play('convert');
@@ -658,7 +659,7 @@ function renderShop() {
       pane.append(col);
     }
   }
-  overlay.querySelector('.shop')!.append(button('지도로', () => showOverlay('map'), 'go'));
+  overlay.querySelector('.shop')!.append(button(t('common.toMap'), () => showOverlay('map'), 'go'));
 }
 
 // ---- 설정 (소리 스타일, 음소거). 창이 열려 있는 동안 게임을 멈춘다 ----
@@ -669,9 +670,9 @@ function openSettings() {
   ).join('');
   modal.innerHTML = `
     <div class="sheet">
-      <p class="sheet-title">소리 스타일</p>
+      <p class="sheet-title">${t('settings.title')}</p>
       <div class="packs">${packs}</div>
-      <button class="pack" data-mute><b>${isMuted() ? '🔇 소리와 진동 꺼짐' : '🔊 소리와 진동 켜짐'}</b><small>눌러서 바꾸기</small></button>
+      <button class="pack" data-mute><b>${isMuted() ? t('settings.soundOff') : t('settings.soundOn')}</b><small>${t('settings.tapToToggle')}</small></button>
     </div>`;
   modal.className = 'open';
   modal.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach((b) =>
@@ -685,7 +686,7 @@ function openSettings() {
     syncMute();
     openSettings();
   });
-  modal.querySelector('.sheet')!.append(button('닫기', closeModal));
+  modal.querySelector('.sheet')!.append(button(t('common.close'), closeModal));
 }
 function closeModal() {
   modal.className = '';
@@ -707,7 +708,7 @@ for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener
 const muteBtn = $('mute');
 const syncMute = () => {
   muteBtn.textContent = isMuted() ? '🔇' : '🔊';
-  muteBtn.setAttribute('aria-label', isMuted() ? '소리와 진동 켜기' : '소리와 진동 끄기');
+  muteBtn.setAttribute('aria-label', isMuted() ? t('settings.turnOn') : t('settings.turnOff'));
 };
 muteBtn.addEventListener('click', () => {
   setMuted(!isMuted());
@@ -738,7 +739,7 @@ function updateHud() {
   if (game.gold !== last.gold) goldEl.textContent = String((last.gold = game.gold));
   // 별 목표: 체력과 콤보를 지금 값으로 보여 준다
   const g = game.starGoals();
-  const txt = `<span class="${g[1] ? 'ok' : 'no'}">⭐ 체력 ${Math.round(st.hpGoal * 100)}%↑</span><span class="${g[2] ? 'ok' : ''}">⭐ 콤보 ${Math.min(game.maxCombo, st.comboGoal)}/${st.comboGoal}</span>`;
+  const txt = `<span class="${g[1] ? 'ok' : 'no'}">${t('play.goalHp', { pct: Math.round(st.hpGoal * 100) })}</span><span class="${g[2] ? 'ok' : ''}">${t('play.goalCombo', { now: Math.min(game.maxCombo, st.comboGoal), goal: st.comboGoal })}</span>`;
   if (txt !== last.goals) goalEl.innerHTML = last.goals = txt;
 }
 

@@ -4,6 +4,7 @@
 
 import { data, save } from './save';
 import { dayKey } from './meta';
+import { t } from './content/texts';
 
 // revive: 성이 무너질 때 부활, gold2: 클리어 금화 2배, hearts: 하트 가득, booster: 무료 부스터
 export type RewardPlace = 'revive' | 'gold2' | 'hearts' | 'booster';
@@ -15,7 +16,7 @@ export interface AdProvider {
   showInterstitial(): Promise<void>;
 }
 
-const LABEL: Record<RewardPlace, string> = { revive: '부활', gold2: '금화 2배', hearts: '하트 가득', booster: '무료 부스터' };
+const label = (p: RewardPlace) => t(`ads.places.${p}`);
 const SEC = 5;
 
 // 가짜 광고: #ad 요소에 화면 전체 자리표시와 초 세기
@@ -25,12 +26,12 @@ function fakeAd(title: string, reward: boolean): Promise<boolean> {
     let left = SEC;
     el.innerHTML = `
       <div class="ad-box">
-        <p class="ad-tag">광고</p>
+        <p class="ad-tag">${t('ads.tag')}</p>
         <p class="ad-title">${title}</p>
-        <p class="ad-note">실제 광고가 들어갈 자리입니다 (테스트)</p>
-        <p class="ad-count"><b>${left}</b>초</p>
-        <button class="btn" disabled>${reward ? '보상 받기' : '닫기'}</button>
-        ${reward ? '<button class="btn small ad-skip">그만 보기 (보상 없음)</button>' : ''}
+        <p class="ad-note">${t('ads.note')}</p>
+        <p class="ad-count">${t('ads.seconds', { n: `<b>${left}</b>` })}</p>
+        <button class="btn" disabled>${reward ? t('ads.claim') : t('common.close')}</button>
+        ${reward ? `<button class="btn small ad-skip">${t('ads.skip')}</button>` : ''}
       </div>`;
     el.className = 'open';
     const count = el.querySelector('.ad-count b')!;
@@ -56,8 +57,8 @@ function fakeAd(title: string, reward: boolean): Promise<boolean> {
 
 export const FakeProvider: AdProvider = {
   name: 'fake',
-  showRewarded: (place) => fakeAd(`${LABEL[place]} 보상 광고`, true),
-  showInterstitial: () => fakeAd('스테이지 사이 광고', false).then(() => undefined),
+  showRewarded: (place) => fakeAd(t('ads.rewardedTitle', { place: label(place) }), true),
+  showInterstitial: () => fakeAd(t('ads.interstitialTitle'), false).then(() => undefined),
 };
 
 let provider: AdProvider = FakeProvider;
