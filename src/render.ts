@@ -1,5 +1,6 @@
 import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
 import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
+import { t as tr } from './content/texts';
 
 const INK = '#1e1e24';
 const STICK = '#111';
@@ -152,6 +153,15 @@ function drawCastle(ctx: CanvasRenderingContext2D) {
   ctx.stroke();
 }
 
+// 공유 이미지용: 바닥 가운데가 (x, groundY)에 오게 성을 그린다
+export function drawCastleAt(ctx: CanvasRenderingContext2D, x: number, groundY: number, scale: number) {
+  ctx.save();
+  ctx.translate(x - CASTLE_X * scale, groundY - GROUND * scale);
+  ctx.scale(scale, scale);
+  drawCastle(ctx);
+  ctx.restore();
+}
+
 function buildBackground(scale: number) {
   const { c, ctx } = makeCanvas(W, H, scale);
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
@@ -240,9 +250,9 @@ function walkPose(e: Enemy, time: number): Pt[] {
   return [head, neck, hip, lh, rh, p(x + sw, GROUND), p(x - sw, GROUND)];
 }
 
-function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: number) {
+function drawStick(ctx: CanvasRenderingContext2D, e: Enemy, pts: Pt[], time: number, frozen = false) {
   const s = e.s;
-  const color = e.hurtT > 0 ? '#c62828' : STICK;
+  const color = e.hurtT > 0 ? '#c62828' : frozen && !e.rag ? '#3f8fe0' : STICK;
   const head = pts[HEAD];
 
   if (e.balloon) {
@@ -511,9 +521,29 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const fade = e.state === 'dead' ? Math.max(0, Math.min(1, 1 - (e.deadT - 1.6))) : 1;
     if (fade <= 0) continue;
     ctx.globalAlpha = fade;
-    drawStick(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time);
+    drawStick(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0);
   }
   ctx.globalAlpha = 1;
+
+  // 운석: 하늘에서 비스듬히 떨어진다
+  for (const m of g.meteors) {
+    const k = m.t / 0.45;
+    const x = m.x + (1 - k) * 160, y = -40 + (GROUND - 20 + 40) * k;
+    ctx.strokeStyle = 'rgba(255,170,60,0.6)';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 70, y - 120);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff7a2e';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
 
   // 화살
   ctx.strokeStyle = '#5a3b1c';
@@ -596,13 +626,17 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.fillStyle = `rgba(255,252,230,${0.4 * (1 - f.t / 0.18)})`;
     ctx.fillRect(0, 0, W, H);
   }
+  if (g.freezeT > 0) {
+    ctx.fillStyle = `rgba(170,220,255,${0.18 * Math.min(1, g.freezeT)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
   if (g.combo >= 2 && g.phase === 'play') {
     const pulse = 1 + Math.max(0, g.comboT - 1.3) * 1.2;
-    outlinedText(ctx, `${g.combo} 콤보!`, CASTLE_X, 130, 30 * pulse, '#ffd23f');
+    outlinedText(ctx, tr('play.combo', { n: g.combo }), CASTLE_X, 130, 30 * pulse, '#ffd23f');
   }
   if (g.bannerT > 0 && g.phase === 'play' && g.bossBannerT <= 0) {
     ctx.globalAlpha = Math.min(1, g.bannerT * 2);
-    outlinedText(ctx, g.wave === g.waveCount ? '마지막 웨이브' : `웨이브 ${g.wave}/${g.waveCount}`, CASTLE_X, 300, 44, '#ffffff');
+    outlinedText(ctx, g.wave === g.waveCount ? tr('play.lastWave') : tr('play.wave', { wave: g.wave, total: g.waveCount }), CASTLE_X, 300, 44, '#ffffff');
     ctx.globalAlpha = 1;
   }
   const boss = g.boss;
@@ -630,7 +664,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.fillStyle = '#ffd23f';
     ctx.fillRect(0, 260, W, 5);
     ctx.fillRect(0, 365, W, 5);
-    outlinedText(ctx, '⚠️ 보스 등장 ⚠️', CASTLE_X, 290, 22, '#ffd23f');
+    outlinedText(ctx, tr('play.bossAppears'), CASTLE_X, 290, 22, '#ffd23f');
     outlinedText(ctx, g.stage!.name, CASTLE_X, 330, 40, '#ffffff');
     ctx.restore();
   }

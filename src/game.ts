@@ -2,6 +2,7 @@ import { DT, Ragdoll, HIP, HEAD } from './physics';
 import { CARDS, Card } from './cards';
 import { StageDef } from './stages';
 import * as save from './save';
+import { t as tr } from './content/texts';
 
 // 논리 해상도 9:16
 export const W = 450, H = 800, GROUND = 690;
@@ -83,13 +84,17 @@ export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTL
 const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
+export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
+export const POWER_IDS = ['meteor', 'freeze', 'slow'] as const;
+export type PowerId = (typeof POWER_IDS)[number];
+
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
 
 interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
 
-function shuffle<T>(a: T[]) {
+function shuffle<T>(a: T[], rnd: () => number) {
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rnd() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -119,6 +124,21 @@ export class Game {
   gold = 0; // 이번 스테이지에서 번 금화. 끝나면 저장된 금화에 더한다
   bannerT = 0;
   bossBannerT = 0;
+  // 일일 도전은 시드 난수로 적 순서와 카드를 고정한다
+  rand: () => number = Math.random;
+  bonusHp = 0;
+  goldMul = 1;
+  // 판 안 파워업: 남은 공짜 횟수, 효과 시간
+  powerFree: Record<PowerId, number> = { meteor: 1, freeze: 1, slow: 1 };
+  freezeT = 0;
+  slowT = 0;
+  meteors: { x: number; t: number }[] = [];
+  // 미션과 업적에 넘길 판 기록
+  throws = 0;
+  converts = 0;
+  powersUsed = 0;
+  bossKills = 0;
+  revived = false; // 광고 부활은 판마다 한 번
   private acc = 0;
   private spawnList: Kind[] = [];
   private spawnT = 0;
@@ -134,15 +154,23 @@ export class Game {
   private castleHitAcc = 0;
   private stallT = 0; // 마지막 처치 뒤 흐른 시간. 웨이브가 멈추지 않게 하는 안전장치
 
-  startStage(def: StageDef) {
+  startStage(def: StageDef, o: StartOpts = {}) {
     this.stage = def;
+    this.rand = o.rand ?? Math.random;
+    this.bonusHp = o.hpBonus ?? 0;
+    this.goldMul = o.goldMul ?? 1;
+    this.powerFree = { meteor: 1, freeze: 1, slow: 1 };
+    this.freezeT = this.slowT = 0;
+    this.meteors = [];
+    this.throws = this.converts = this.powersUsed = this.bossKills = 0;
+    this.revived = false;
     this.enemies = [];
     this.popups = [];
     this.effects = [];
     this.arrows = [];
     this.grabs.clear();
     this.cards.clear();
-    this.allies = { L: 0, R: 0, M: 0 };
+    this.allies = o.allyStart ? { L: 1, R: 1, M: 0 } : { L: 0, R: 0, M: 0 };
     this.castleHp = this.maxHp();
     this.bossBannerT = 0;
     this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
@@ -181,7 +209,7 @@ export class Game {
     return this.allies.L + this.allies.R;
   }
   maxHp() {
-    return MAX_HP + 20 * this.upg('wall') + (this.sk('d4') ? 40 : 0);
+    return MAX_HP + 20 * this.upg('wall') + (this.sk('d4') ? 40 : 0) + this.bonusHp;
   }
   cap(t: Tower) {
     if (t === 'M') return this.sk('a4') ? 2 : this.sk('a2') ? 1 : 0;
@@ -189,6 +217,83 @@ export class Game {
   }
   private castleDmgMul() {
     return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1);
+  }
+
+  // 파워업. extra는 공짜 횟수를 다 쓴 뒤 보유분을 쓸 수 있는지 (밖에서 하나 줄인다)
+  usePower(id: PowerId, extra = false) {
+    if (this.phase !== 'play') return false;
+    if (this.powerFree[id] > 0) this.powerFree[id]--;
+    else if (!extra) return false;
+    this.powersUsed++;
+    if (id === 'meteor') {
+      // 성에 가까운 적이 가장 많은 쪽에 떨어진다
+      let best = CASTLE_X - 90, bn = -1;
+      for (const e of this.enemies) {
+        if (e.state === 'dead' || e.held) continue;
+        const x = this.center(e).x;
+        const n = this.enemies.filter((o) => o.state !== 'dead' && Math.abs(this.center(o).x - x) < 80).length;
+        if (n > bn || (n === bn && Math.abs(x - CASTLE_X) < Math.abs(best - CASTLE_X))) {
+          bn = n;
+          best = x;
+        }
+      }
+      this.meteors.push({ x: best, t: 0 });
+      this.sfx?.('throw', 2000);
+    } else if (id === 'freeze') {
+      this.freezeT = 5;
+      this.sfx?.('zap');
+    } else {
+      this.slowT = 6;
+      this.sfx?.('card');
+    }
+    return true;
+  }
+
+  private blast(x: number, y: number, r: number, dmg: number) {
+    this.effects.push({ kind: 'boom', x, y, t: 0 });
+    this.sfx?.('boom');
+    this.shake = Math.min(14, this.shake + 10);
+    for (const b of this.enemies) {
+      if (b.state === 'dead' || b.held) continue;
+      const cb = this.center(b);
+      const d = Math.hypot(cb.x - x, cb.y - y);
+      if (d > r) continue;
+      const f = 1 - d / r;
+      if (b.kind !== 'heavy' && b.kind !== 'giant') {
+        if (!b.rag) {
+          b.rag = new Ragdoll(b.x, GROUND, b.s);
+          b.state = 'rag';
+        }
+        b.thrown = true;
+        b.exploded = true;
+        b.settle = 0;
+        b.rag.addVel(((cb.x - x) / (d || 1)) * 600 * f, -450 - 300 * f);
+      }
+      this.damage(b, dmg * (0.5 + 0.5 * f), true);
+    }
+  }
+
+  // 아직 안 나온 적과 살아 있는 적 수 (아깝게 진 판 안내용)
+  get remaining() {
+    return this.spawnList.length + this.enemies.filter((e) => this.alive(e)).length;
+  }
+
+  // 성이 무너진 뒤 한 번 되살린다: 체력 절반, 성에 붙은 적을 밀어내고 잠깐 얼린다
+  revive() {
+    if (this.phase !== 'over' || this.revived) return;
+    this.revived = true;
+    this.castleHp = this.maxHp() * 0.5;
+    for (const e of this.enemies) {
+      if (e.state !== 'attack' || e.kind === 'heavy' || e.kind === 'giant') continue;
+      e.rag = new Ragdoll(e.x, GROUND, e.s, -e.dir * 500, -500);
+      e.state = 'rag';
+      e.thrown = true;
+      e.settle = 0;
+    }
+    this.freezeT = 2.5;
+    this.shake = 8;
+    this.sfx?.('boom');
+    this.setPhase('play');
   }
 
   // 지도로 돌아갈 때 판을 비운다
@@ -214,7 +319,7 @@ export class Game {
     for (const [k, frac] of Object.entries(def.mix) as [Kind, number][]) {
       for (let i = 0; i < Math.round(def.count * frac); i++) list.push(k);
     }
-    shuffle(list);
+    shuffle(list, this.rand);
     // 처음 두 명은 기본 졸개로 시작하고 보스는 그 다음에 나온다
     if (def.boss) list.push('giant');
     list.push('basic', 'basic');
@@ -237,13 +342,13 @@ export class Game {
 
   private pickChoices() {
     const pool = CARDS.filter((c) => c.stack || !this.has(c.id));
-    this.choices = shuffle(pool.slice()).slice(0, 3);
+    this.choices = shuffle(pool.slice(), this.rand).slice(0, 3);
   }
 
   update(realDt: number) {
     if (this.phase !== 'play') return;
     realDt = Math.min(realDt, 0.05);
-    const target = this.grabs.size > 0 && this.has('slowmo') ? 0.35 : 1;
+    const target = this.slowT > 0 ? 0.4 : this.grabs.size > 0 && this.has('slowmo') ? 0.35 : 1;
     this.slow += (target - this.slow) * Math.min(1, realDt * 10);
     this.acc += realDt * this.slow;
     let n = 0;
@@ -265,6 +370,14 @@ export class Game {
     this.stallT += dt;
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.bossBannerT = Math.max(0, this.bossBannerT - dt);
+    this.freezeT = Math.max(0, this.freezeT - dt);
+    // 느린 시간은 실제 시간으로 6초가 되게 느려진 만큼 덜 줄인다
+    this.slowT = Math.max(0, this.slowT - dt / Math.max(0.4, this.slow));
+    for (const m of this.meteors) {
+      m.t += dt;
+      if (m.t >= 0.45) this.blast(m.x, GROUND - 20, 100, 110);
+    }
+    this.meteors = this.meteors.filter((m) => m.t < 0.45);
     const boss = this.boss;
 
     if (this.spawnList.length) {
@@ -272,13 +385,13 @@ export class Game {
       if (this.spawnT <= 0 && this.enemies.filter((e) => this.alive(e)).length < MAX_ACTIVE) {
         this.spawn(this.spawnList.pop()!);
         this.stallT = 0;
-        this.spawnT = this.spawnInterval * (0.7 + Math.random() * 0.6);
+        this.spawnT = this.spawnInterval * (0.7 + this.rand() * 0.6);
       }
     } else if (boss) {
       // 보스가 살아 있는 동안 던질 졸개가 계속 나온다
       this.spawnT -= dt;
       if (this.spawnT <= 0) {
-        if (this.enemies.filter((e) => this.alive(e)).length < 8) this.spawn(Math.random() < 0.25 ? 'balloon' : 'basic');
+        if (this.enemies.filter((e) => this.alive(e)).length < 8) this.spawn(this.rand() < 0.25 ? 'balloon' : 'basic');
         this.spawnT = 2.2;
       }
     }
@@ -313,7 +426,7 @@ export class Game {
       this.stallT = 0;
       this.releaseAll();
       if (this.wave >= this.waveCount) {
-        this.gold += this.stage!.clearGold;
+        this.gold += this.stage!.clearGold * this.goldMul;
         this.setPhase('win');
       } else {
         this.pickChoices();
@@ -330,11 +443,11 @@ export class Game {
       this.shake = 8;
       this.sfx?.('wave');
     }
-    const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
+    const dir: 1 | -1 = this.rand() < 0.5 ? 1 : -1;
     this.enemies.push({
       id: this.nextId++, kind, state: 'walk', x: dir > 0 ? -18 : W + 18, dir,
-      speed: d.speed * this.speedMul * (0.9 + Math.random() * 0.2),
-      hp, maxHp: hp, s: d.s, walkT: Math.random() * 3,
+      speed: d.speed * this.speedMul * (0.9 + this.rand() * 0.2),
+      hp, maxHp: hp, s: d.s, walkT: this.rand() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
       hitCd: 0, impCd: 0, quaked: false, lastImpact: 0, fullMsg: false, ragT: 0, holdT: 0, deadT: 0, hurtT: 0,
@@ -355,6 +468,10 @@ export class Game {
     e.hurtT = Math.max(0, e.hurtT - dt);
 
     if (e.state === 'walk' || e.state === 'attack') {
+      if (this.freezeT > 0) {
+        if (this.onSpikes(e.x)) this.damage(e, 8 * this.lvl('spikes') * dt);
+        return;
+      }
       e.walkT += dt;
       if (e.state === 'walk') {
         const tx = e.dir > 0 ? CASTLE_L - 8 * e.s : CASTLE_R + 8 * e.s;
@@ -426,7 +543,7 @@ export class Game {
         }
         if (!e.fullMsg) {
           e.fullMsg = true;
-          this.popup(c.x, cy(400), '탑이 꽉 찼어요', '#ffb3a7', 15, 0.9);
+          this.popup(c.x, cy(400), tr('play.towerFull'), '#ffb3a7', 15, 0.9);
         }
       }
     }
@@ -553,12 +670,13 @@ export class Game {
       this.shake = 14;
       this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 50, t: 0 });
       this.sfx?.('boom');
-      this.popup(CASTLE_X, 250, '보스 처치!', '#ffd23f', 36, 1.6);
+      this.popup(CASTLE_X, 250, tr('play.bossDown'), '#ffd23f', 36, 1.6);
+      this.bossKills++;
     }
-    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy'))) + Math.floor(mul / 2) + (high ? 2 : 0);
+    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy')) * this.goldMul) + Math.floor(mul / 2) + (high ? 2 : 0);
     this.gold += g;
     const c = e.rag.center();
-    this.popup(c.x, c.y - 40, `+${g}G${high ? ' 높이!' : ''}`, '#ffd23f', 17, 0.9);
+    this.popup(c.x, c.y - 40, tr(high ? 'play.goldHigh' : 'play.gold', { g }), '#ffd23f', 17, 0.9);
   }
 
   private bumpCombo() {
@@ -572,7 +690,7 @@ export class Game {
     e.balloon = false;
     const c = e.rag ? e.rag.pts[HEAD] : { x: e.x, y: GROUND - 46 * e.s };
     this.effects.push({ kind: 'pop', x: c.x, y: c.y - 30 * e.s, t: 0 });
-    this.popup(c.x, c.y - 40, '펑!', '#ff8a7a', 16, 0.6);
+    this.popup(c.x, c.y - 40, tr('play.pop'), '#ff8a7a', 16, 0.6);
   }
 
   // 떨어진 위치의 탑. 가운데 망루는 마법사 자리이고, 마법사가 없으면 가까운 쪽 탑으로 보낸다
@@ -587,11 +705,12 @@ export class Game {
 
   private convert(e: Enemy, t: Tower) {
     this.allies[t]++;
+    this.converts++;
     e.state = 'dead';
     e.deadT = 99;
     this.score += 20;
     const tx = TOWER_X[t];
-    this.popup(tx, cy(400), t === 'M' ? '마법사 합류!' : '궁수 합류!', t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
+    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
     this.effects.push({ kind: 'pillar', x: tx, y: cy(t === 'M' ? 470 : 500), t: 0 });
     this.sfx?.('convert');
   }
@@ -675,7 +794,7 @@ export class Game {
     this.sfx?.('hit', this.combo);
     this.shake = Math.min(10, this.shake + rs / 300);
     this.effects.push({ kind: 'spark', x: mx, y: my, t: 0 });
-    this.popup(mx, my - 14, '쾅!', '#ffd23f', 17, 0.5);
+    this.popup(mx, my - 14, tr('play.bang'), '#ffd23f', 17, 0.5);
     this.popBalloon(a);
     if (a.charged) {
       a.charged = false;
@@ -895,7 +1014,10 @@ export class Game {
       vy *= max / sp;
     }
     e.rag.setVel(vx, vy);
-    if (sp > 300) this.sfx?.('throw', sp);
+    if (sp > 300) {
+      this.sfx?.('throw', sp);
+      this.throws++;
+    }
     if (sp > 1100 && this.has('lightning') && e.state === 'rag') e.charged = true;
     e.floatT = 0;
   }

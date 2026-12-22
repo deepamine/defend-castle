@@ -2,6 +2,7 @@
 // 숫자는 여기서만 바꾼다.
 
 import type { Kind } from './game';
+import { t } from './content/texts';
 
 export interface WaveDef { count: number; interval: number; mix: Partial<Record<Kind, number>>; speedMul: number; boss?: boolean }
 
@@ -15,29 +16,30 @@ export interface StageDef {
   boss: boolean;
   bossHp: number;
   clearGold: number;
+  daily?: boolean;
 }
 
 export interface Chapter { name: string; need: number; boss: string }
 // need: 이 장의 첫 스테이지를 열려면 모아야 하는 별 수
 export const CHAPTERS: Chapter[] = [
-  { name: '초록 들판', need: 0, boss: '거인 돌주먹' },
-  { name: '붉은 협곡', need: 18, boss: '거인 불도끼' },
-  { name: '밤의 성채', need: 42, boss: '거인 밤그림자' },
+  { name: t('chapters.c1.name'), need: 0, boss: t('chapters.c1.boss') },
+  { name: t('chapters.c2.name'), need: 18, boss: t('chapters.c2.boss') },
+  { name: t('chapters.c3.name'), need: 42, boss: t('chapters.c3.boss') },
 ];
 export const PER_CHAPTER = 10;
 export const STAGE_COUNT = CHAPTERS.length * PER_CHAPTER;
 
 // 장 안의 아홉 스테이지 주제. 섞는 비율과 속도를 조금씩 바꿔 판마다 느낌이 다르게 한다
 const THEMES: { name: string; mix: Partial<Record<Kind, number>>; count?: number; speed?: number; interval?: number }[] = [
-  { name: '평원', mix: { basic: 0.85, balloon: 0.15 } },
-  { name: '풍선 축제', mix: { basic: 0.45, balloon: 0.55 } },
-  { name: '혼합 부대', mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 } },
-  { name: '중갑 행진', mix: { basic: 0.55, balloon: 0.15, heavy: 0.3 } },
-  { name: '속공', mix: { basic: 0.7, balloon: 0.3 }, speed: 1.22, interval: 0.85 },
-  { name: '하늘 습격', mix: { basic: 0.35, balloon: 0.5, heavy: 0.15 } },
-  { name: '대군', mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, count: 1.35, interval: 0.85 },
-  { name: '철벽', mix: { basic: 0.45, balloon: 0.2, heavy: 0.35 }, speed: 0.92 },
-  { name: '총공세', mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, count: 1.15, speed: 1.1 },
+  { name: t('stages.themes.plain'), mix: { basic: 0.85, balloon: 0.15 } },
+  { name: t('stages.themes.balloons'), mix: { basic: 0.45, balloon: 0.55 } },
+  { name: t('stages.themes.mixed'), mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 } },
+  { name: t('stages.themes.armored'), mix: { basic: 0.55, balloon: 0.15, heavy: 0.3 } },
+  { name: t('stages.themes.rush'), mix: { basic: 0.7, balloon: 0.3 }, speed: 1.22, interval: 0.85 },
+  { name: t('stages.themes.sky'), mix: { basic: 0.35, balloon: 0.5, heavy: 0.15 } },
+  { name: t('stages.themes.horde'), mix: { basic: 0.6, balloon: 0.25, heavy: 0.15 }, count: 1.35, interval: 0.85 },
+  { name: t('stages.themes.ironwall'), mix: { basic: 0.45, balloon: 0.2, heavy: 0.35 }, speed: 0.92 },
+  { name: t('stages.themes.assault'), mix: { basic: 0.5, balloon: 0.3, heavy: 0.2 }, count: 1.15, speed: 1.1 },
 ];
 
 function make(n: number): StageDef {
@@ -72,3 +74,22 @@ function make(n: number): StageDef {
 }
 
 export const STAGES: StageDef[] = Array.from({ length: STAGE_COUNT }, (_, k) => make(k + 1));
+
+// 일일 도전: 날짜 시드로 만든 한 판. 같은 날이면 누구나 같은 적 구성과 순서
+export function makeDaily(seed: number, rnd: () => number): StageDef {
+  const waves: WaveDef[] = [];
+  for (let w = 0; w < 4; w++) {
+    const th = THEMES[1 + Math.floor(rnd() * (THEMES.length - 1))];
+    waves.push({
+      count: Math.round((16 + 6 * w) * (th.count ?? 1)),
+      interval: Math.max(0.4, 0.95 * (1 - 0.07 * w) * (th.interval ?? 1)),
+      mix: th.mix,
+      speedMul: (1.3 + 0.06 * w) * (th.speed ?? 1),
+      boss: w === 3,
+    });
+  }
+  return {
+    n: 0, chapter: seed % CHAPTERS.length, boss: true, daily: true, waves,
+    name: t('daily.stageName'), hpGoal: 0.5, comboGoal: 8, bossHp: 1200, clearGold: 80,
+  };
+}
