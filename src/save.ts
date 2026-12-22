@@ -3,6 +3,7 @@
 
 import { STAGES, CHAPTERS, PER_CHAPTER } from './stages';
 import { SHOP, TREE } from './shop';
+import { t } from './content/texts';
 
 const KEY = 'dc.save.v1';
 
@@ -21,6 +22,8 @@ export interface SaveData {
   stats: Record<string, number>; // 누적 기록 (업적)
   ach: string[]; // 보상 받은 업적
   daily: { day: string; best: number; plays: number; total: number };
+  ads?: { day: string; used: Record<string, number>; finished: number; lastInter: number }; // ads.ts
+  shareDay?: string; // 공유 보상을 받은 날
 }
 
 function fresh(): SaveData {
@@ -60,9 +63,9 @@ export const cleared = (n: number) => (S.stars[n] ?? 0) > 0;
 // 앞 스테이지를 깼고, 장의 첫 스테이지라면 그 장에 필요한 별을 모았을 때 열린다
 export function lockReason(n: number): string | null {
   if (n === 1) return null;
-  if (!cleared(n - 1)) return '앞 스테이지를 먼저 깨세요';
+  if (!cleared(n - 1)) return t('lock.needPrev');
   const ch = CHAPTERS[STAGES[n - 1].chapter];
-  if ((n - 1) % PER_CHAPTER === 0 && totalStars() < ch.need) return `별 ${ch.need}개가 필요합니다 (지금 ${totalStars()}개)`;
+  if ((n - 1) % PER_CHAPTER === 0 && totalStars() < ch.need) return t('lock.needStars', { need: ch.need, have: totalStars() });
   return null;
 }
 export const unlocked = (n: number) => lockReason(n) === null;

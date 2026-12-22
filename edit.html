@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>게임 글 편집기</title>
+  </head>
+  <body>
+    <header>
+      <h1>게임 글 편집기</h1>
+      <details class="guide" open>
+        <summary>고치고 저장하는 법</summary>
+        <p>
+          아래 칸에서 글을 고치면 이 기기에 바로 저장되고, <b>미리보기</b>를 누르면 고친 글로 게임이 열립니다.
+          <code>{n}</code>처럼 중괄호로 감싼 자리는 게임이 숫자나 이름으로 채우니 그대로 두고, <code>&lt;br&gt;</code>은 줄바꿈입니다.
+          다 고쳤으면 <b>JSON 복사</b>를 누른 뒤 <b>GitHub에서 저장</b>을 눌러 열린 화면의 글을 모두 지우고 붙여 넣은 다음,
+          아래 초록색 <b>Commit changes</b> 버튼으로 저장합니다. 몇 분 뒤 자동 배포가 끝나면 실제 게임에 새 글이 나옵니다.
+        </p>
+      </details>
+      <div class="bar">
+        <button id="preview" class="primary" type="button">▶ 미리보기</button>
+        <button id="copy" type="button">JSON 복사</button>
+        <button id="download" type="button">내려받기</button>
+        <a id="github" class="btn" target="_blank" rel="noopener">GitHub에서 저장 ↗</a>
+      </div>
+      <div class="bar">
+        <input id="q" type="search" placeholder="글이나 키로 찾기" autocomplete="off" />
+        <label class="only"><input id="onlyChanged" type="checkbox" /> 고친 것만</label>
+      </div>
+      <p id="status" class="status"></p>
+    </header>
+    <main id="list"></main>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 // 지도 화면의 상점(단계별 구매)과 기술 트리(가지마다 순서대로 한 번씩). 산 것은 모든 스테이지에 이어진다
 
+import { t } from './content/texts';
+
 export interface ShopItem {
   id: string;
   icon: string;
@@ -10,10 +12,10 @@ export interface ShopItem {
 }
 
 export const SHOP: ShopItem[] = [
-  { id: 'wall', icon: '🧱', name: '성벽 보강', desc: '최대 체력 +20', max: 6, cost: (lv) => 80 + lv * 70 },
-  { id: 'cap', icon: '🏰', name: '탑 증축', desc: '양쪽 탑 아군 정원 +1', max: 3, cost: (lv) => 120 + lv * 120 },
-  { id: 'arrow', icon: '🎯', name: '강한 화살', desc: '화살 피해 +25%', max: 5, cost: (lv) => 80 + lv * 70 },
-  { id: 'greedy', icon: '🪙', name: '금고', desc: '처치 금화 +10%', max: 5, cost: (lv) => 100 + lv * 90 },
+  { id: 'wall', icon: '🧱', name: t('shop.items.wall.name'), desc: t('shop.items.wall.desc'), max: 6, cost: (lv) => 80 + lv * 70 },
+  { id: 'cap', icon: '🏰', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 3, cost: (lv) => 120 + lv * 120 },
+  { id: 'arrow', icon: '🎯', name: t('shop.items.arrow.name'), desc: t('shop.items.arrow.desc'), max: 5, cost: (lv) => 80 + lv * 70 },
+  { id: 'greedy', icon: '🪙', name: t('shop.items.greedy.name'), desc: t('shop.items.greedy.desc'), max: 5, cost: (lv) => 100 + lv * 90 },
 ];
 
 export interface SkillNode {
@@ -32,33 +34,33 @@ export interface Branch {
 
 export const TREE: Branch[] = [
   {
-    name: '투척',
+    name: t('tree.branches.throw'),
     color: '#ff9f43',
     nodes: [
-      { id: 't1', icon: '💪', name: '강한 팔', desc: '던지는 힘 +15%, 낙하 피해 +20%', cost: 100 },
-      { id: 't2', icon: '🎳', name: '볼링공', desc: '던진 적끼리 부딪힐 때 피해 1.5배', cost: 200 },
-      { id: 't3', icon: '🦾', name: '괴력', desc: '중갑병도 높이 들어 던질 수 있음', cost: 300 },
-      { id: 't4', icon: '🌋', name: '지진 착지', desc: '세게 떨어지면 주변 적에게 충격파', cost: 420 },
+      { id: 't1', icon: '💪', name: t('tree.nodes.t1.name'), desc: t('tree.nodes.t1.desc'), cost: 100 },
+      { id: 't2', icon: '🎳', name: t('tree.nodes.t2.name'), desc: t('tree.nodes.t2.desc'), cost: 200 },
+      { id: 't3', icon: '🦾', name: t('tree.nodes.t3.name'), desc: t('tree.nodes.t3.desc'), cost: 300 },
+      { id: 't4', icon: '🌋', name: t('tree.nodes.t4.name'), desc: t('tree.nodes.t4.desc'), cost: 420 },
     ],
   },
   {
-    name: '성 방어',
+    name: t('tree.branches.defense'),
     color: '#54a0ff',
     nodes: [
-      { id: 'd1', icon: '🪨', name: '돌벽', desc: '성이 받는 피해 -15%', cost: 100 },
-      { id: 'd2', icon: '🛠️', name: '자동 수리', desc: '전투 중 초당 체력 0.3 회복', cost: 200 },
-      { id: 'd3', icon: '🫕', name: '끓는 기름', desc: '성벽에 붙은 적에게 초당 피해 8', cost: 300 },
-      { id: 'd4', icon: '🏯', name: '철옹성', desc: '최대 체력 +40, 받는 피해 -15%', cost: 420 },
+      { id: 'd1', icon: '🪨', name: t('tree.nodes.d1.name'), desc: t('tree.nodes.d1.desc'), cost: 100 },
+      { id: 'd2', icon: '🛠️', name: t('tree.nodes.d2.name'), desc: t('tree.nodes.d2.desc'), cost: 200 },
+      { id: 'd3', icon: '🫕', name: t('tree.nodes.d3.name'), desc: t('tree.nodes.d3.desc'), cost: 300 },
+      { id: 'd4', icon: '🏯', name: t('tree.nodes.d4.name'), desc: t('tree.nodes.d4.desc'), cost: 420 },
     ],
   },
   {
-    name: '아군과 마법',
+    name: t('tree.branches.allies'),
     color: '#a55eea',
     nodes: [
-      { id: 'a1', icon: '🏹', name: '명사수', desc: '궁수 연사 속도 +30%', cost: 100 },
-      { id: 'a2', icon: '🔮', name: '마법사 탑', desc: '가운데 망루에 적을 넣으면 마법사(1명)', cost: 220 },
-      { id: 'a3', icon: '🔥', name: '불화살', desc: '화살이 맞은 자리에 작은 폭발', cost: 300 },
-      { id: 'a4', icon: '🧙', name: '대마법사', desc: '마법사 정원 2명, 마법 피해 1.5배', cost: 420 },
+      { id: 'a1', icon: '🏹', name: t('tree.nodes.a1.name'), desc: t('tree.nodes.a1.desc'), cost: 100 },
+      { id: 'a2', icon: '🔮', name: t('tree.nodes.a2.name'), desc: t('tree.nodes.a2.desc'), cost: 220 },
+      { id: 'a3', icon: '🔥', name: t('tree.nodes.a3.name'), desc: t('tree.nodes.a3.desc'), cost: 300 },
+      { id: 'a4', icon: '🧙', name: t('tree.nodes.a4.name'), desc: t('tree.nodes.a4.desc'), cost: 420 },
     ],
   },
 ];

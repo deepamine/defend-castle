@@ -1,0 +1,481 @@
+{
+  "game": {
+    "name": "집어던져! 성주"
+  },
+  "title": {
+    "logo": "집어던져!<br>성주",
+    "tag": "(가제)",
+    "howTo": "다가오는 적을 손가락으로 집어<br>높이 던지고 떨어뜨려 성을 지키세요.<br>던진 적으로 다른 적을 쓰러뜨리면 콤보!<br>성 안에 떨어뜨리면 아군이 됩니다.",
+    "continue": "이어하기",
+    "start": "시작하기",
+    "soundSettings": "⚙️ 소리 설정"
+  },
+  "play": {
+    "combo": "{n} 콤보!",
+    "lastWave": "마지막 웨이브",
+    "wave": "웨이브 {wave}/{total}",
+    "bossAppears": "⚠️ 보스 등장 ⚠️",
+    "towerFull": "탑이 꽉 찼어요",
+    "bossDown": "보스 처치!",
+    "gold": "+{g}G",
+    "goldHigh": "+{g}G 높이!",
+    "pop": "펑!",
+    "wizardJoined": "마법사 합류!",
+    "archerJoined": "궁수 합류!",
+    "bang": "쾅!",
+    "goalHp": "⭐ 체력 {pct}%↑",
+    "goalCombo": "⭐ 콤보 {now}/{goal}",
+    "castle": "성",
+    "hudStage": "스테이지",
+    "hudWave": "웨이브",
+    "hudScore": "점수"
+  },
+  "cardPick": {
+    "title": "웨이브 {wave}/{total} 클리어!",
+    "sub": "카드 한 장을 고르면 바로 다음 웨이브",
+    "level": "Lv.{n}"
+  },
+  "cards": {
+    "explode": {
+      "name": "폭발 착지",
+      "desc": "세게 떨어진 적이 폭발해 주변 적을 날려 보냅니다."
+    },
+    "lightning": {
+      "name": "연쇄 번개",
+      "desc": "세게 던진 적이 부딪히면 번개가 주변 적 3명에게 튑니다."
+    },
+    "greed": {
+      "name": "탐욕",
+      "desc": "적을 처치할 때 받는 금화가 50% 늘어납니다."
+    },
+    "spikes": {
+      "name": "가시 울타리",
+      "desc": "성 앞에 가시를 깝니다. 다가오거나 떨어진 적이 다칩니다."
+    },
+    "multi": {
+      "name": "두 손가락",
+      "desc": "두 손가락으로 적 두 명을 한꺼번에 집을 수 있습니다."
+    },
+    "repair": {
+      "name": "성 수리",
+      "desc": "성 체력을 40 회복합니다."
+    },
+    "heavy": {
+      "name": "묵직한 낙하",
+      "desc": "떨어질 때 받는 피해가 50% 늘어납니다."
+    },
+    "slowmo": {
+      "name": "집중",
+      "desc": "적을 들고 있는 동안 시간이 느려집니다."
+    }
+  },
+  "goals": {
+    "survive": "성 지키기",
+    "hp": "성 체력 {pct}% 이상",
+    "combo": "최대 콤보 {n} 이상"
+  },
+  "enemies": {
+    "basic": "🧍 졸개",
+    "balloon": "🎈 풍선병",
+    "heavy": "🛡️ 중갑병",
+    "giant": "👹 거인"
+  },
+  "result": {
+    "missionsDone": "📋 미션 {n}개 완료! 지도에서 보상을 받으세요",
+    "nearHp": "성 체력 {n}만 더 지켰으면 별 하나 더!",
+    "nearCombo": "콤보 {n}만 더 이었으면 별 하나 더!"
+  },
+  "clear": {
+    "unlocked": "🔓 {chapter} 열림!",
+    "chapterTitle": "{n}장 정복!",
+    "stageTitle": "스테이지 {n} 클리어!",
+    "result": "점수 {score}{bestMark}, 최대 콤보 {combo}",
+    "bestMark": " (최고 기록!)",
+    "gold": "💰 +{gold}",
+    "adGold": "📺 광고 보고 금화 +{gold}",
+    "goldDoubled": "💰 +{gold} (2배!)",
+    "shareChapter": "{n}장 정복!",
+    "shareStage": "스테이지 {n} 클리어",
+    "shareSub": "{chapter}, {stage}",
+    "allDone": "모든 스테이지를 깼습니다! 별을 더 모아 보세요.",
+    "next": "다음 스테이지 {n} ▶",
+    "nextLocked": "다음 장을 열려면 {reason}",
+    "replayForStars": "다시 해서 별 모으기"
+  },
+  "revive": {
+    "title": "성이 무너지기 직전!",
+    "sub": "광고를 보면 체력 절반으로 다시 일어납니다.<br>성에 붙은 적은 튕겨 나갑니다.",
+    "near": "😣 마지막 웨이브, 적 {n}명 남았습니다!",
+    "ad": "📺 광고 보고 부활",
+    "giveUp": "포기하기"
+  },
+  "over": {
+    "near": "😣 아깝다! 적 {n}명만 더 막으면 클리어였어요",
+    "title": "성이 함락됐습니다",
+    "result": "스테이지 {stage}, 웨이브 {wave}/{total}에서 패배<br>점수 {score}, 최대 콤보 {combo}<br>💰 +{gold} (번 금화는 그대로 받습니다)",
+    "freeHeart": "1~5스테이지는 하트가 줄지 않습니다.",
+    "lostHeart": "❤️ 하트 1개를 잃었습니다 (남은 하트 {hearts}/{max})",
+    "retry": "다시 도전",
+    "toShop": "🛒 정비하러 지도로",
+    "shareTitle": "{n} 콤보!",
+    "shareSub": "스테이지 {n}"
+  },
+  "daily": {
+    "stageName": "오늘의 도전",
+    "win": "오늘의 도전 성공!",
+    "end": "오늘의 도전 끝",
+    "result": "점수 {score}{bestMark}<br>오늘 최고 {best}<br>최대 콤보 {combo}<br>💰 +{gold}",
+    "bestMark": " (오늘 최고!)",
+    "again": "한 번 더",
+    "shareTitle": "{month}월 {day}일 도전",
+    "shareWin": "성공!",
+    "shareWave": "웨이브 {wave}/4",
+    "title": "📅 오늘의 도전",
+    "desc": "오늘 날짜로 정해진 한 판입니다. 같은 날이면 누구나 같은 적이 같은 순서로 나옵니다. 마지막 웨이브에는 거인이 나옵니다.<br>하트 없이 몇 번이든 할 수 있고, 가장 높은 점수가 남습니다.",
+    "record": "오늘 최고 {best}점, {plays}번 도전",
+    "go": "▶ 도전"
+  },
+  "share": {
+    "image": {
+      "score": "점수",
+      "maxCombo": "최대 콤보"
+    },
+    "button": "📤 공유",
+    "buttonReward": "📤 공유 +{g}G",
+    "title": "결과 공유",
+    "imageAlt": "결과 이미지",
+    "rewardReady": "오늘 처음 공유하면 💰 {g}",
+    "rewardTaken": "오늘 공유 보상은 받았습니다",
+    "message": "집어던져! 성주 {title}{stars} 점수 {score}, 최대 콤보 {combo}",
+    "now": "📤 공유하기",
+    "copied": "링크를 복사했습니다",
+    "shared": "공유했습니다",
+    "rewardGot": ", 💰 +{g}",
+    "failed": "공유할 수 없는 브라우저입니다"
+  },
+  "map": {
+    "stageLabel": "스테이지 {n}",
+    "chapter": "{n}장 {name}",
+    "chapterLocked": "🔒 별 {need}개 필요",
+    "chapterStars": "⭐ {have}/{max}",
+    "login": "출석",
+    "missions": "미션",
+    "achievements": "업적",
+    "daily": "일일 도전",
+    "shop": "상점",
+    "play": "▶ 스테이지 {n}",
+    "tree": "기술",
+    "heartsFull": "가득"
+  },
+  "lock": {
+    "needPrev": "앞 스테이지를 먼저 깨세요",
+    "needStars": "별 {need}개가 필요합니다 (지금 {have}개)"
+  },
+  "chapters": {
+    "c1": {
+      "name": "초록 들판",
+      "boss": "거인 돌주먹"
+    },
+    "c2": {
+      "name": "붉은 협곡",
+      "boss": "거인 불도끼"
+    },
+    "c3": {
+      "name": "밤의 성채",
+      "boss": "거인 밤그림자"
+    }
+  },
+  "stages": {
+    "themes": {
+      "plain": "평원",
+      "balloons": "풍선 축제",
+      "mixed": "혼합 부대",
+      "armored": "중갑 행진",
+      "rush": "속공",
+      "sky": "하늘 습격",
+      "horde": "대군",
+      "ironwall": "철벽",
+      "assault": "총공세"
+    }
+  },
+  "stageSheet": {
+    "title": "스테이지 {n}",
+    "bossTitle": "👹 보스 스테이지 {n}",
+    "waves": "웨이브 {n}개",
+    "best": ", 최고 점수 {best}",
+    "boosters": "시작 부스터",
+    "owned": "보유 {n}",
+    "adBooster": "📺 광고 보고 무료 부스터 (오늘 {n}번)",
+    "boosterGot": "{icon} {name} 1개를 받았습니다",
+    "noHearts": "❤️ 하트가 없습니다. 다음 하트까지 {time}",
+    "start": "▶ 시작",
+    "startHearts": "▶ 시작 (❤️ {n})"
+  },
+  "boosters": {
+    "hp": {
+      "name": "튼튼한 성",
+      "desc": "최대 체력 +30으로 시작"
+    },
+    "ally": {
+      "name": "선발 궁수",
+      "desc": "양쪽 탑에 궁수 1명씩 두고 시작"
+    },
+    "gold2": {
+      "name": "금화 2배",
+      "desc": "이번 스테이지에서 버는 금화 2배"
+    }
+  },
+  "powers": {
+    "meteor": {
+      "name": "운석",
+      "desc": "적이 가장 많은 곳에 운석"
+    },
+    "freeze": {
+      "name": "얼음",
+      "desc": "걷는 적이 5초 동안 얼어붙음"
+    },
+    "slow": {
+      "name": "느린 시간",
+      "desc": "6초 동안 시간이 느려짐"
+    }
+  },
+  "hearts": {
+    "title": "하트",
+    "desc": "지면 하트 1개가 줄고, {min}분마다 1개씩 찹니다.<br>1~{free}스테이지와 일일 도전은 하트 없이 할 수 있습니다.",
+    "next": "다음 하트까지 {time}",
+    "full": "하트가 가득 찼습니다",
+    "ad": "📺 광고 보고 하트 가득 (오늘 {n}번)",
+    "filled": "❤️ 하트가 가득 찼습니다"
+  },
+  "login": {
+    "rewards": {
+      "day1": "금화 50",
+      "day2": "튼튼한 성 1",
+      "day3": "금화 100",
+      "day4": "운석 2",
+      "day5": "금화 2배 1",
+      "day6": "얼음 2",
+      "day7": "금화 300, 하트 가득"
+    },
+    "day": "{n}일",
+    "title": "7일 출석 보상",
+    "desc": "하루에 한 번 받습니다. 하루를 건너뛰어도 이어집니다.",
+    "claim": "받기",
+    "claimed": "{icon} {label} 받았습니다!"
+  },
+  "missions": {
+    "list": {
+      "throw30": {
+        "text": "적 30번 던지기"
+      },
+      "throw80": {
+        "text": "적 80번 던지기"
+      },
+      "combo10": {
+        "text": "10 콤보 달성"
+      },
+      "combo6": {
+        "text": "6 콤보 달성"
+      },
+      "star3": {
+        "text": "별 3개로 스테이지 깨기"
+      },
+      "kill100": {
+        "text": "적 100명 처치"
+      },
+      "win2": {
+        "text": "스테이지 2번 깨기"
+      },
+      "power2": {
+        "text": "파워업 2번 쓰기"
+      },
+      "ally5": {
+        "text": "아군 5명 합류시키기"
+      },
+      "daily1": {
+        "text": "일일 도전 한 판"
+      }
+    },
+    "title": "오늘의 미션",
+    "desc": "자정에 새 미션 3개로 바뀝니다.",
+    "claimed": "받음",
+    "claim": "받기 {g}G"
+  },
+  "achievements": {
+    "list": {
+      "win1": {
+        "name": "첫 승리"
+      },
+      "win25": {
+        "name": "스테이지 25번 승리"
+      },
+      "stars30": {
+        "name": "별 30개"
+      },
+      "stars60": {
+        "name": "별 60개"
+      },
+      "stars90": {
+        "name": "별 90개 모두"
+      },
+      "boss1": {
+        "name": "첫 거인 처치"
+      },
+      "boss3": {
+        "name": "거인 셋 모두 처치"
+      },
+      "combo15": {
+        "name": "15 콤보"
+      },
+      "kill500": {
+        "name": "적 500명 처치"
+      },
+      "kill3000": {
+        "name": "적 3000명 처치"
+      },
+      "ally50": {
+        "name": "아군 50명 합류"
+      },
+      "throw1000": {
+        "name": "1000번 던지기"
+      },
+      "daily7": {
+        "name": "일일 도전 7번"
+      },
+      "login7": {
+        "name": "출석 7일"
+      }
+    },
+    "title": "업적"
+  },
+  "shop": {
+    "items": {
+      "wall": {
+        "name": "성벽 보강",
+        "desc": "최대 체력 +20"
+      },
+      "cap": {
+        "name": "탑 증축",
+        "desc": "양쪽 탑 아군 정원 +1"
+      },
+      "arrow": {
+        "name": "강한 화살",
+        "desc": "화살 피해 +25%"
+      },
+      "greedy": {
+        "name": "금고",
+        "desc": "처치 금화 +10%"
+      }
+    },
+    "title": "정비",
+    "hint": "산 것은 모든 스테이지에 이어집니다. 금화는 스테이지에서 모읍니다.",
+    "tabShop": "🛒 상점",
+    "tabTree": "🌳 기술",
+    "capLevel": "지금 탑마다 {n}명, {lv}/{max}단계",
+    "level": "{lv}/{max}단계",
+    "maxed": "완료"
+  },
+  "tree": {
+    "nodes": {
+      "t1": {
+        "name": "강한 팔",
+        "desc": "던지는 힘 +15%, 낙하 피해 +20%"
+      },
+      "t2": {
+        "name": "볼링공",
+        "desc": "던진 적끼리 부딪힐 때 피해 1.5배"
+      },
+      "t3": {
+        "name": "괴력",
+        "desc": "중갑병도 높이 들어 던질 수 있음"
+      },
+      "t4": {
+        "name": "지진 착지",
+        "desc": "세게 떨어지면 주변 적에게 충격파"
+      },
+      "d1": {
+        "name": "돌벽",
+        "desc": "성이 받는 피해 -15%"
+      },
+      "d2": {
+        "name": "자동 수리",
+        "desc": "전투 중 초당 체력 0.3 회복"
+      },
+      "d3": {
+        "name": "끓는 기름",
+        "desc": "성벽에 붙은 적에게 초당 피해 8"
+      },
+      "d4": {
+        "name": "철옹성",
+        "desc": "최대 체력 +40, 받는 피해 -15%"
+      },
+      "a1": {
+        "name": "명사수",
+        "desc": "궁수 연사 속도 +30%"
+      },
+      "a2": {
+        "name": "마법사 탑",
+        "desc": "가운데 망루에 적을 넣으면 마법사(1명)"
+      },
+      "a3": {
+        "name": "불화살",
+        "desc": "화살이 맞은 자리에 작은 폭발"
+      },
+      "a4": {
+        "name": "대마법사",
+        "desc": "마법사 정원 2명, 마법 피해 1.5배"
+      }
+    },
+    "branches": {
+      "throw": "투척",
+      "defense": "성 방어",
+      "allies": "아군과 마법"
+    },
+    "learned": "배움"
+  },
+  "settings": {
+    "packs": {
+      "chip": {
+        "name": "8비트",
+        "desc": "옛날 게임기 삑삑 소리"
+      },
+      "toon": {
+        "name": "말랑 만화",
+        "desc": "뿅, 띠용, 퐁"
+      },
+      "epic": {
+        "name": "웅장한",
+        "desc": "묵직한 쿵, 금관 소리"
+      }
+    },
+    "title": "소리 스타일",
+    "soundOff": "🔇 소리와 진동 꺼짐",
+    "soundOn": "🔊 소리와 진동 켜짐",
+    "tapToToggle": "눌러서 바꾸기",
+    "turnOn": "소리와 진동 켜기",
+    "turnOff": "소리와 진동 끄기"
+  },
+  "ads": {
+    "places": {
+      "revive": "부활",
+      "gold2": "금화 2배",
+      "hearts": "하트 가득",
+      "booster": "무료 부스터"
+    },
+    "tag": "광고",
+    "note": "실제 광고가 들어갈 자리입니다 (테스트)",
+    "seconds": "{n}초",
+    "claim": "보상 받기",
+    "skip": "그만 보기 (보상 없음)",
+    "rewardedTitle": "{place} 보상 광고",
+    "interstitialTitle": "스테이지 사이 광고"
+  },
+  "common": {
+    "close": "닫기",
+    "map": "지도",
+    "toMap": "지도로",
+    "retry": "다시 하기",
+    "settings": "설정",
+    "price": "{g}G"
+  }
+}

@@ -2,6 +2,7 @@ import { DT, Ragdoll, HIP, HEAD } from './physics';
 import { CARDS, Card } from './cards';
 import { StageDef } from './stages';
 import * as save from './save';
+import { t as tr } from './content/texts';
 
 // 논리 해상도 9:16
 export const W = 450, H = 800, GROUND = 690;
@@ -137,6 +138,7 @@ export class Game {
   converts = 0;
   powersUsed = 0;
   bossKills = 0;
+  revived = false; // 광고 부활은 판마다 한 번
   private acc = 0;
   private spawnList: Kind[] = [];
   private spawnT = 0;
@@ -161,6 +163,7 @@ export class Game {
     this.freezeT = this.slowT = 0;
     this.meteors = [];
     this.throws = this.converts = this.powersUsed = this.bossKills = 0;
+    this.revived = false;
     this.enemies = [];
     this.popups = [];
     this.effects = [];
@@ -268,6 +271,29 @@ export class Game {
       }
       this.damage(b, dmg * (0.5 + 0.5 * f), true);
     }
+  }
+
+  // 아직 안 나온 적과 살아 있는 적 수 (아깝게 진 판 안내용)
+  get remaining() {
+    return this.spawnList.length + this.enemies.filter((e) => this.alive(e)).length;
+  }
+
+  // 성이 무너진 뒤 한 번 되살린다: 체력 절반, 성에 붙은 적을 밀어내고 잠깐 얼린다
+  revive() {
+    if (this.phase !== 'over' || this.revived) return;
+    this.revived = true;
+    this.castleHp = this.maxHp() * 0.5;
+    for (const e of this.enemies) {
+      if (e.state !== 'attack' || e.kind === 'heavy' || e.kind === 'giant') continue;
+      e.rag = new Ragdoll(e.x, GROUND, e.s, -e.dir * 500, -500);
+      e.state = 'rag';
+      e.thrown = true;
+      e.settle = 0;
+    }
+    this.freezeT = 2.5;
+    this.shake = 8;
+    this.sfx?.('boom');
+    this.setPhase('play');
   }
 
   // 지도로 돌아갈 때 판을 비운다
@@ -517,7 +543,7 @@ export class Game {
         }
         if (!e.fullMsg) {
           e.fullMsg = true;
-          this.popup(c.x, cy(400), '탑이 꽉 찼어요', '#ffb3a7', 15, 0.9);
+          this.popup(c.x, cy(400), tr('play.towerFull'), '#ffb3a7', 15, 0.9);
         }
       }
     }
@@ -644,13 +670,13 @@ export class Game {
       this.shake = 14;
       this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 50, t: 0 });
       this.sfx?.('boom');
-      this.popup(CASTLE_X, 250, '보스 처치!', '#ffd23f', 36, 1.6);
+      this.popup(CASTLE_X, 250, tr('play.bossDown'), '#ffd23f', 36, 1.6);
       this.bossKills++;
     }
     const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy')) * this.goldMul) + Math.floor(mul / 2) + (high ? 2 : 0);
     this.gold += g;
     const c = e.rag.center();
-    this.popup(c.x, c.y - 40, `+${g}G${high ? ' 높이!' : ''}`, '#ffd23f', 17, 0.9);
+    this.popup(c.x, c.y - 40, tr(high ? 'play.goldHigh' : 'play.gold', { g }), '#ffd23f', 17, 0.9);
   }
 
   private bumpCombo() {
@@ -664,7 +690,7 @@ export class Game {
     e.balloon = false;
     const c = e.rag ? e.rag.pts[HEAD] : { x: e.x, y: GROUND - 46 * e.s };
     this.effects.push({ kind: 'pop', x: c.x, y: c.y - 30 * e.s, t: 0 });
-    this.popup(c.x, c.y - 40, '펑!', '#ff8a7a', 16, 0.6);
+    this.popup(c.x, c.y - 40, tr('play.pop'), '#ff8a7a', 16, 0.6);
   }
 
   // 떨어진 위치의 탑. 가운데 망루는 마법사 자리이고, 마법사가 없으면 가까운 쪽 탑으로 보낸다
@@ -684,7 +710,7 @@ export class Game {
     e.deadT = 99;
     this.score += 20;
     const tx = TOWER_X[t];
-    this.popup(tx, cy(400), t === 'M' ? '마법사 합류!' : '궁수 합류!', t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
+    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
     this.effects.push({ kind: 'pillar', x: tx, y: cy(t === 'M' ? 470 : 500), t: 0 });
     this.sfx?.('convert');
   }
@@ -768,7 +794,7 @@ export class Game {
     this.sfx?.('hit', this.combo);
     this.shake = Math.min(10, this.shake + rs / 300);
     this.effects.push({ kind: 'spark', x: mx, y: my, t: 0 });
-    this.popup(mx, my - 14, '쾅!', '#ffd23f', 17, 0.5);
+    this.popup(mx, my - 14, tr('play.bang'), '#ffd23f', 17, 0.5);
     this.popBalloon(a);
     if (a.charged) {
       a.charged = false;

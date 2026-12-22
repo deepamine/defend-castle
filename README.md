@@ -39,6 +39,9 @@ npm run preview  # 빌드 결과 확인
 - 7일 출석: 하루 한 번, 건너뛰어도 이어진다. 지도에 들어올 때 받을 것이 있으면 창이 뜬다.
 - 일일 미션: 날짜로 고른 3개(던지기, 콤보, 별 3개, 처치, 파워업, 아군 등). 업적 14개. 둘 다 금화 보상, 받을 것이 있으면 지도 버튼에 빨간 점.
 - 일일 도전: 날짜 시드로 만든 4웨이브 한 판(마지막에 거인). 같은 날이면 적 순서와 카드 후보가 같다. 하트 없이 몇 번이든, 오늘 최고 점수만 남는다. 기기 시계 기준이라 시계를 바꾸면 우회된다(서버 없음).
+- 광고 보상(지금은 가짜 광고): 성이 무너질 때 한 번 부활(체력 절반), 클리어 금화 2배, 하트 가득(하루 3번), 무료 부스터(하루 2번). 전면 광고는 4스테이지부터, 스테이지를 3번 끝낼 때마다, 2분 간격 이상일 때만.
+- 공유: 클리어, 일일 도전, 10콤보 이상 진 판 결과 화면의 📤 버튼. 결과 이미지(장 색 하늘, 성, 별, 점수, 최대 콤보)를 PNG로 만들어 Web Share API로 보내고, 파일 공유가 안 되면 글과 링크, 그것도 안 되면 링크를 복사한다. 하루 첫 공유에 금화 30.
+- 연출: 별이 하나씩 날아와 박힘, 장 정복 때 색종이와 새 장 열림 알림, 다음 스테이지 버튼이 가운데서 커졌다 작아짐, 아깝게 놓친 별(체력, 콤보)이나 마지막 웨이브 패배 안내.
 - 누르는 버튼은 360x640 화면(0.8배로 줄어듦)에서도 실제 45px 이상이 되게 잡았다.
 - 효과음은 Web Audio로 코드에서 만든다. 소리 스타일 3종(8비트, 말랑 만화, 웅장한)을 시작 화면이나 HUD의 ⚙️에서 고른다(바꿀 때 미리 듣기, 선택은 저장). 🔊 버튼은 소리와 진동을 함께 끈다. 진동은 지원하는 브라우저(안드로이드)에서만 난다.
 
@@ -60,6 +63,8 @@ npm run preview  # 빌드 결과 확인
 - `src/stages.ts` 30스테이지와 장 정의
 - `src/save.ts` 진행 저장, 잠금 규칙, 상점과 기술 구매
 - `src/meta.ts` 하트, 부스터, 파워업 보유, 출석, 미션, 업적, 일일 도전 기록
+- `src/ads.ts` 광고 모듈(가짜 광고, 횟수 제한, 전면 광고 주기)
+- `src/share.ts` 결과 이미지와 공유
 - `src/render.ts` 캔버스 그리기 (배경과 성은 한 번만 그려 캐시)
 - `src/shop.ts` 상점 품목과 기술 트리 정의
 - `src/audio.ts` 효과음 합성(스타일 3종)과 진동
@@ -67,3 +72,26 @@ npm run preview  # 빌드 결과 확인
 - `.github/workflows/pages.yml` PR에서는 빌드만, main 푸시 때 GitHub Pages 배포
 
 그림은 모두 코드로 그렸고 원작 에셋이나 이름은 쓰지 않는다.
+
+## 광고 붙이는 법 (나중에)
+
+지금은 광고 네트워크에 가입하지 않았고 외부 광고 스크립트도 없다. 게임은 `src/ads.ts`의 `showRewarded(place)`, `stageFinished(n)`만 부르고, 실제 화면은 `AdProvider` 하나가 담당한다. 지금 들어 있는 것은 `FakeProvider`(화면 전체 광고 자리, 5초).
+
+```ts
+export interface AdProvider {
+  name: string;
+  showRewarded(place: 'revive' | 'gold2' | 'hearts' | 'booster'): Promise<boolean>; // 끝까지 봤으면 true
+  showInterstitial(): Promise<void>;
+}
+```
+
+- 웹(AdSense): AdSense 계정과 사이트 승인 뒤 H5 게임 광고(Ad Placement API, `adBreak`)를 쓴다. `index.html`에 광고 스크립트를 넣고, `showRewarded`는 `adBreak({ type: 'reward', beforeReward, adViewed, adDismissed })`로, `showInterstitial`은 `adBreak({ type: 'next' })`로 감싼 provider를 만들어 `setProvider(...)`로 넣는다. 광고가 없을 때(`adBreakDone`의 상태가 not ready) 보상을 줄지 정한다.
+- 앱(AdMob): Capacitor로 감싼 뒤 `@capacitor-community/admob` 같은 플러그인으로 provider를 만든다. 보상형은 `prepareRewardVideoAd` 뒤 `showRewardVideoAd`, 전면은 `prepareInterstitial` 뒤 `showInterstitial`. 광고 ID는 저장소에 두지 말고 빌드 때 넣는다. 아동 대상 설정과 개인 맞춤 광고 동의를 먼저 정한다.
+- 횟수 제한과 전면 광고 주기는 `ads.ts`의 `DAY_CAP`, `INTER`에서만 바꾼다.
+
+## 화면 글 고치는 법
+
+게임에 나오는 글은 모두 `src/content/texts.ko.json` 한 파일에 있다. 코드에 한국어 글을 직접 쓰지 말고 이 파일에 키를 추가한 뒤 `t('키', { n })`로 부른다. `{n}` 같은 중괄호 자리는 게임이 숫자나 이름으로 채운다.
+
+- 편집기: https://deepamine.github.io/defend-castle/edit.html 에서 고치고 미리보기로 확인한 뒤, JSON 복사, GitHub에서 저장, 붙여 넣고 Commit changes. main에 들어가면 Pages 배포로 게임이 바뀐다.
+- 미리보기는 `?texts=preview` 주소로 열 때만 편집기에서 고친 글(브라우저 localStorage)을 쓴다. 보통 주소는 늘 파일의 글을 쓴다.
