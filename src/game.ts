@@ -53,6 +53,9 @@ export interface Enemy {
   walkT: number;
   rag: Ragdoll | null;
   held: boolean;
+  apexY?: number;
+  rival?: Enemy;
+  strikeCd?: number;
   thrown: boolean; // 던져졌거나 튕겨 나가 날아가는 중
   settle: number;
   ragT: number; // 쓰러져 있던 시간 (안 일어나는 적 구제용)
@@ -85,6 +88,7 @@ const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80 }
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
+// 기존 보유량을 유지하기 위해 최면의 저장 키는 slow로 둔다.
 export const POWER_IDS = ['meteor', 'freeze', 'slow'] as const;
 export type PowerId = (typeof POWER_IDS)[number];
 
@@ -131,7 +135,7 @@ export class Game {
   // 판 안 파워업: 남은 공짜 횟수, 효과 시간
   powerFree: Record<PowerId, number> = { meteor: 1, freeze: 1, slow: 1 };
   freezeT = 0;
-  slowT = 0;
+  hypnosisT = 0;
   meteors: { x: number; t: number }[] = [];
   // 미션과 업적에 넘길 판 기록
   throws = 0;
@@ -160,7 +164,7 @@ export class Game {
     this.bonusHp = o.hpBonus ?? 0;
     this.goldMul = o.goldMul ?? 1;
     this.powerFree = { meteor: 1, freeze: 1, slow: 1 };
-    this.freezeT = this.slowT = 0;
+    this.freezeT = this.hypnosisT = 0;
     this.meteors = [];
     this.throws = this.converts = this.powersUsed = this.bossKills = 0;
     this.revived = false;
@@ -243,7 +247,7 @@ export class Game {
       this.freezeT = 5;
       this.sfx?.('zap');
     } else {
-      this.slowT = 6;
+      this.hypnosisT = 6;
       this.sfx?.('card');
     }
     return true;
@@ -348,7 +352,7 @@ export class Game {
   update(realDt: number) {
     if (this.phase !== 'play') return;
     realDt = Math.min(realDt, 0.05);
-    const target = this.slowT > 0 ? 0.4 : this.grabs.size > 0 && this.has('slowmo') ? 0.35 : 1;
+    const target = this.grabs.size > 0 && this.has('slowmo') ? 0.35 : 1;
     this.slow += (target - this.slow) * Math.min(1, realDt * 10);
     this.acc += realDt * this.slow;
     let n = 0;
@@ -371,8 +375,7 @@ export class Game {
     this.bannerT = Math.max(0, this.bannerT - dt);
     this.bossBannerT = Math.max(0, this.bossBannerT - dt);
     this.freezeT = Math.max(0, this.freezeT - dt);
-    // 느린 시간은 실제 시간으로 6초가 되게 느려진 만큼 덜 줄인다
-    this.slowT = Math.max(0, this.slowT - dt / Math.max(0.4, this.slow));
+    this.hypnosisT = Math.max(0, this.hypnosisT - dt);
     for (const m of this.meteors) {
       m.t += dt;
       if (m.t >= 0.45) this.blast(m.x, GROUND - 20, 100, 110);
@@ -396,6 +399,7 @@ export class Game {
       }
     }
 
+    this.pairRivals();
     for (const e of this.enemies) this.updateEnemy(e, dt);
     this.collideProjectiles();
     this.updateArchers(dt);
@@ -462,6 +466,20 @@ export class Game {
     return e.rag ? e.rag.center() : { x: e.x, y: GROUND - 28 * e.s };
   }
 
+  private pairRivals() {
+    for (const e of this.enemies) e.rival = undefined;
+    if (this.hypnosisT <= 0 || this.freezeT > 0) return;
+    for (const dir of [1, -1]) {
+      const side = this.enemies.filter(e => e.dir === dir && (e.state === 'walk' || e.state === 'attack'));
+      side.sort((a, b) => dir * (b.x - a.x));
+      for (let i = 1; i < side.length; i += 2) {
+        const a = side[i - 1], b = side[i];
+        a.rival = b;
+        b.rival = a;
+      }
+    }
+  }
+
   private updateEnemy(e: Enemy, dt: number) {
     e.hitCd = Math.max(0, e.hitCd - dt);
     e.impCd = Math.max(0, e.impCd - dt);
@@ -473,6 +491,20 @@ export class Game {
         return;
       }
       e.walkT += dt;
+      const rival = e.rival;
+      if (rival && rival.state !== 'dead') {
+        const dx = rival.x - e.x;
+        e.strikeCd = (e.strikeCd ?? 0) - dt;
+        if (Math.abs(dx) > 22) {
+          e.x += Math.sign(dx) * 65 * dt;
+          e.state = 'walk';
+        } else if (e.strikeCd <= 0) {
+          this.damage(rival, 4 * KINDS[e.kind].dps);
+          this.effects.push({ kind: 'spark', x: rival.x, y: GROUND - 32 * rival.s, t: 0 });
+          e.strikeCd = 0.7;
+        }
+        return;
+      }
       if (e.state === 'walk') {
         const tx = e.dir > 0 ? CASTLE_L - 8 * e.s : CASTLE_R + 8 * e.s;
         e.x += e.dir * e.speed * dt;
@@ -575,7 +607,16 @@ export class Game {
         }
       }
     }
-    if (impact > 0 && e.thrown && e.state === 'rag') this.onImpact(e, impact, spike);
+    if (e.thrown && !e.held && e.state === 'rag') {
+      // 몸통이 놓인 뒤 최고점에서 실제로 내려온 높이만 인정한다.
+      const y = r.center().y;
+      e.apexY = Math.min(e.apexY ?? y, y);
+      if (impact > 0) {
+        const fallSpeed = Math.sqrt(2 * g * (y - e.apexY));
+        this.onImpact(e, Math.min(impact, fallSpeed), spike);
+        e.apexY = y;
+      }
+    }
 
     if (e.held) {
       e.settle = 0;
@@ -632,6 +673,7 @@ export class Game {
     e.dir = x < CASTLE_X ? 1 : -1;
     e.rag = null;
     e.state = 'walk';
+    e.apexY = undefined;
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
   }
@@ -763,7 +805,7 @@ export class Game {
       for (const [k, t] of this.pairHits) if (this.time - t > 0.6) this.pairHits.delete(k);
     }
     for (const a of this.enemies) {
-      if (!a.rag || !(a.held || a.thrown)) continue;
+      if (!a.rag || a.held || !a.thrown) continue;
       if (a.state === 'dead' && a.deadT > 1.2) continue;
       const v = a.rag.vel(HIP);
       if (Math.hypot(v.x, v.y) < 260) continue;
@@ -971,6 +1013,7 @@ export class Game {
       }
     });
     best.held = true;
+    best.apexY = undefined;
     best.holdT = 0;
     best.settle = 0;
     best.thrown = false;
@@ -1013,7 +1056,8 @@ export class Game {
       vx *= max / sp;
       vy *= max / sp;
     }
-    e.rag.setVel(vx, vy);
+    e.apexY = e.rag.center().y;
+    e.rag.setVel(vx, Math.min(0, vy));
     if (sp > 300) {
       this.sfx?.('throw', sp);
       this.throws++;

@@ -52,12 +52,12 @@ function make(n: number): StageDef {
   // 첫 장 앞쪽은 종류를 하나씩 소개한다
   if (n === 1) mix = { basic: 1 };
   else if (n < 4) mix = { basic: 1 - (mix.balloon ?? 0), balloon: mix.balloon ?? 0 };
-  const count = boss ? 3 : 2 + (i >= 3 ? 1 : 0) + (i >= 7 ? 1 : 0);
+  const count = n < 4 ? 2 : n < 8 ? 3 : 4;
   const waves: WaveDef[] = [];
   for (let w = 0; w < count; w++) {
     waves.push({
-      count: Math.round((9 + 26 * d) * (1 + 0.2 * w) * (th.count ?? 1)),
-      interval: Math.max(0.36, (1.4 - 0.95 * d) * (1 - 0.06 * w) * (th.interval ?? 1)),
+      count: Math.round((n < 3 ? 9 + 26 * d : 21 + n - 3) * (1 + 0.2 * w)),
+      interval: (n < 3 ? 1.4 - 0.95 * d : 0.65 - 0.014 * (n - 3)) * (1 - 0.06 * w),
       mix,
       speedMul: (1 + 0.8 * d + 0.05 * w) * (th.speed ?? 1),
       boss: boss && w === count - 1,

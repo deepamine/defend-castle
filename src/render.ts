@@ -726,7 +726,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const fade = e.state === 'dead' ? Math.max(0, Math.min(1, 1 - (e.deadT - 1.6))) : 1;
     if (fade <= 0) continue;
     ctx.globalAlpha = fade;
-    drawEnemy(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0);
+    const fighter = e.rival && !e.rag ? e.rival : null;
+    const pose = fighter ? { ...e, dir: (fighter.x < e.x ? -1 : 1) as Enemy['dir'] } : e;
+    drawEnemy(ctx, pose, e.rag ? e.rag.pts : walkPose(pose, g.time), g.time, g.freezeT > 0);
+    if (fighter) {
+      ctx.save();
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌀', e.x, GROUND - 65 * e.s);
+      ctx.restore();
+    }
   }
   ctx.globalAlpha = 1;
 
