@@ -59,7 +59,7 @@ cv.addEventListener('pointerdown', (ev) => {
     // 합성 이벤트에서는 캡처가 안 될 수 있다
   }
   const p = toLogical(ev);
-  game.pointerDown(ev.pointerId, p.x, p.y);
+  game.pointerDown(ev.pointerId, p.x, p.y, ev.pointerType === 'touch');
 });
 // 손가락이 게임 영역 밖(위아래 여백)으로 나가도 놓치지 않게 window에서 받는다
 window.addEventListener('pointermove', (ev) => {
@@ -68,8 +68,9 @@ window.addEventListener('pointermove', (ev) => {
 });
 const up = (ev: PointerEvent) => game.pointerUp(ev.pointerId);
 window.addEventListener('pointerup', up);
-window.addEventListener('pointercancel', up);
-cv.addEventListener('lostpointercapture', up);
+const cancelGrab = (ev: PointerEvent) => game.pointerCancel(ev.pointerId);
+window.addEventListener('pointercancel', cancelGrab);
+cv.addEventListener('lostpointercapture', cancelGrab);
 window.addEventListener('blur', () => game.releaseAll());
 document.addEventListener('visibilitychange', () => game.releaseAll());
 document.addEventListener('contextmenu', (ev) => ev.preventDefault());

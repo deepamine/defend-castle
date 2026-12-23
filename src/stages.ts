@@ -52,6 +52,8 @@ function make(n: number): StageDef {
   // 첫 장 앞쪽은 종류를 하나씩 소개한다
   if (n === 1) mix = { basic: 1 };
   else if (n < 4) mix = { basic: 1 - (mix.balloon ?? 0), balloon: mix.balloon ?? 0 };
+  // 기존 부대에 돌진병을 추가한다. 3판 16%에서 마지막 판 43%까지 늘린다.
+  if (n >= 3) mix = { ...mix, runner: 0.16 + (n - 3) * 0.01 };
   const count = n < 4 ? 2 : n < 8 ? 3 : 4;
   const waves: WaveDef[] = [];
   for (let w = 0; w < count; w++) {

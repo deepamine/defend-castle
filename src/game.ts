@@ -26,13 +26,14 @@ export const CASTLE_RECTS: Rect[] = [
   { l: 200, r: 250, t: 470 },
 ].map((r) => ({ l: cx(r.l), r: cx(r.r), t: cy(r.t) }));
 
-export type Kind = 'basic' | 'balloon' | 'heavy' | 'giant';
+export type Kind = 'runner' | 'basic' | 'balloon' | 'heavy' | 'giant';
 export type EState = 'walk' | 'attack' | 'rag' | 'dead';
 export type Phase = 'title' | 'map' | 'play' | 'pick' | 'over' | 'win';
 export type Tower = 'L' | 'R' | 'M';
 
 interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
 export const KINDS: Record<Kind, KindDef> = {
+  runner: { hp: 46, speed: 118, dps: 8, s: 0.68, score: 16 },
   basic: { hp: 100, speed: 25, dps: 5.5, s: 1, score: 10 },
   balloon: { hp: 80, speed: 28, dps: 4.5, s: 0.95, score: 15 },
   heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
@@ -53,6 +54,7 @@ export interface Enemy {
   walkT: number;
   rag: Ragdoll | null;
   held: boolean;
+  ceilingY?: number;
   apexY?: number;
   rival?: Enemy;
   strikeCd?: number;
@@ -84,7 +86,7 @@ export type Effect =
 export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45 };
 // 탑 위치 (성 좌표 기준 x를 줄인 값)
 export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTLE_X };
-const GOLD: Record<Kind, number> = { basic: 3, balloon: 4, heavy: 8, giant: 80 };
+const GOLD: Record<Kind, number> = { runner: 4, basic: 3, balloon: 4, heavy: 8, giant: 80 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
@@ -94,7 +96,7 @@ export type PowerId = (typeof POWER_IDS)[number];
 
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
 
-interface Grab { e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
+interface Grab { tap: boolean; startX: number; startTime: number; touch: boolean; startY: number; e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
 
 function shuffle<T>(a: T[], rnd: () => number) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -545,7 +547,7 @@ export class Game {
     // 손가락 떼기를 놓쳐 잡힌 채로 남거나 너무 오래 잡힌 적은 놓아준다
     if (e.held) e.holdT += dt;
     if (e.held && (!grab || e.holdT > 15)) {
-      for (const [id, gr] of this.grabs) if (gr.e === e) this.grabs.delete(id);
+      for (const [id, gr] of this.grabs) if (gr.e === e) this.pointerCancel(id);
       e.held = false;
       e.thrown = true;
       grab = undefined;
@@ -558,12 +560,23 @@ export class Game {
       p.px = p.x;
       p.py = p.y;
       p.x += (grab.tx - p.x) * 0.35;
-      p.y += (ty - p.y) * 0.35;
+      p.y += (Math.max(ty, e.ceilingY! + p.y - r.center().y) - p.y) * 0.35;
     } else {
       r.pin = -1;
     }
     r.integrate(g, damp);
     r.solve(3);
+
+    // 한 번 잡은 뒤에는 끌어 올린 거리와 놓은 뒤 상승을 합쳐 제한한다.
+    if (e.ceilingY !== undefined && e.state === 'rag') {
+      const excess = e.ceilingY - r.center().y;
+      if (excess > 0) {
+        for (const p of r.pts) {
+          p.y += excess;
+          p.py = p.y;
+        }
+      }
+    }
 
     if (!e.held && e.state === 'rag' && e.kind !== 'heavy') {
       const c = r.center();
@@ -673,7 +686,7 @@ export class Game {
     e.dir = x < CASTLE_X ? 1 : -1;
     e.rag = null;
     e.state = 'walk';
-    e.apexY = undefined;
+    e.ceilingY = e.apexY = undefined;
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
   }
@@ -969,20 +982,29 @@ export class Game {
     return undefined;
   }
 
-  releaseAll() {
-    for (const g of this.grabs.values()) {
-      g.e.held = false;
-      g.e.thrown = true;
-      if (g.e.rag) g.e.rag.pin = -1;
+  pointerCancel(id: number) {
+    const grab = this.grabs.get(id);
+    if (!grab) return;
+    this.grabs.delete(id);
+    const e = grab.e;
+    e.held = e.charged = false;
+    e.thrown = true;
+    if (e.rag) {
+      e.rag.pin = -1;
+      e.rag.setVel(0, 0);
+      e.apexY = e.rag.center().y;
     }
-    this.grabs.clear();
+  }
+
+  releaseAll() {
+    for (const id of this.grabs.keys()) this.pointerCancel(id);
   }
 
   // ---- 입력 (논리 좌표) ----
-  pointerDown(id: number, x: number, y: number) {
+  pointerDown(id: number, x: number, y: number, touch = false) {
     if (this.phase !== 'play') return;
     // 같은 포인터 id가 다시 눌렸다면 이전 떼기 이벤트를 놓친 것이니 먼저 놓는다
-    if (this.grabs.has(id)) this.pointerUp(id);
+    if (this.grabs.has(id)) this.pointerCancel(id);
     if (this.grabs.size >= (this.has('multi') ? 2 : 1)) return;
     let best: Enemy | null = null, bd = 38;
     for (const e of this.enemies) {
@@ -994,6 +1016,7 @@ export class Game {
         const top = GROUND - 50 * e.s;
         d = Math.hypot(x - e.x, y - Math.max(top, Math.min(GROUND, y)));
       }
+      if (touch && e.kind === 'runner') d = Math.max(0, d - 8);
       if (d < bd) {
         bd = d;
         best = e;
@@ -1012,20 +1035,28 @@ export class Game {
         idx = i;
       }
     });
+    const start = best.rag.center().y;
+    const airborne = best.thrown && start < GROUND - 65;
+    const rise = (GROUND - 30 - 45) / 3 * (1 + 0.2 * this.upg('bounce'));
+    best.ceilingY = Math.max(45, start - rise);
+    best.rag.setVel(0, 0);
     best.held = true;
     best.apexY = undefined;
     best.holdT = 0;
     best.settle = 0;
     best.thrown = false;
     this.sfx?.('grab');
-    this.grabs.set(id, { e: best, idx, tx: x, ty: y, hist: [{ x, y, t: performance.now() }] });
+    this.grabs.set(id, { tap: airborne, startX: x, startTime: performance.now(), touch, startY: y, e: best, idx, tx: x, ty: y, hist: [{ x, y, t: performance.now() }] });
   }
 
   pointerMove(id: number, x: number, y: number) {
     const g = this.grabs.get(id);
     if (!g) return;
+    if (Math.hypot(x - g.startX, y - g.startY) >= 12) g.tap = false;
     g.tx = x;
-    g.ty = y;
+    // 손가락으로 들어 올릴 때만 간격을 벌린다. 바닥으로 돌아오면 간격도 사라진다.
+    const lift = g.touch ? Math.max(0, Math.min(56, g.startY - y, y - 32)) : 0;
+    g.ty = y - lift;
     g.hist.push({ x, y, t: performance.now() });
     if (g.hist.length > 8) g.hist.shift();
   }
@@ -1050,6 +1081,11 @@ export class Game {
       vx = (b.x - a.x) / span;
       vy = (b.y - a.y) / span;
     }
+    // 공중에서 짧게 다시 누르면 스와이프 없이도 한 번 더 튕긴다.
+    if (g.tap && now - g.startTime < 180) {
+      vx = 0;
+      vy = -1200;
+    }
     const max = (e.kind === 'heavy' ? (this.sk('t3') ? 1100 : 400) : 2600) * (this.sk('t1') ? 1.15 : 1);
     const sp = Math.hypot(vx, vy);
     if (sp > max) {
@@ -1057,7 +1093,10 @@ export class Game {
       vy *= max / sp;
     }
     e.apexY = e.rag.center().y;
-    e.rag.setVel(vx, Math.min(0, vy));
+    const remaining = Math.max(0, e.apexY - e.ceilingY!);
+    // 적분 감쇠를 감안해도 한도까지 오를 수 있게 하고 초과분은 몸통 위치에서 자른다.
+    const launch = 1.1 * Math.sqrt(2 * GRAVITY * remaining);
+    e.rag.setVel(vx, Math.max(-launch, Math.min(0, vy)));
     if (sp > 300) {
       this.sfx?.('throw', sp);
       this.throws++;

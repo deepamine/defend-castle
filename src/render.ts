@@ -342,14 +342,14 @@ function rotPart(ctx: C2, sp: Spr, p: Pt, ang: number, s: number, dir: number) {
 function skinName(e: Enemy) {
   if (e.kind === 'giant') return 'giant';
   if (e.kind === 'heavy') return 'brute';
-  if (e.kind === 'balloon') return 'goblin';
+  if (e.kind === 'balloon' || e.kind === 'runner') return 'goblin';
   return ['goblin', 'skeleton', 'cultist'][e.id % 3];
 }
 
 // 걷는 적의 관절 위치를 만든다 (래그돌과 같은 순서)
 function walkPose(e: Enemy, time: number): Pt[] {
   const s = e.s, x = e.x;
-  const t = e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : 9);
+  const t = e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : e.kind === 'runner' ? 23 : 9);
   const sw = e.state === 'walk' ? Math.sin(t) * 7 * s : 0;
   const bob = e.state === 'walk' ? -Math.abs(Math.cos(t)) * 1.5 : 0;
   const p = (px: number, py: number): Pt => ({ x: px, y: py, px, py });
@@ -406,6 +406,30 @@ function drawEnemy(ctx: C2, e: Enemy, pts: Pt[], time: number, frozen: boolean) 
     ctx.beginPath();
     ctx.ellipse(e.x, GROUND, 12 * s, 3 * s, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (e.kind === 'runner' && !e.rag) {
+    ctx.save();
+    ctx.strokeStyle = '#c33816';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const y of [head.y, neck.y + 4]) {
+      ctx.moveTo(head.x - dir * 8, y);
+      ctx.lineTo(head.x - dir * 24, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 낮 안개 속에서도 머리와 몸통 윤곽이 보이게 한다.
+  if (e.state !== 'dead') {
+    ctx.save();
+    ctx.strokeStyle = e.held ? '#ffcf57' : 'rgba(255,247,202,0.78)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = (e.held ? 23 : 19) * s;
+    ctx.beginPath();
+    ctx.moveTo(head.x, head.y);
+    ctx.lineTo(hip.x, hip.y);
+    ctx.stroke();
+    ctx.restore();
   }
   if (e.balloon) {
     const b = getBladder();
