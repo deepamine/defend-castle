@@ -79,6 +79,7 @@
   },
   "enemies": {
     "basic": "🧍 졸개",
+    "runner": "💨 돌진병",
     "balloon": "🎈 풍선병",
     "heavy": "🛡️ 중갑병",
     "giant": "👹 거인"
