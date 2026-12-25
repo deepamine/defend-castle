@@ -800,7 +800,8 @@ export function buildChapter(i: number, w: number, S: number) {
 }
 export function paintSky(g: C2, w: number, h: number, warm: boolean) {
   const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, P.sky1);
+  gr.addColorStop(0, warm ? '#b7aa86' : '#709eaa');
+  gr.addColorStop(0.58, P.sky1);
   gr.addColorStop(1, warm ? mix(P.sky0, P.sand, 0.3) : P.sky0);
   g.fillStyle = gr;
   g.fillRect(0, 0, w, h);

@@ -10,7 +10,7 @@ const INK = '#0d110a';
 const SWAY = 14; // 레이어가 좌우로 흔들릴 여유
 
 let bgScale = 0;
-let theme = 0;
+let theme = 0, sky = 0;
 let back: HTMLCanvasElement | null = null; // 하늘과 먼 레이어
 let midL: HTMLCanvasElement | null = null; // 가까운 폐허
 let front: HTMLCanvasElement | null = null; // 땅과 성 (흔들리지 않음)
@@ -47,21 +47,24 @@ function buildScene(scale: number) {
   const bw = W + SWAY * 2;
   const ch = buildChapter(theme, bw, scale);
   const top = GROUND - 290; // 띠의 땅선(290)이 게임 땅(690)에 오게
-  const b = surface(bw, H, scale);
+  const b = surface(bw, H + sky, scale);
   seed(5);
-  paintSky(b.g, bw, H, ch.warm);
+  paintSky(b.g, bw, H + sky, ch.warm);
+  b.g.translate(0, sky);
   const m = surface(bw, H, scale);
   for (const l of ch.layers) (l.sp < 0.5 ? b.g : m.g).drawImage(l.c, 0, top, bw, STRIP_H);
   back = b.c;
   midL = m.c;
-  const f = surface(W, H, scale);
+  const f = surface(W, H + sky, scale);
+  f.g.translate(0, sky);
   groundFront(f.g, W, GROUND, H);
   f.g.save();
   castleSpace(f.g);
   castle(f.g);
   king(f.g, 225, 468, 0.85);
   f.g.restore();
-  grain(f.g, W, H, 0.1);
+  f.g.translate(0, -sky);
+  grain(f.g, W, H + sky, 0.1);
   front = f.c;
 }
 
@@ -94,8 +97,9 @@ export function setTheme(chapter: number, n = 0) {
   if (bgScale) buildScene(bgScale);
 }
 
-export function resizeRender(scale: number) {
-  if (scale === bgScale) return;
+export function resizeRender(scale: number, extraSky: number) {
+  if (scale === bgScale && sky === extraSky) return;
+  sky = extraSky;
   bgScale = scale;
   buildScene(scale);
   buildCommon(scale);
@@ -671,7 +675,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
   const time = now / 1000;
   const sway = Math.sin(time * 0.15);
-  if (back) ctx.drawImage(back, -SWAY + sway * 5, 0, W + SWAY * 2, H);
+  if (back) ctx.drawImage(back, -SWAY + sway * 5, -sky, W + SWAY * 2, H + sky);
   if (fogStrip) {
     const fx = -((time * 6) % W);
     ctx.globalAlpha = 0.7;
@@ -685,7 +689,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.drawImage(fogStrip, fx, 580, W * 2, 120);
     ctx.globalAlpha = 1;
   }
-  if (front) ctx.drawImage(front, 0, 0, W, H);
+  if (front) ctx.drawImage(front, 0, -sky, W, H + sky);
 
   // 깃발
   ctx.save();
@@ -859,11 +863,11 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   for (const f of g.effects) {
     if (f.kind !== 'pillar' || f.t > 0.18) continue;
     ctx.fillStyle = `rgba(232,255,200,${0.35 * (1 - f.t / 0.18)})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -sky, W, H + sky);
   }
   if (g.freezeT > 0) {
     ctx.fillStyle = `rgba(170,220,255,${0.18 * Math.min(1, g.freezeT)})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -sky, W, H + sky);
   }
   if (g.combo >= 2 && g.phase === 'play') {
     // 콤보가 오르면 1.3배로 튀었다가 제 크기로 돌아온다
@@ -922,6 +926,17 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const t2 = baked('bossN', g.stage!.name, { font: `46px ${DISP}`, size: 46, track: 2, jit: 0.03, fill: ['#c9d6b0', '#6f8458', '#2c3a22'], crack: 6, chip: 8, moss: 0.5, drips: 0.3 }, PAL.toxic, 22);
     drawBaked(ctx, t1, CASTLE_X, 285);
     drawBaked(ctx, t2, CASTLE_X, 333, Math.min(1, (W - 20) / t2.W));
+    ctx.restore();
+  }
+  // 상태창 아래에 화면 밖 거리와 진행 방향을 표시한다.
+  if (g.phase === 'play') for (const e of g.enemies) {
+    if (!e.rag || e.state !== 'rag') continue;
+    const { x, y } = e.rag.center();
+    if (y >= -sky) continue;
+    const up = e.rag.vel(HIP).y < 0;
+    ctx.save();
+    outlinedText(ctx, `${up ? '↑' : '↓'} ${Math.ceil(-sky - y)}`,
+      Math.max(32, Math.min(W - 32, x)), 150 - sky, 21, up ? PAL.bone : '#ffd45a');
     ctx.restore();
   }
 }

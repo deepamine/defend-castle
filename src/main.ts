@@ -27,19 +27,22 @@ const $ = (id: string) => document.getElementById(id)!;
 const hpFill = $('hpfill'), hpNum = $('hpnum'), stageEl = $('stage'), waveEl = $('wave'), scoreEl = $('score'), goldEl = $('gold'), goalEl = $('goals');
 const modal = $('modal'), powersEl = $('powers'), toastEl = $('toast');
 
-let viewScale = 1;
+let viewScale = 1, sky = 0;
 
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
   viewScale = Math.min(vw / W, vh / H);
   root.style.transform = `scale(${viewScale})`;
   root.style.left = `${(vw - W * viewScale) / 2}px`;
-  root.style.top = `${(vh - H * viewScale) / 2}px`;
+  // 세로로 긴 화면은 땅을 아래에 맞추고 남는 공간까지 하늘을 그린다.
+  sky = Math.max(0, vh / viewScale - H);
+  root.style.top = '0';
+  root.style.height = cv.style.height = `${H + sky}px`;
   const scale = viewScale * Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W * scale);
-  cv.height = Math.round(H * scale);
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  resizeRender(scale);
+  cv.height = Math.round((H + sky) * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, sky * scale);
+  resizeRender(scale, sky);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -47,7 +50,7 @@ resize();
 // ---- 입력: 포인터 이벤트로 터치와 마우스를 같이 받는다 ----
 function toLogical(ev: PointerEvent) {
   const r = cv.getBoundingClientRect();
-  return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H };
+  return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * (H + sky) - sky };
 }
 cv.addEventListener('pointerdown', (ev) => {
   ev.preventDefault();

@@ -55,7 +55,7 @@ export interface Enemy {
   rag: Ragdoll | null;
   held: boolean;
   flight?: { releaseY: number; base: number; peak: number; hits: Set<number>; rising: boolean; armed: boolean };
-  ceilingY?: number;
+  liftLimitY?: number;
   apexY?: number;
   rival?: Enemy;
   strikeCd?: number;
@@ -587,16 +587,16 @@ export class Game {
       p.px = p.x;
       p.py = p.y;
       p.x += (grab.tx - p.x) * 0.35;
-      p.y += (Math.max(ty, e.ceilingY! + p.y - r.center().y) - p.y) * 0.35;
+      p.y += (Math.max(ty, e.liftLimitY! + p.y - r.center().y) - p.y) * 0.35;
     } else {
       r.pin = -1;
     }
     r.integrate(g, damp);
     r.solve(3);
 
-    // 한 번 잡은 뒤에는 끌어 올린 거리와 놓은 뒤 상승을 합쳐 제한한다.
-    if (e.ceilingY !== undefined && e.state === 'rag') {
-      const excess = e.ceilingY - r.center().y;
+    // 잡고 있는 동안에만 손으로 들어 올리는 거리를 제한한다.
+    if (e.held && e.liftLimitY !== undefined && e.state === 'rag') {
+      const excess = e.liftLimitY - r.center().y;
       if (excess > 0) {
         for (const p of r.pts) {
           p.y += excess;
@@ -623,7 +623,7 @@ export class Game {
     let impact = 0, spike = false;
     for (const p of r.pts) {
       const vx = p.x - p.px;
-      // 화면 밖으로 나가면 손가락으로 집을 수 없으니 화면 안에 가둔다
+      // 좌우 벽에서만 튕긴다
       if (p.x < 6) {
         p.x = 6;
         p.px = p.x + vx * 0.5;
@@ -725,7 +725,7 @@ export class Game {
     e.rag = null;
     e.state = 'walk';
     e.flight = undefined;
-    e.ceilingY = e.apexY = undefined;
+    e.liftLimitY = e.apexY = undefined;
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
   }
@@ -1098,7 +1098,7 @@ export class Game {
     const start = best.rag.center().y;
     const airborne = best.thrown && start < GROUND - 65;
     const rise = (GROUND - 30 - 45) / 3 * (1 + 0.2 * this.upg('bounce'));
-    best.ceilingY = Math.max(45, start - rise);
+    best.liftLimitY = start - rise;
     best.rag.setVel(0, 0);
     if (best.flight) {
       const f = best.flight;
@@ -1159,9 +1159,14 @@ export class Game {
       vy *= max / sp;
     }
     e.apexY = e.rag.center().y;
-    const remaining = Math.max(0, e.apexY - e.ceilingY!);
-    // 적분 감쇠를 감안해도 한도까지 오를 수 있게 하고 초과분은 몸통 위치에서 자른다.
-    const launch = 1.1 * Math.sqrt(2 * GRAVITY * remaining);
+    const remaining = Math.max(0, e.apexY - e.liftLimitY!);
+    // 정점에서 속도 0으로 시작해 적분을 거꾸로 풀면 천장 없이 상승 거리를 맞출 수 있다.
+    const gravity = e.balloon ? GRAVITY * 0.22 : GRAVITY;
+    const drag = e.balloon ? 0.993 : 0.998;
+    let launch = 0;
+    for (let height = 0; height < remaining; height += launch * DT) {
+      launch = (launch + gravity * DT) / drag;
+    }
     const up = Math.min(launch, Math.max(0, -vy));
     if (up > 0) {
       const prev = e.flight;
