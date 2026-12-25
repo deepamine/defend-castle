@@ -718,12 +718,21 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.restore();
   };
   for (let i = 0; i < Math.min(g.allies.L, 2); i++) ally(al.archer, 172 + (i ? 10 : -10), 494, 1);
-  for (let i = 0; i < Math.min(g.allies.R, 2); i++) ally(al.archer, 278 + (i ? 10 : -10), 494, -1);
-  for (let i = 0; i < g.allies.M; i++) ally(al.mage, 225 + (g.allies.M > 1 ? (i ? 11 : -11) : 0), 530, 1);
+  if (g.allies.R) {
+    ally(al.archer, 271, 494, -1);
+    ctx.fillStyle = '#302d29';
+    ctx.fillRect(276, 478, 28, 10);
+    ctx.fillStyle = '#dfa845';
+    ctx.fillRect(299, 476, 5, 14);
+    ctx.beginPath();
+    ctx.arc(284, 490, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < Math.min(g.allies.M, 2); i++) ally(al.mage, 225 + (g.allies.M > 1 ? (i ? 11 : -11) : 0), 530, 1);
   ctx.restore();
   // 탑마다 현재/정원
   outlinedText(ctx, `🏹${g.allies.L}/${g.cap('L')}`, cx(172), cy(590), 13, g.allies.L >= g.cap('L') ? '#ffb3a7' : PAL.bone);
-  outlinedText(ctx, `🏹${g.allies.R}/${g.cap('R')}`, cx(278), cy(590), 13, g.allies.R >= g.cap('R') ? '#ffb3a7' : PAL.bone);
+  outlinedText(ctx, `💣${g.allies.R}/${g.cap('R')}`, cx(278), cy(590), 13, g.allies.R >= g.cap('R') ? '#ffb3a7' : PAL.bone);
   if (g.cap('M') > 0) outlinedText(ctx, `🔮${g.allies.M}/${g.cap('M')}`, CASTLE_X, cy(535), 12, '#e8ffc0');
 
   // 가시

@@ -100,14 +100,51 @@ function toast(msg: string) {
 }
 
 // 하트가 있어야 시작한다 (앞쪽 스테이지는 공짜). 부스터는 고른 것만 쓴다
-function startStage(n: number, boosters: string[] = []) {
+function prepare(n: number, boosters: string[]) {
+  const d = save.data();
+  const el = sheet(`<p class="sheet-title">${t('supply.title', { n, points: d.supply })}</p>
+    <p class="meta">${t('supply.hint')}</p>`);
+  const effect = (id: save.Training, lv: number) => {
+    const seats = 1 + save.upg('cap');
+    const count = Math.min(lv, seats + (id === 'magic' && save.sk('a4') ? 1 : 0));
+    switch (id) {
+      case 'bow': return t('supply.bowStat', { count, power: 100 + 15 * lv });
+      case 'magic': return t('supply.magicStat', { count, power: (30 + 6 * lv) * (save.sk('a4') ? 1.5 : 1) });
+      case 'gun': return t('supply.gunStat', { count, power: 36 + 8 * lv });
+      case 'cap': return t('supply.seats', { count: lv + 1 });
+      case 'bounce': return String(205 + lv * 41);
+      case 'collision': return lv ? t('supply.unlocked') : t('supply.locked');
+      case 'repairKit': return lv ? '+40' : '0';
+    }
+  };
+  for (const id of save.training) {
+    const cost = save.trainingCost(id), lv = save.rank(id);
+    const b = document.createElement('button');
+    b.className = 'item';
+    b.disabled = cost === null || cost > d.supply;
+    const next = cost === null ? '' : ' → ' + effect(id, lv + 1);
+    b.innerHTML = `<span class="tx"><b>${t('supply.' + id)}</b><small>${effect(id, lv)}${next}</small></span>
+      <span class="price">${cost === null ? t('shop.maxed') : t('supply.cost', { cost })}</span>`;
+    b.onclick = () => { if (save.train(id)) prepare(n, boosters); };
+    el.append(b);
+  }
+  el.append(button(t('supply.go', { points: d.supply }), () => startStage(n, boosters, true), 'go'));
+}
+
+function startStage(n: number, boosters: string[] = [], ready = false) {
   if (!meta.heartFree(n) && meta.hearts() <= 0) {
     openHearts();
     return;
   }
+  if (!ready && save.data().supply > 0) return prepare(n, boosters);
   closeModal();
   const st = STAGES[n - 1];
   const o: StartOpts = {};
+  if (save.upg('repairKit')) {
+    o.repairKit = true;
+    save.data().ups.repairKit = 0;
+    save.save();
+  }
   for (const id of boosters) {
     if (!meta.useBooster(id)) continue;
     if (id === 'hp') o.hpBonus = 30;
@@ -252,7 +289,7 @@ function renderWin() {
     ${starRow(stars, 'big fly')}
     <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? '✅' : '❌'} ${t}</li>`).join('')}</ul>
     ${nearMiss(st, goals)}
-    <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
+    <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span>  ${t('supply.earned', { points: prev ? 1 : 3 })}</p>${msg}`;
   const heading = overlay.querySelector<HTMLElement>('.title')!;
   const label = heading.textContent!;
   const stone = carve(label, { font: `44px ${DISP}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
@@ -316,6 +353,7 @@ function renderOver() {
 function finishOver() {
   const st = game.stage!;
   if (st.daily) return renderDailyEnd(false);
+  if (game.wave > 1) save.data().supply++;
   save.addGold(game.gold);
   const free = meta.heartFree(st.n);
   if (!free) meta.loseHeart();
@@ -325,7 +363,7 @@ function finishOver() {
   overlay.className = 'dim result-screen';
   overlay.innerHTML = `
     <p class="title" style="font-size:40px">${t('over.title')}</p>${near}
-    <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })}</p>
+    <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })} ${game.wave > 1 ? t('supply.earned', { points: 1 }) : ''}</p>
     <p class="sub">${free ? t('over.freeHeart') : t('over.lostHeart', { hearts: meta.hearts(), max: meta.HEART_MAX })}</p>${msg}`;
   overlay.append(button(t('over.retry'), leave(retry), 'go'));
   const btns = [button(t('over.toShop'), leave(() => game.toMap()), 'small')];

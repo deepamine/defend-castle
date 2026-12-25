@@ -54,6 +54,7 @@ export interface Enemy {
   walkT: number;
   rag: Ragdoll | null;
   held: boolean;
+  flight?: { releaseY: number; base: number; peak: number; hits: Set<number>; rising: boolean; armed: boolean };
   ceilingY?: number;
   apexY?: number;
   rival?: Enemy;
@@ -89,7 +90,7 @@ export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTL
 const GOLD: Record<Kind, number> = { runner: 4, basic: 3, balloon: 4, heavy: 8, giant: 80 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
-export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; goldMul?: number }
+export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; repairKit?: boolean; goldMul?: number }
 // 기존 보유량을 유지하기 위해 최면의 저장 키는 slow로 둔다.
 export const POWER_IDS = ['meteor', 'freeze', 'slow'] as const;
 export type PowerId = (typeof POWER_IDS)[number];
@@ -153,7 +154,9 @@ export class Game {
   private archerT = 0;
   private mageT = 0;
   private nextId = 1;
-  private pairHits = new Map<number, number>(); // 같은 두 적이 계속 맞부딪혀 콤보가 부풀지 않게
+  private gunT = 0;
+  private repairKit = false;
+  private burst = 0;
   onPhase?: (p: Phase) => void;
   // 소리와 진동을 내는 쪽에 넘기는 이벤트. v는 세기나 콤보 수
   sfx?: (name: Sfx, v?: number) => void;
@@ -176,7 +179,14 @@ export class Game {
     this.arrows = [];
     this.grabs.clear();
     this.cards.clear();
-    this.allies = o.allyStart ? { L: 1, R: 1, M: 0 } : { L: 0, R: 0, M: 0 };
+    this.archerT = this.gunT = this.mageT = 0;
+    this.repairKit = !!o.repairKit;
+    const extra = o.allyStart ? 1 : 0;
+    this.allies = {
+      L: Math.min(this.cap('L'), this.upg('bow') + extra),
+      M: Math.min(this.cap('M'), this.upg('magic')),
+      R: Math.min(this.cap('R'), this.upg('gun') + extra),
+    };
     this.castleHp = this.maxHp();
     this.bossBannerT = 0;
     this.score = this.kills = this.combo = this.comboT = this.maxCombo = 0;
@@ -212,14 +222,15 @@ export class Game {
     return [true, this.castleHp >= this.maxHp() * st.hpGoal, this.maxCombo >= st.comboGoal];
   }
   get archers() {
-    return this.allies.L + this.allies.R;
+    return this.allies.L;
   }
   maxHp() {
     return MAX_HP + 20 * this.upg('wall') + (this.sk('d4') ? 40 : 0) + this.bonusHp;
   }
   cap(t: Tower) {
-    if (t === 'M') return this.sk('a4') ? 2 : this.sk('a2') ? 1 : 0;
-    return 1 + this.upg('cap');
+    const seats = 1 + this.upg('cap');
+    if (t === 'M') return (this.upg('magic') || this.sk('a2')) ? seats + (this.sk('a4') ? 1 : 0) : 0;
+    return seats;
   }
   private castleDmgMul() {
     return (this.sk('d1') ? 0.85 : 1) * (this.sk('d4') ? 0.85 : 1);
@@ -329,6 +340,8 @@ export class Game {
     // 처음 두 명은 기본 졸개로 시작하고 보스는 그 다음에 나온다
     if (def.boss) list.push('giant');
     list.push('basic', 'basic');
+    // 돌진병과 보병을 같은 순간에 보내고 나머지는 기존 순서로 보낸다.
+    this.burst = 0;
     this.spawnList = list;
     this.spawnInterval = def.interval;
     this.speedMul = def.speedMul;
@@ -389,6 +402,12 @@ export class Game {
       this.spawnT -= dt;
       if (this.spawnT <= 0 && this.enemies.filter((e) => this.alive(e)).length < MAX_ACTIVE) {
         this.spawn(this.spawnList.pop()!);
+        const stage = this.stage!;
+        if (!stage.daily && stage.n >= 3 && ++this.burst % (stage.n >= 15 ? 4 : 6) === 0) {
+          const active = this.enemies.filter(e => this.alive(e)).length;
+          if (active < MAX_ACTIVE) this.spawn('runner');
+          if (active + 1 < MAX_ACTIVE) this.spawn(stage.n >= 8 ? 'heavy' : 'basic');
+        }
         this.stallT = 0;
         this.spawnT = this.spawnInterval * (0.7 + this.rand() * 0.6);
       }
@@ -406,6 +425,12 @@ export class Game {
     this.collideProjectiles();
     this.updateArchers(dt);
     this.updateMages(dt);
+    this.updateGuns(dt);
+    if (this.repairKit && this.castleHp <= this.maxHp() - 40) {
+      this.repairKit = false;
+      this.castleHp += 40;
+      this.popup(CASTLE_X, cy(440), '+40', '#9dff8a', 19, 1);
+    }
     if (this.sk('d2')) this.castleHp = Math.min(this.maxHp(), this.castleHp + 0.3 * dt);
     this.updateArrows(dt);
 
@@ -443,7 +468,9 @@ export class Game {
 
   private spawn(kind: Kind) {
     const d = KINDS[kind];
-    const hp = kind === 'giant' ? this.stage!.bossHp : d.hp;
+    const stage = this.stage!;
+    const pressure = stage.daily || stage.n < 3 ? 1 : 1.08 + (stage.n - 3) * 0.025;
+    const hp = Math.round((kind === 'giant' ? stage.bossHp : d.hp) * pressure);
     if (kind === 'giant') {
       this.bossBannerT = 2.6;
       this.shake = 8;
@@ -620,6 +647,17 @@ export class Game {
         }
       }
     }
+    // 드래그와 반동은 제외하고, 놓은 직후 첫 상승 구간만 센다.
+    if (impact > 0) e.flight = undefined;
+    if (e.flight && !e.held && e.flight.rising) {
+      const y = r.center().y;
+      if (y >= (e.apexY ?? y)) e.flight.rising = false;
+      else {
+        const rise = e.flight.releaseY - y;
+        if (rise >= 1) e.flight.armed = true;
+        e.flight.peak = Math.max(e.flight.peak, e.flight.base + rise);
+      }
+    }
     if (e.thrown && !e.held && e.state === 'rag') {
       // 몸통이 놓인 뒤 최고점에서 실제로 내려온 높이만 인정한다.
       const y = r.center().y;
@@ -686,6 +724,7 @@ export class Game {
     e.dir = x < CASTLE_X ? 1 : -1;
     e.rag = null;
     e.state = 'walk';
+    e.flight = undefined;
     e.ceilingY = e.apexY = undefined;
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
@@ -765,7 +804,7 @@ export class Game {
     e.deadT = 99;
     this.score += 20;
     const tx = TOWER_X[t];
-    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : tr('play.archerJoined'), t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
+    this.popup(tx, cy(400), t === 'M' ? tr('play.wizardJoined') : t === 'R' ? tr('play.gunnerJoined') : tr('play.archerJoined'), t === 'M' ? '#e2b8ff' : '#9dff8a', 18, 1.1);
     this.effects.push({ kind: 'pillar', x: tx, y: cy(t === 'M' ? 470 : 500), t: 0 });
     this.sfx?.('convert');
   }
@@ -784,7 +823,6 @@ export class Game {
     if (!m) return;
     this.mageT -= dt;
     if (this.mageT > 0) return;
-    this.mageT = 4.5 / m;
     let target: Enemy | null = null, bd = 300;
     for (const e of this.enemies) {
       if (e.state === 'dead' || e.held) continue;
@@ -796,10 +834,11 @@ export class Game {
     }
     if (!target) return;
     const c = this.center(target);
+    this.mageT = 3.2 / m;
     this.effects.push({ kind: 'bolt', pts: [CASTLE_X, cy(410), c.x, c.y], t: 0 });
     this.effects.push({ kind: 'magic', x: c.x, y: c.y, t: 0 });
     this.sfx?.('zap');
-    const dmg = 30 * (this.sk('a4') ? 1.5 : 1);
+    const dmg = (30 + 6 * this.upg('magic')) * (this.sk('a4') ? 1.5 : 1);
     for (const e of this.enemies) {
       if (e.state === 'dead' || e.held) continue;
       const ce = this.center(e);
@@ -814,20 +853,19 @@ export class Game {
 
   // 날아가는 적이 다른 적에 부딪히면 볼링처럼 쓰러뜨린다
   private collideProjectiles() {
-    if (this.pairHits.size > 300) {
-      for (const [k, t] of this.pairHits) if (this.time - t > 0.6) this.pairHits.delete(k);
-    }
+    if (!save.rank('collision')) return;
     for (const a of this.enemies) {
-      if (!a.rag || a.held || !a.thrown) continue;
-      if (a.state === 'dead' && a.deadT > 1.2) continue;
+      const f = a.flight;
+      if (!a.rag || a.held || !a.thrown || a.state !== 'rag' || !f?.armed || f.peak < 1) continue;
+      const limit = f.peak > 410 ? 3 : f.peak > 205 ? 2 : 1;
       const v = a.rag.vel(HIP);
       if (Math.hypot(v.x, v.y) < 260) continue;
       const ca = a.rag.center();
       const ra = 13 * a.s;
       for (const b of this.enemies) {
         if (b === a || b.state === 'dead' || b.held || b.hitCd > 0) continue;
-        const key = Math.min(a.id, b.id) * 100000 + Math.max(a.id, b.id);
-        if (this.time - (this.pairHits.get(key) ?? -9) < 0.6) continue;
+        if (f.hits.size >= limit) break;
+        if (f.hits.has(b.id) || b.flight?.hits.has(a.id)) continue;
         const cb = this.center(b);
         const rr = ra + 13 * b.s;
         const dx = cb.x - ca.x, dy = cb.y - ca.y;
@@ -836,7 +874,7 @@ export class Game {
         const rvx = v.x - bv.x, rvy = v.y - bv.y;
         const rs = Math.hypot(rvx, rvy);
         if (rs < 260) continue;
-        this.pairHits.set(key, this.time);
+        f.hits.add(b.id);
         this.hit(a, b, rvx, rvy, rs, (ca.x + cb.x) / 2, (ca.y + cb.y) / 2);
         if (!a.rag) break;
       }
@@ -924,11 +962,28 @@ export class Game {
     }
   }
 
+  private updateGuns(dt: number) {
+    if (!this.allies.R || (this.gunT -= dt) > 0) return;
+    let target: Enemy | undefined;
+    for (const e of this.enemies) {
+      if (e.state !== 'walk' && e.state !== 'attack') continue;
+      if (!target || Math.abs(e.x - CASTLE_X) < Math.abs(target.x - CASTLE_X)) target = e;
+    }
+    if (!target) return;
+    this.gunT = 2.1 / this.allies.R;
+    const c = this.center(target);
+    this.effects.push({ kind: 'bolt', pts: [TOWER_X.R, cy(492), c.x, c.y], t: 0 });
+    this.effects.push({ kind: 'spark', x: c.x, y: c.y, t: 0 });
+    const push = (36 + 8 * this.upg('gun')) / target.s;
+    target.x = Math.max(-18, Math.min(W + 18, target.x - target.dir * push));
+    target.state = 'walk';
+    this.damage(target, 22);
+  }
+
   private updateArchers(dt: number) {
     if (!this.archers) return;
     this.archerT -= dt;
     if (this.archerT > 0) return;
-    this.archerT = Math.max(0.35, (3 / this.archers) * (this.sk('a1') ? 0.7 : 1));
     let target: Enemy | null = null, bd = 260;
     for (const e of this.enemies) {
       if (e.state === 'dead' || e.held) continue;
@@ -940,10 +995,11 @@ export class Game {
     }
     if (!target) return;
     const c = this.center(target);
-    const side: Tower = c.x < CASTLE_X ? (this.allies.L ? 'L' : 'R') : this.allies.R ? 'R' : 'L';
-    const fx = TOWER_X[side], fy = cy(492);
-    const T = 0.55 + Math.abs(c.x - fx) / 900;
-    const tx = target.state === 'walk' ? c.x + target.dir * target.speed * T : c.x;
+    this.archerT = Math.max(0.16, (1.05 / this.archers) * (this.sk('a1') ? 0.7 : 1));
+    const fx = TOWER_X.L, fy = cy(492);
+    const T = 0.25 + Math.abs(c.x - fx) / 1400;
+    const distance = Math.max(0, Math.abs(c.x - CASTLE_X) - (CASTLE_R - CASTLE_X) - 8 * target.s);
+    const tx = target.state === 'walk' ? c.x + target.dir * Math.min(target.speed * T, distance) : c.x;
     const g = GRAVITY * 0.5;
     this.arrows.push({ x: fx, y: fy, vx: (tx - fx) / T, vy: (c.y - fy) / T - 0.5 * g * T, t: 0, dead: false });
   }
@@ -960,7 +1016,7 @@ export class Game {
         if (e.state === 'dead' || e.held) continue;
         const c = this.center(e);
         if (Math.hypot(c.x - a.x, c.y - a.y) < 16 * e.s) {
-          this.damage(e, (e.kind === 'heavy' || e.kind === 'giant' ? 16 : 28) * (1 + 0.25 * this.upg('arrow')));
+          this.damage(e, (e.kind === 'heavy' || e.kind === 'giant' ? 16 : 28) * (1 + 0.15 * this.upg('bow')) * (1 + 0.25 * this.upg('arrow')));
           a.dead = true;
           if (this.sk('a3')) {
             this.effects.push({ kind: 'spark', x: a.x, y: a.y, t: 0 });
@@ -993,6 +1049,10 @@ export class Game {
       e.rag.pin = -1;
       e.rag.setVel(0, 0);
       e.apexY = e.rag.center().y;
+      if (e.flight) {
+        e.flight.base = 0;
+        e.flight.releaseY = e.apexY;
+      }
     }
   }
 
@@ -1040,6 +1100,12 @@ export class Game {
     const rise = (GROUND - 30 - 45) / 3 * (1 + 0.2 * this.upg('bounce'));
     best.ceilingY = Math.max(45, start - rise);
     best.rag.setVel(0, 0);
+    if (best.flight) {
+      const f = best.flight;
+      f.base = Math.max(0, Math.min(f.peak, f.base + f.releaseY - start));
+      f.releaseY = start;
+      f.rising = f.armed = false;
+    }
     best.held = true;
     best.apexY = undefined;
     best.holdT = 0;
@@ -1096,7 +1162,17 @@ export class Game {
     const remaining = Math.max(0, e.apexY - e.ceilingY!);
     // 적분 감쇠를 감안해도 한도까지 오를 수 있게 하고 초과분은 몸통 위치에서 자른다.
     const launch = 1.1 * Math.sqrt(2 * GRAVITY * remaining);
-    e.rag.setVel(vx, Math.max(-launch, Math.min(0, vy)));
+    const up = Math.min(launch, Math.max(0, -vy));
+    if (up > 0) {
+      const prev = e.flight;
+      // 재터치 전 이미 내려온 거리와 손으로 끌어올린 거리는 합산하지 않는다.
+      const base = prev ? Math.max(0, prev.base - Math.max(0, e.apexY - prev.releaseY)) : 0;
+      e.flight = { releaseY: e.apexY, base, peak: prev?.peak ?? 0, hits: prev?.hits ?? new Set(), rising: true, armed: false };
+    } else if (e.flight) {
+      e.flight.base = Math.max(0, e.flight.base - Math.max(0, e.apexY - e.flight.releaseY));
+      e.flight.releaseY = e.apexY;
+    }
+    e.rag.setVel(vx, -up);
     if (sp > 300) {
       this.sfx?.('throw', sp);
       this.throws++;
