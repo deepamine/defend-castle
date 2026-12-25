@@ -9,6 +9,7 @@ const KEY = 'dc.save.v1';
 
 export interface SaveData {
   v: 1;
+  supply: number;
   stars: Record<number, number>; // 스테이지 번호 -> 별
   best: Record<number, number>; // 최고 점수
   gold: number;
@@ -28,7 +29,7 @@ export interface SaveData {
 
 function fresh(): SaveData {
   return {
-    v: 1, stars: {}, best: {}, gold: 0, ups: {}, skills: [],
+    v: 1, supply: 0, stars: {}, best: {}, gold: 0, ups: {}, skills: [],
     hearts: { n: 5, t: Date.now() }, boosters: {}, powers: {},
     login: { last: '', day: 0 },
     missions: { day: '', ids: [], prog: {}, claimed: [] },
@@ -40,7 +41,9 @@ function fresh(): SaveData {
 let S: SaveData;
 try {
   const raw = localStorage.getItem(KEY);
-  S = raw ? Object.assign(fresh(), JSON.parse(raw)) : fresh();
+  const old = raw ? JSON.parse(raw) : {};
+  S = Object.assign(fresh(), old);
+  if (old.supply == null) S.supply = Object.values(S.stars).filter(n => n > 0).length * 3;
 } catch {
   S = fresh();
 }
@@ -78,6 +81,7 @@ export function currentStage() {
 
 export function recordStage(n: number, stars: number, score: number, gold: number) {
   const prev = S.stars[n] ?? 0;
+  S.supply += prev ? 1 : 3;
   if (stars > prev) S.stars[n] = stars;
   S.best[n] = Math.max(S.best[n] ?? 0, score);
   S.gold += gold;
@@ -122,6 +126,29 @@ export function learn(id: string) {
   if (node.cost > S.gold) return false;
   S.gold -= node.cost;
   S.skills.push(id);
+  save();
+  return true;
+}
+
+// 출전 전 공통 보급. 금화로 산 힘과 증축도 같은 단계에 반영한다.
+export const training = ['bow', 'magic', 'gun', 'cap', 'bounce', 'collision', 'repairKit'] as const;
+export type Training = typeof training[number];
+export function rank(id: Training) {
+  return id === 'collision' && sk('t2') ? 1 : upg(id);
+}
+export function trainingCost(id: Training) {
+  const lv = rank(id);
+  const max = { bow: 5, magic: 5, gun: 5, cap: 5, bounce: 3, collision: 1, repairKit: 1 }[id];
+  if (lv >= max) return null;
+  if (id === 'repairKit') return 1;
+  if (id === 'collision') return 3;
+  return 2 + lv;
+}
+export function train(id: Training) {
+  const cost = trainingCost(id);
+  if (cost === null || cost > S.supply) return false;
+  S.supply -= cost;
+  S.ups[id] = rank(id) + 1;
   save();
   return true;
 }

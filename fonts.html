@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>글꼴 비교</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/fonts/lab.css" />
+  </head>
+  <body>
+    <main>
+      <h1>글꼴 비교: 성주 HUD와 제목</h1>
+      <p class="lead">같은 HUD 글을 실제 크기(13~19px)와 제목 크기(40px)로 놓았습니다. 모두 OFL이라 상업용으로 써도 됩니다.</p>
+      <div class="grid" id="grid"></div>
+      <p class="meta">
+        출처: <a href="https://github.com/google/fonts/tree/main/ofl/songmyung">google/fonts ofl/songmyung</a>,
+        <a href="https://github.com/google/fonts/tree/main/ofl/blackandwhitepicture">ofl/blackandwhitepicture</a>,
+        <a href="https://github.com/google/fonts/tree/main/ofl/hahmlet">ofl/hahmlet</a>,
+        <a href="https://github.com/google/fonts/tree/main/ofl/blackhansans">ofl/blackhansans</a>.
+        라이선스 전문은 레포의 src/fonts/OFL-*.txt.
+      </p>
+    </main>
+    <script>
+      const C = [
+        { f: "'Black Han Sans'", name: 'Black Han Sans (지금)', tag: '지금 쓰는 글꼴', why: '두껍고 둥근 고딕이라 흔한 모바일 게임처럼 보입니다. 돌, 이끼, 안개 화풍과 따로 놉니다.' },
+        { f: "'Song Myung'", name: '송명 Song Myung', tag: '선택: HUD와 본문', pick: 1, why: '옛 활자처럼 획 끝이 깎여 있어 돌에 새긴 느낌이 납니다. 획이 고르고 숫자가 또렷해 13px에서도 잘 읽힙니다.' },
+        { f: "'Black And White Picture'", name: 'Black And White Picture', tag: '선택: 큰 제목(웨이브, 보스, 클리어)', pick: 1, why: '붓으로 거칠게 그은 손글씨라 낡고 음산합니다. 작은 글씨에서는 번져 보여 40px 이상 제목에만 씁니다.' },
+        { f: "'Hahmlet'", name: '함렛 Hahmlet 800', tag: '후보', why: '잘 읽히고 무게도 좋지만 깔끔한 현대 명조라 손맛이 덜합니다. 송명보다 파일도 큽니다.' },
+      ];
+      document.getElementById('grid').innerHTML = C.map((c) => `
+        <section class="cand${c.pick ? ' pick' : ''}">
+          <p class="tag">${c.tag}</p><h2>${c.name}</h2>
+          <div class="hud" style="font-family:${c.f};font-weight:${c.f.includes('Hahmlet') ? 800 : 400}">
+            <div class="row"><span>성 <b>60%</b></span><span>스테이지 1</span><span>웨이브 1/2</span></div>
+            <div class="row"><span>점수 <b>290</b></span><span>콤보 3/3</span><span class="gold">coin <b>49</b></span></div>
+          </div>
+          <p class="big" style="font-family:${c.f};font-weight:${c.f.includes('Hahmlet') ? 800 : 400}">웨이브 1/2</p>
+          <p class="small" style="font-family:${c.f};font-weight:${c.f.includes('Hahmlet') ? 800 : 400}">보스 등장! 다시 하기, 상점, 0123456789</p>
+          <p class="why">${c.why}</p>
+        </section>`).join('');
+    </script>
+  </body>
+</html>

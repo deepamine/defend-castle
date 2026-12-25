@@ -76,7 +76,7 @@ export const BOOSTERS: Item[] = [
 export const POWERS: Item[] = [
   { id: 'meteor', icon: '☄️', name: t('powers.meteor.name'), desc: t('powers.meteor.desc'), price: 0 },
   { id: 'freeze', icon: '❄️', name: t('powers.freeze.name'), desc: t('powers.freeze.desc'), price: 0 },
-  { id: 'slow', icon: '🐢', name: t('powers.slow.name'), desc: t('powers.slow.desc'), price: 0 },
+  { id: 'slow', icon: '🌀', name: t('powers.hypnosis.name'), desc: t('powers.hypnosis.desc'), price: 0 },
 ];
 export const owned = (kind: 'boosters' | 'powers', id: string) => data()[kind][id] ?? 0;
 export function give(kind: 'boosters' | 'powers', id: string, k = 1) {

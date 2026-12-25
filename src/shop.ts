@@ -12,8 +12,9 @@ export interface ShopItem {
 }
 
 export const SHOP: ShopItem[] = [
+  { id: 'bounce', icon: '💪', name: t('shop.items.bounce.name'), desc: t('shop.items.bounce.desc'), max: 3, cost: (lv) => 100 + lv * 100 },
   { id: 'wall', icon: '🧱', name: t('shop.items.wall.name'), desc: t('shop.items.wall.desc'), max: 6, cost: (lv) => 80 + lv * 70 },
-  { id: 'cap', icon: '🏰', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 3, cost: (lv) => 120 + lv * 120 },
+  { id: 'cap', icon: '🏰', name: t('shop.items.cap.name'), desc: t('shop.items.cap.desc'), max: 5, cost: (lv) => 120 + lv * 120 },
   { id: 'arrow', icon: '🎯', name: t('shop.items.arrow.name'), desc: t('shop.items.arrow.desc'), max: 5, cost: (lv) => 80 + lv * 70 },
   { id: 'greedy', icon: '🪙', name: t('shop.items.greedy.name'), desc: t('shop.items.greedy.desc'), max: 5, cost: (lv) => 100 + lv * 90 },
 ];

@@ -439,7 +439,9 @@ export function tornBanner(g: C2, x: number, y: number, w: number, h: number, co
 
 // ---- 깎은 돌 글자 ----
 export const CIN = "'Cinzel', 'Trajan Pro', Georgia, serif";
-export const BHS = "'Black Han Sans', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+// 본문과 HUD는 송명(옛 활자 느낌의 명조), 크게 깎는 제목은 거칠게 그린 Black And White Picture
+export const KR = "'Song Myung', 'AppleMyungjo', 'Nanum Myeongjo', serif";
+export const DISP = "'Black And White Picture', 'Song Myung', 'AppleMyungjo', serif";
 export const GOLD = ['#fff1b8', '#f2c14e', '#a8661a'], BONE = ['#ffffff', '#e6e3c4', '#9a987a'], TOXF = ['#e8ff9a', '#a6f03c', '#3f7a10'];
 export interface Carved { c: HTMLCanvasElement; W: number; H: number }
 export interface CarveOpt {
@@ -562,7 +564,7 @@ if (typeof document !== 'undefined' && document.fonts) {
     fontWatchers.forEach((f) => f());
   };
   document.fonts.addEventListener?.('loadingdone', bump);
-  Promise.all([document.fonts.load(`900 40px Cinzel`, 'THE LAZY KING'), document.fonts.load(`40px 'Black Han Sans'`, '웨이브콤보보스등장0123456789')]).then(bump, () => 0);
+  Promise.all([document.fonts.load(`900 40px Cinzel`, 'THE LAZY KING'), document.fonts.load(`40px 'Black And White Picture'`, '웨이브콤보보스등장0123456789'), document.fonts.load(`20px 'Song Myung'`, '성점수0123456789')]).then(bump, () => 0);
 }
 
 // ---- 장 배경 다섯 가지 ----
@@ -798,7 +800,8 @@ export function buildChapter(i: number, w: number, S: number) {
 }
 export function paintSky(g: C2, w: number, h: number, warm: boolean) {
   const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, P.sky1);
+  gr.addColorStop(0, warm ? '#b7aa86' : '#709eaa');
+  gr.addColorStop(0.58, P.sky1);
   gr.addColorStop(1, warm ? mix(P.sky0, P.sand, 0.3) : P.sky0);
   g.fillStyle = gr;
   g.fillRect(0, 0, w, h);
@@ -922,6 +925,6 @@ export function drawLogo(cv: HTMLCanvasElement) {
   seed(23);
   tornBanner(g, 226, 250, 250, 74, '#5e2a1e', { n: 9 });
   seed(24);
-  const kr = carve(t('title.artSub'), { font: `54px ${BHS}`, size: 54, S, track: 10, fill: ['#fff0c4', '#f2a046', '#9a4a16'], hi: '#fff8e0', dk: '#1a0d06', bevel: 2.2, chip: 6 });
+  const kr = carve(t('title.artSub'), { font: `54px ${DISP}`, size: 54, S, track: 10, fill: ['#fff0c4', '#f2a046', '#9a4a16'], hi: '#fff8e0', dk: '#1a0d06', bevel: 2.2, chip: 6 });
   place(g, kr, 351, 283, { glow: P.orange, gb: 22, rot: 0.02, px: S });
 }
