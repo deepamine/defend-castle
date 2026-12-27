@@ -30,7 +30,8 @@ const modal = $('modal'), powersEl = $('powers'), toastEl = $('toast');
 let viewScale = 1, sky = 0;
 
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vv = window.visualViewport;
+  const vw = vv?.width ?? window.innerWidth, vh = vv?.height ?? window.innerHeight;
   viewScale = Math.min(vw / W, vh / H);
   root.style.transform = `scale(${viewScale})`;
   root.style.left = `${(vw - W * viewScale) / 2}px`;
@@ -45,6 +46,7 @@ function resize() {
   resizeRender(scale, sky);
 }
 window.addEventListener('resize', resize);
+window.visualViewport?.addEventListener('resize', resize);
 resize();
 
 // ---- 입력: 포인터 이벤트로 터치와 마우스를 같이 받는다 ----
@@ -102,11 +104,27 @@ function toast(msg: string) {
   toastT = window.setTimeout(() => (toastEl.className = ''), 1800);
 }
 
-// 하트가 있어야 시작한다 (앞쪽 스테이지는 공짜). 부스터는 고른 것만 쓴다
-function prepare(n: number, boosters: string[]) {
+function wallet(initial: number, left: number, gold: boolean) {
+  const unit = (amount: number) => gold ? t('common.price', { g: amount }) : t('supply.cost', { cost: amount });
+  return `<div class="wallet ${gold ? 'coins' : ''}" aria-live="polite">
+    <span>${t('supply.initial')}<b>${unit(initial)}</b></span>
+    <span>${t('supply.spent')}<b>${initial > left ? "−" : ""}${unit(initial - left)}</b></span>
+    <span>${t('supply.left')}<b>${unit(left)}</b></span>
+    <i style="--spent:${initial ? 100 * (initial-left) / initial : 0}%"></i></div>`;
+}
+
+function upgrade(icon: string, name: string, lv: number, max: number, effect: string, price: string) {
+  const bars = Array.from({length:max}, (_, i) => `<i class="${i < lv ? 'filled' : ''}"></i>`).join('');
+  return `<span class="ic">${icon}</span><span class="tx"><b>${name} <em>${lv}/${max}</em></b>
+    <small>${effect}</small></span><span class="price">${price}<span class="levels">${bars}</span></span>`;
+}
+
+function prepare(n: number, boosters: string[], initial = save.data().supply) {
   const d = save.data();
-  const el = sheet(`<p class="sheet-title">${t('supply.title', { n, points: d.supply })}</p>
-    <p class="meta">${t('supply.hint')}</p>`);
+  const icons = { bow:'🏹', magic:'🔮', gun:'💣', cap:'🏰', bounce:'💪', collision:'💥', repairKit:'🔧' };
+  const el = sheet(`<p class="sheet-title">📦 ${t('supply.title', { n, points: d.supply })}</p>
+    ${wallet(initial, d.supply, false)}`);
+  el.classList.add('supply');
   const effect = (id: save.Training, lv: number) => {
     const seats = 1 + save.upg('cap');
     const count = Math.min(lv, seats + (id === 'magic' && save.sk('a4') ? 1 : 0));
@@ -116,7 +134,7 @@ function prepare(n: number, boosters: string[]) {
       case 'gun': return t('supply.gunStat', { count, power: 36 + 8 * lv });
       case 'cap': return t('supply.seats', { count: lv + 1 });
       case 'bounce': return String(205 + lv * 41);
-      case 'collision': return lv ? t('supply.unlocked') : t('supply.locked');
+      case 'collision': return lv ? t('supply.active') : t('supply.locked');
       case 'repairKit': return lv ? '+40' : '0';
     }
   };
@@ -126,11 +144,14 @@ function prepare(n: number, boosters: string[]) {
     b.className = 'item';
     b.disabled = cost === null || cost > d.supply;
     const next = cost === null ? '' : ' → ' + effect(id, lv + 1);
-    b.innerHTML = `<span class="tx"><b>${t('supply.' + id)}</b><small>${effect(id, lv)}${next}</small></span>
-      <span class="price">${cost === null ? t('shop.maxed') : t('supply.cost', { cost })}</span>`;
-    b.onclick = () => { if (save.train(id)) prepare(n, boosters); };
+    const name = t('supply.' + id).split('/')[0].trim();
+    b.innerHTML = upgrade(icons[id], name, lv, save.trainingMax[id], effect(id, lv) + next,
+      cost === null ? t('shop.maxed') : t('supply.cost', { cost }));
+    b.onclick = () => { if (save.train(id)) prepare(n, boosters, initial); };
     el.append(b);
   }
+  const notes = save.training.map(id => t('supply.' + id)).filter(text => text.includes('/'));
+  el.insertAdjacentHTML('beforeend', `<details><summary>${t('supply.details')}</summary>${t('supply.hint')}<br>${notes.join('<br>')}<br>${t('supply.unlocked')}</details>`);
   el.append(button(t('supply.go', { points: d.supply }), () => startStage(n, boosters, true), 'go'));
 }
 
@@ -172,7 +193,7 @@ function showOverlay(p: Phase) {
   overlay.className = '';
   hud.classList.toggle('hidden', p === 'title' || p === 'map' || p === 'win' || p === 'over');
   powersEl.classList.toggle('hidden', p !== 'play');
-  if (p === 'play') renderPowers();
+  if (p === 'play') { toastEl.className = ''; renderPowers(); }
   if (p === 'title') {
     overlay.className = 'top';
     overlay.innerHTML = `
@@ -651,8 +672,10 @@ function usePower(id: PowerId) {
 }
 
 // ---- 상점과 기술 트리 (지도에서만) ----
+let initialGold = 0;
 let shopTab: 'shop' | 'tree' = 'shop';
 function openShop(tab: 'shop' | 'tree') {
+  initialGold = save.data().gold;
   shopTab = tab;
   overlay.className = 'dim scroll';
   renderShop();
@@ -661,8 +684,8 @@ function renderShop() {
   const gold = save.data().gold;
   overlay.innerHTML = `
     <div class="shop">
-      <div class="shop-head"><b>${t('shop.title')}</b><span class="gold">💰 ${gold}</span></div>
-      <p class="hint">${t('shop.hint')}</p>
+      <b class="sheet-title">💰 ${t('shop.title')}</b>
+      ${wallet(initialGold, gold, true)}
       <div class="tabs">
         <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">${t('shop.tabShop')}</button>
         <button data-tab="tree" class="${shopTab === 'tree' ? 'on' : ''}">${t('shop.tabTree')}</button>
@@ -681,11 +704,20 @@ function renderShop() {
     for (const it of SHOP) {
       const cost = save.shopCost(it.id);
       const lv = save.upg(it.id);
-      const state = it.id === 'cap' ? t('shop.capLevel', { n: 1 + lv, lv, max: it.max }) : t('shop.level', { lv, max: it.max });
+      const stat = (level: number) => {
+        switch (it.id) {
+          case 'wall': return String(100 + 20 * level + (save.sk('d4') ? 40 : 0));
+          case 'cap': return t('supply.seats', { count: level + 1 });
+          case 'bounce': return String(205 + 41 * level);
+          case 'arrow': return (100 + 25 * level) + '%';
+          default: return (100 + 10 * level) + '%';
+        }
+      };
       const b = document.createElement('button');
       b.className = 'item';
       b.disabled = cost === null || cost > gold;
-      b.innerHTML = `<span class="ic">${it.icon}</span><span class="tx"><b>${it.name}</b><small>${it.desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
+      b.innerHTML = upgrade(it.icon, it.name, lv, it.max, stat(lv) + (cost === null ? '' : ' → ' + stat(lv + 1)),
+        cost === null ? t('shop.maxed') : t('common.price', { g: cost }));
       b.addEventListener('click', () => {
         if (save.buy(it.id)) {
           play('card');
@@ -718,6 +750,8 @@ function renderShop() {
       pane.append(col);
     }
   }
+  if (shopTab === 'shop') pane.insertAdjacentHTML('afterend', `<details><summary>${t('supply.details')}</summary>
+    ${t('shop.hint')}<br>${SHOP.map(it => it.name + ' / ' + it.desc).join('<br>')}</details>`);
   overlay.querySelector('.shop')!.append(button(t('common.toMap'), () => showOverlay('map'), 'go'));
 }
 

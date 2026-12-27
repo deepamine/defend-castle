@@ -136,10 +136,10 @@ export type Training = typeof training[number];
 export function rank(id: Training) {
   return id === 'collision' && sk('t2') ? 1 : upg(id);
 }
+export const trainingMax = { bow: 5, magic: 5, gun: 5, cap: 5, bounce: 3, collision: 1, repairKit: 1 };
 export function trainingCost(id: Training) {
   const lv = rank(id);
-  const max = { bow: 5, magic: 5, gun: 5, cap: 5, bounce: 3, collision: 1, repairKit: 1 }[id];
-  if (lv >= max) return null;
+  if (lv >= trainingMax[id]) return null;
   if (id === 'repairKit') return 1;
   if (id === 'collision') return 3;
   return 2 + lv;

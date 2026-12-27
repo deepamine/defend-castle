@@ -800,13 +800,25 @@ export function buildChapter(i: number, w: number, S: number) {
 }
 export function paintSky(g: C2, w: number, h: number, warm: boolean) {
   const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, warm ? '#b7aa86' : '#709eaa');
-  gr.addColorStop(0.58, P.sky1);
-  gr.addColorStop(1, warm ? mix(P.sky0, P.sand, 0.3) : P.sky0);
+  gr.addColorStop(0, warm ? '#63577f' : '#2461a2');
+  gr.addColorStop(0.42, warm ? '#e89167' : '#60b6e3');
+  gr.addColorStop(0.72, warm ? '#ffe7af' : '#d8f1ee');
+  gr.addColorStop(1, P.sky0);
   g.fillStyle = gr;
   g.fillRect(0, 0, w, h);
-  glow(g, w * 0.7, h * 0.55, 220, '#f7f8dd', 0.35);
-  for (let i = 0; i < 16; i++) blob(g, rr(0, w), rr(h * 0.15, h * 0.7), rr(60, 140), rr(5, 12), rgba(P.fog, rr(0.12, 0.3)), 0.2, 14);
+  const sunX = w * 0.74, sunY = h * 0.32;
+  glow(g, sunX, sunY, 115, '#fff1ba', 0.7);
+  blob(g, sunX, sunY, 26, 26, '#fff9d5', 0.025, 40);
+  for (const [x, y, scale] of [[0.18, 0.32, 1], [0.88, 0.43, 0.85], [0.34, 0.54, 0.6]]) {
+    g.save();
+    g.translate(x * w, y * h);
+    g.scale(scale, scale);
+    for (const [dx, dy, r] of [[-40, 0, 24], [-10, -8, 36], [26, 0, 23], [52, 6, 13]]) {
+      blob(g, dx, dy, r, r * 0.72, warm ? '#ffdfb4' : '#eaf8ff', 0.09);
+    }
+    blob(g, 0, 10, 88, 9, warm ? '#fbc494' : '#c0e2f3', 0.12);
+    g.restore();
+  }
 }
 
 // ---- 게으른 왕 ----

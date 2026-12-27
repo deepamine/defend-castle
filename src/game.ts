@@ -54,6 +54,7 @@ export interface Enemy {
   walkT: number;
   rag: Ragdoll | null;
   held: boolean;
+  previousCenter?: { x: number; y: number };
   flight?: { releaseY: number; base: number; peak: number; hits: Set<number>; rising: boolean; armed: boolean };
   liftLimitY?: number;
   apexY?: number;
@@ -421,7 +422,11 @@ export class Game {
     }
 
     this.pairRivals();
-    for (const e of this.enemies) this.updateEnemy(e, dt);
+    const track = save.rank('collision') && this.enemies.some(e => e.flight && !e.held);
+    for (const e of this.enemies) {
+      e.previousCenter = track ? this.center(e) : undefined;
+      this.updateEnemy(e, dt);
+    }
     this.collideProjectiles();
     this.updateArchers(dt);
     this.updateMages(dt);
@@ -678,8 +683,8 @@ export class Game {
     if (Math.hypot(vh.x, vh.y) < 60 && Math.hypot(vd.x, vd.y) < 80) e.settle += dt;
     else e.settle = 0;
     if (e.state === 'rag') e.ragT += dt;
-    // 떨리거나 끼어서 멈추지 못해도 6초 뒤에는 일어난다
-    if (e.state === 'rag' && (e.settle > 0.6 || e.ragT > 6)) this.getUp(e);
+    // 6초 넘게 떨리는 적은 바닥이나 성에 닿았을 때만 일으킨다
+    if (e.state === 'rag' && (e.settle > 0.6 || (e.ragT > 6 && impact > 0))) this.getUp(e);
   }
 
   // 바닥에 닿은 점을 되튕기고 수직 충돌 속도를 돌려준다
@@ -869,7 +874,16 @@ export class Game {
         const cb = this.center(b);
         const rr = ra + 13 * b.s;
         const dx = cb.x - ca.x, dy = cb.y - ca.y;
-        if (dx * dx + dy * dy > rr * rr) continue;
+        if (dx * dx + dy * dy > rr * rr) {
+          // 한 틱 사이에 두 몸이 스쳐 지나갔는지 상대 이동 선분의 최근접점으로 판정한다.
+          const pa = a.previousCenter, pb = b.previousCenter;
+          if (!pa || !pb) continue;
+          const sx = pb.x - pa.x - dx, sy = pb.y - pa.y - dy;
+          const len2 = sx * sx + sy * sy;
+          if (!len2) continue;
+          const t = Math.min(1, -(dx * sx + dy * sy) / len2);
+          if (t <= 0 || (dx + t * sx) ** 2 + (dy + t * sy) ** 2 > rr * rr) continue;
+        }
         const bv = b.rag ? b.rag.vel(HIP) : { x: b.state === 'walk' ? b.dir * b.speed : 0, y: 0 };
         const rvx = v.x - bv.x, rvy = v.y - bv.y;
         const rs = Math.hypot(rvx, rvy);

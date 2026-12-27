@@ -884,9 +884,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.globalAlpha = a * 0.85;
     const bgW = Math.min(W - 20, t.W * 0.8);
     ctx.fillStyle = 'rgba(20,26,16,0.55)';
-    ctx.fillRect(CASTLE_X - bgW / 2, 266, bgW, 68);
+    ctx.fillRect(CASTLE_X - bgW / 2, 149 - sky, bgW, 48);
     ctx.restore();
-    drawBaked(ctx, t, CASTLE_X, 300, 1, a);
+    drawBaked(ctx, t, CASTLE_X, 173 - sky, 0.75, a);
   }
   const boss = g.boss;
   if (boss && g.phase === 'play') {
