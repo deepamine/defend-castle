@@ -103,3 +103,41 @@ for(const [peak,count] of [[205,1],[206,2],[410,2],[411,3]])test('30판 상승 '
   g.step()
   assert.equal(a.flight.hits.size,count)
 })
+
+test('6판 공중 재터치에서 손가락 간격과 짧은 흔들림을 허용한다',()=>{
+  const g=setup(6), a=add(g,80,456)
+  g.pointerDown(1,80,512,true)
+  assert.ok(a.held)
+  g.pointerMove(1,83,496)
+  for(let i=0;i<25;i++)g.step()
+  g.grabs.get(1).startTime=performance.now()-220
+  g.pointerUp(1)
+  for(let i=0;i<55;i++)g.step()
+  assert.ok(g.center(a).y<300)
+})
+test('6판 보정 범위 안에서도 직접 누른 다른 적이 우선한다',()=>{
+  const g=setup(6), a=add(g,80,400), b=add(g,80,456)
+  g.pointerDown(1,80,456,true)
+  assert.ok(b.held && !a.held)
+})
+test('풍선 자체를 눌러도 잡히고 길게 누르면 자동 발사하지 않는다',()=>{
+  const g=setup(6), a=add(g,80,400,'balloon')
+  g.pointerDown(1,80,340,true)
+  assert.ok(a.held)
+  g.grabs.get(1).startTime=performance.now()-450
+  g.pointerUp(1)
+  assert.ok(!a.flight)
+})
+test('6판 튕김 0~3단계의 한 번 상승량은 단계마다 약 20% 증가한다',()=>{
+  const old=data().ups
+  try {
+    for(let lv=0;lv<=3;lv++){
+      data().ups={...old,bounce:lv}
+      const g=setup(6), a=add(g,80,570)
+      tap(g,a)
+      let peak=570
+      for(let i=0;i<100;i++){g.step();peak=Math.min(peak,g.center(a).y)}
+      assert.ok(Math.abs(570-peak-(205+41*lv))<12)
+    }
+  } finally {data().ups=old}
+})

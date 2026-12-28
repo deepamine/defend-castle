@@ -1090,6 +1090,16 @@ export class Game {
         const top = GROUND - 50 * e.s;
         d = Math.hypot(x - e.x, y - Math.max(top, Math.min(GROUND, y)));
       }
+      if (touch && e.balloon) {
+        const head = e.rag?.pts[HEAD] ?? { x: e.x, y: GROUND - 46 * e.s };
+        d = Math.min(d, Math.hypot(x - head.x, y - head.y + 46 * e.s));
+      }
+      if (touch && e.rag && e.thrown && e.rag.center().y < GROUND - 65) {
+        // 손가락보다 위로 들어 올렸던 몸을 다시 잡되, 직접 누른 다른 적은 우선한다.
+        const c = e.rag.center();
+        const offset = Math.max(0, Math.min(56, y - c.y));
+        d = Math.min(d, 14 + Math.hypot(x - c.x, y - c.y - offset));
+      }
       if (touch && e.kind === 'runner') d = Math.max(0, d - 8);
       if (d < bd) {
         bd = d;
@@ -1126,13 +1136,18 @@ export class Game {
     best.settle = 0;
     best.thrown = false;
     this.sfx?.('grab');
-    this.grabs.set(id, { tap: airborne, startX: x, startTime: performance.now(), touch, startY: y, e: best, idx, tx: x, ty: y, hist: [{ x, y, t: performance.now() }] });
+    // 공중 탭을 판별하는 동안 몸을 손가락 위치까지 끌어내리지 않는다.
+    if (airborne && touch) idx = HIP;
+    const anchor = airborne && touch ? best.rag.pts[idx] : { x, y };
+    this.grabs.set(id, { tap: airborne, startX: x, startTime: performance.now(), touch, startY: y, e: best, idx, tx: anchor.x, ty: anchor.y, hist: [{ x, y, t: performance.now() }] });
   }
 
   pointerMove(id: number, x: number, y: number) {
     const g = this.grabs.get(id);
     if (!g) return;
-    if (Math.hypot(x - g.startX, y - g.startY) >= 12) g.tap = false;
+    const distance = Math.hypot(x - g.startX, y - g.startY);
+    if (g.tap && g.touch && distance < 26) return;
+    if (distance >= 12) g.tap = false;
     g.tx = x;
     // 손가락으로 들어 올릴 때만 간격을 벌린다. 바닥으로 돌아오면 간격도 사라진다.
     const lift = g.touch ? Math.max(0, Math.min(56, g.startY - y, y - 32)) : 0;
@@ -1162,7 +1177,7 @@ export class Game {
       vy = (b.y - a.y) / span;
     }
     // 공중에서 짧게 다시 누르면 스와이프 없이도 한 번 더 튕긴다.
-    if (g.tap && now - g.startTime < 180) {
+    if (g.tap && now - g.startTime < (g.touch ? 350 : 180)) {
       vx = 0;
       vy = -1200;
     }
