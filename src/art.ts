@@ -563,8 +563,10 @@ if (typeof document !== 'undefined' && document.fonts) {
     fontVer++;
     fontWatchers.forEach((f) => f());
   };
-  document.fonts.addEventListener?.('loadingdone', bump);
-  Promise.all([document.fonts.load(`900 40px Cinzel`, 'THE LAZY KING'), document.fonts.load(`40px 'Black And White Picture'`, '웨이브콤보보스등장0123456789'), document.fonts.load(`20px 'Song Myung'`, '성점수0123456789')]).then(bump, () => 0);
+  // 같은 글꼴 로딩 완료를 이벤트와 Promise 양쪽에서 처리하지 않는다.
+  const useEvent = 'onloadingdone' in document.fonts;
+  if (useEvent) document.fonts.addEventListener('loadingdone', bump);
+  Promise.all([document.fonts.load(`900 40px Cinzel`, 'THE LAZY KING'), document.fonts.load(`40px 'Black And White Picture'`, '웨이브콤보보스등장0123456789'), document.fonts.load(`20px 'Song Myung'`, '성점수0123456789')]).then(useEvent ? undefined : bump, () => 0);
 }
 
 // ---- 장 배경 다섯 가지 ----
