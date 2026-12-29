@@ -1059,6 +1059,7 @@ export class Game {
     this.grabs.delete(id);
     const e = grab.e;
     e.held = e.charged = false;
+    e.lastLift = undefined;
     e.thrown = true;
     if (e.rag) {
       e.rag.pin = -1;
@@ -1076,7 +1077,7 @@ export class Game {
   }
 
   // ---- 입력 (논리 좌표) ----
-  pointerDown(id: number, x: number, y: number, touch = false) {
+  pointerDown(id: number, x: number, y: number, touch = false, viewTop = 0) {
     if (this.phase !== 'play') return;
     // 같은 포인터 id가 다시 눌렸다면 이전 떼기 이벤트를 놓친 것이니 먼저 놓는다
     if (this.grabs.has(id)) this.pointerCancel(id);
@@ -1112,8 +1113,10 @@ export class Game {
       for (const e of this.enemies) {
         if (e.state !== 'rag' || !e.thrown || !e.rag || e.held || e.lastLift === undefined) continue;
         const c = e.rag.center();
-        if (this.time - e.lastLift > 0.75 || c.y < 0 || c.y > GROUND - 65) continue;
-        if (Math.abs(c.x - x) > 62 || c.y - y > 175) continue;
+        if (this.time - e.lastLift > 0.75 || c.y < viewTop || c.y > GROUND - 65) continue;
+        // 몸 높이를 맞춘 재입력에만 가로 이동 여유를 더한다.
+        const reach = Math.abs(c.y - y) <= 38 ? 74 : 62;
+        if (Math.abs(c.x - x) > reach || c.y - y > 175) continue;
         if (!best || e.lastLift > best.lastLift!) best = e;
       }
     }

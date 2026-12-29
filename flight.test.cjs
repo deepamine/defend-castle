@@ -170,3 +170,24 @@ test('같은 줄 보정은 직접 누른 적을 빼앗지 않고 기한이 지�
   g.pointerDown(1,365,350,true)
   assert.equal(g.grabs.size,0)
 })
+
+test('긴 화면의 확장된 하늘 안에서만 연속 스와이프가 이어진다',()=>{
+  const g=setup(6), a=add(g,365,-110)
+  a.lastLift=g.time
+  g.pointerDown(1,365,490,true,-90)
+  assert.ok(!a.held)
+  g.pointerDown(1,365,490,true,-174)
+  assert.ok(a.held)
+  g.pointerCancel(1)
+  g.pointerDown(1,365,490,true,-174)
+  assert.ok(!a.held)
+})
+
+test('취소한 적은 빈 곳에서 스와이프해도 다시 잡히지 않는다',()=>{
+  const g=setup(4), a=add(g,365,140)
+  a.lastLift=g.time
+  g.pointerDown(1,365,140,true)
+  g.pointerCancel(1)
+  g.pointerDown(1,365,490,true)
+  assert.ok(!a.held)
+})
