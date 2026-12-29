@@ -141,3 +141,32 @@ test('6판 튕김 0~3단계의 한 번 상승량은 단계마다 약 20% 증가�
     }
   } finally {data().ups=old}
 })
+
+test('4판 같은 영역에서 반복한 위 스와이프는 손을 떼기 직전 멈춰도 이어진다',()=>{
+  const g=setup(4), a=add(g,365)
+  for(let i=0;i<4;i++){
+    const y=i===0?660:485
+    g.pointerDown(1,365,y,true)
+    assert.ok(a.held)
+    g.pointerMove(1,368,y-72)
+    for(let n=0;n<12;n++)g.step()
+    const grab=g.grabs.get(1)
+    grab.startTime-=190
+    grab.hist[0].t-=190
+    grab.hist.at(-1).t-=110
+    g.pointerUp(1)
+    for(let n=0;n<36;n++)g.step()
+  }
+  for(let n=0;n<24;n++)g.step()
+  assert.ok(g.center(a).y<0)
+})
+test('같은 줄 보정은 직접 누른 적을 빼앗지 않고 기한이 지나면 끝난다',()=>{
+  const g=setup(4), a=add(g,365,145), b=add(g,365,485)
+  a.lastLift=g.time
+  g.pointerDown(1,365,485,true)
+  assert.ok(b.held && !a.held)
+  g.pointerCancel(1)
+  g.time+=1
+  g.pointerDown(1,365,350,true)
+  assert.equal(g.grabs.size,0)
+})

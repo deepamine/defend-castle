@@ -57,6 +57,7 @@ export interface Enemy {
   previousCenter?: { x: number; y: number };
   flight?: { releaseY: number; base: number; peak: number; hits: Set<number>; rising: boolean; armed: boolean };
   liftLimitY?: number;
+  lastLift?: number;
   apexY?: number;
   rival?: Enemy;
   strikeCd?: number;
@@ -98,7 +99,7 @@ export type PowerId = (typeof POWER_IDS)[number];
 
 export interface Arrow { x: number; y: number; vx: number; vy: number; t: number; dead: boolean }
 
-interface Grab { tap: boolean; startX: number; startTime: number; touch: boolean; startY: number; e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
+interface Grab { anchor?: { x: number; y: number }; tap: boolean; startX: number; startTime: number; touch: boolean; startY: number; e: Enemy; idx: number; tx: number; ty: number; hist: { x: number; y: number; t: number }[] }
 
 function shuffle<T>(a: T[], rnd: () => number) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -730,7 +731,7 @@ export class Game {
     e.rag = null;
     e.state = 'walk';
     e.flight = undefined;
-    e.liftLimitY = e.apexY = undefined;
+    e.lastLift = e.liftLimitY = e.apexY = undefined;
     e.thrown = e.charged = false;
     e.settle = e.floatT = e.ragT = e.holdT = 0;
   }
@@ -1106,6 +1107,16 @@ export class Game {
         best = e;
       }
     }
+    // 직접 잡힌 적이 없을 때만 같은 세로 줄에서 방금 띄운 적을 이어 잡는다.
+    if (!best && touch && y < GROUND - 70) {
+      for (const e of this.enemies) {
+        if (e.state !== 'rag' || !e.thrown || !e.rag || e.held || e.lastLift === undefined) continue;
+        const c = e.rag.center();
+        if (this.time - e.lastLift > 0.75 || c.y < 0 || c.y > GROUND - 65) continue;
+        if (Math.abs(c.x - x) > 62 || c.y - y > 175) continue;
+        if (!best || e.lastLift > best.lastLift!) best = e;
+      }
+    }
     if (!best) return;
     if (!best.rag) {
       best.rag = new Ragdoll(best.x, GROUND, best.s);
@@ -1139,7 +1150,7 @@ export class Game {
     // 공중 탭을 판별하는 동안 몸을 손가락 위치까지 끌어내리지 않는다.
     if (airborne && touch) idx = HIP;
     const anchor = airborne && touch ? best.rag.pts[idx] : { x, y };
-    this.grabs.set(id, { tap: airborne, startX: x, startTime: performance.now(), touch, startY: y, e: best, idx, tx: anchor.x, ty: anchor.y, hist: [{ x, y, t: performance.now() }] });
+    this.grabs.set(id, { anchor: airborne && touch ? { x: anchor.x, y: anchor.y } : undefined, tap: airborne, startX: x, startTime: performance.now(), touch, startY: y, e: best, idx, tx: anchor.x, ty: anchor.y, hist: [{ x, y, t: performance.now() }] });
   }
 
   pointerMove(id: number, x: number, y: number) {
@@ -1148,10 +1159,13 @@ export class Game {
     const distance = Math.hypot(x - g.startX, y - g.startY);
     if (g.tap && g.touch && distance < 26) return;
     if (distance >= 12) g.tap = false;
-    g.tx = x;
+    // 연속 스와이프는 손가락의 이동량만 반영해 적이 아래로 순간 이동하지 않게 한다.
+    g.tx = g.anchor ? g.anchor.x + x - g.startX : x;
     // 손가락으로 들어 올릴 때만 간격을 벌린다. 바닥으로 돌아오면 간격도 사라진다.
     const lift = g.touch ? Math.max(0, Math.min(56, g.startY - y, y - 32)) : 0;
-    g.ty = y - lift;
+    g.ty = g.anchor && y < g.startY
+      ? g.anchor.y - Math.min(85, g.startY - y)
+      : y - lift;
     g.hist.push({ x, y, t: performance.now() });
     if (g.hist.length > 8) g.hist.shift();
   }
@@ -1176,6 +1190,11 @@ export class Game {
       vx = (b.x - a.x) / span;
       vy = (b.y - a.y) / span;
     }
+    // 마지막 이동 표본이 드문 터치에서도 위로 쓸어 올린 전체 거리를 확인한다.
+    const dy = g.startY - b.y;
+    if (g.touch && dy >= 36 && dy > Math.abs(b.x - g.startX) && now - g.startTime < 550 && now - b.t < 160) {
+      vy = Math.min(vy, -1200);
+    }
     // 공중에서 짧게 다시 누르면 스와이프 없이도 한 번 더 튕긴다.
     if (g.tap && now - g.startTime < (g.touch ? 350 : 180)) {
       vx = 0;
@@ -1188,6 +1207,7 @@ export class Game {
       vy *= max / sp;
     }
     e.apexY = e.rag.center().y;
+    e.lastLift = vy < 0 || dy >= 36 ? this.time : undefined;
     const remaining = Math.max(0, e.apexY - e.liftLimitY!);
     // 정점에서 속도 0으로 시작해 적분을 거꾸로 풀면 천장 없이 상승 거리를 맞출 수 있다.
     const gravity = e.balloon ? GRAVITY * 0.22 : GRAVITY;
