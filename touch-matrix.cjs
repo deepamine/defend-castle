@@ -71,9 +71,11 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
   }
 }
 
+const extra = process.argv.includes('--extra')
+const screens = extra ? [[320, 568], [360, 800], [430, 932]] : [[390, 693], [390, 844], [375, 667]]
 for (const stage of [4, 6])
   for (const kind of ['basic', 'balloon'])
-    for (const [w, h] of [[390, 693], [390, 844], [375, 667]])
+    for (const [w, h] of screens)
       for (const error of [12, 30, 48])
         for (const gap of [180, 270, 430])
           for (const duration of [90, 270])

@@ -191,3 +191,44 @@ test('취소한 적은 빈 곳에서 스와이프해도 다시 잡히지 않는�
   g.pointerDown(1,365,490,true)
   assert.ok(!a.held)
 })
+
+test('두 손가락 카드가 있을 때만 두 번째 적을 잡고 취소는 각자 처리한다',()=>{
+  const g=setup(6), a=add(g,70,300), b=add(g,370,300)
+  g.pointerDown(1,70,300,true)
+  g.pointerDown(2,370,300,true)
+  assert.ok(a.held && !b.held)
+  g.cards.set('multi',1)
+  g.pointerDown(2,70,300,true)
+  assert.equal(g.grabs.size,1)
+  g.pointerDown(2,370,300,true)
+  assert.ok(a.held && b.held)
+  g.pointerCancel(1)
+  assert.ok(!a.held && b.held)
+  g.pointerUp(2)
+  g.step()
+  assert.ok(b.flight?.armed && !a.flight)
+  assert.equal(g.grabs.size,0)
+})
+
+test('같은 손가락으로 100ms마다 빠르게 재터치해도 잡기가 남지 않는다',()=>{
+  const g=setup(4), a=add(g,80,550)
+  for(let i=0;i<5;i++){
+    tap(g,a)
+    for(let j=0;j<12;j++)g.step()
+    assert.equal(g.grabs.size,0)
+    assert.ok(!a.held && a.flight?.armed)
+  }
+  assert.ok(g.center(a).y<260)
+  assert.equal(g.throws,5)
+})
+
+test('30판 적 26명 사이에서 직접 누른 적이 이전 공중 목표보다 우선한다',()=>{
+  const g=setup(30), prev=add(g,90,250), next=add(g,90,470)
+  prev.lastLift=g.time
+  for(let i=0;i<24;i++)add(g,30+16*i,undefined,'runner')
+  g.pointerDown(7,90,470,true)
+  assert.equal(g.grabs.get(7)?.e,next)
+  assert.ok(!prev.held)
+  g.releaseAll()
+  assert.ok(g.enemies.every(e=>!e.held))
+})
