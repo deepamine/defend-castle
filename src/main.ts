@@ -18,6 +18,42 @@ import { t, fillStatic } from './content/texts';
 
 fillStatic();
 const game = new Game();
+const tutorial = import.meta.env.DEV && new URLSearchParams(location.search).get('tutorial') === '1'
+  ? createTutorial() : undefined;
+
+function createTutorial() {
+  const seen = new Set<string>();
+  let step = 0;
+  function once(key: string) {
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }
+  function update() {
+    if (modalOpen || game.phase !== 'play') return;
+    if (game.stage?.n === 3 && once('rush')) return toast('빨간 꼬리의 돌진병부터!');
+    if (game.stage?.n === 1 && game.wave === 1 && step < 5) {
+      let next = step;
+      for (const e of game.enemies) {
+        if (e.state === 'dead') continue;
+        const flight = e.flight;
+        const level = e.held ? 2 : !flight?.armed ? 1 :
+          e.rag && e.rag.center().y < -sky ? 5 : flight.base > 0 ? 4 : 3;
+        next = Math.max(next, level);
+      }
+      if (next > step) {
+        step = next;
+        return toast(['', '적을 위로 쓸어 올리세요.', '손을 떼세요.', '적을 다시 톡 누르세요.',
+          '위로 또 쓸어도 돼요.', '↓가 보이면 내려와요.'][step]);
+      }
+    }
+    if (toastEl.className || game.enemies.some(e => e.held)) return;
+    if (save.rank('collision') && once('collision')) return toast('적을 던져 다른 적을 맞히세요.');
+    if (game.time > 6 && (['L', 'M', 'R'] as const).some(k => game.allies[k] < game.cap(k)) && once('tower'))
+      toast('성 안에 놓으면 아군이 돼요.');
+  }
+  return { once, update };
+}
 if (import.meta.env.DEV) {
   const params = new URLSearchParams(location.search);
   const extra = params.get('extraReach');
@@ -137,6 +173,8 @@ function prepare(n: number, boosters: string[], initial = save.data().supply) {
   const el = sheet(`<p class="sheet-title">📦 ${t('supply.title', { n, points: d.supply })}</p>
     ${wallet(initial, d.supply, false)}`);
   el.classList.add('supply');
+  if (tutorial && d.supply >= 2 && save.trainingCost('bow') === 2 && tutorial.once('bow'))
+    el.querySelector('.sheet-title')!.append(' 보급 2점이면 궁수 한 명!');
   const effect = (id: save.Training, lv: number) => {
     const seats = 1 + save.upg('cap');
     const count = Math.min(lv, seats + (id === 'magic' && save.sk('a4') ? 1 : 0));
@@ -211,12 +249,18 @@ function showOverlay(p: Phase) {
     overlay.innerHTML = `
       <h1 class="title">${t('title.logo')}<small>${t('title.tag')}</small></h1>
       <p class="sub">${t('title.howTo')}</p>`;
-    // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
-    const logo = document.createElement('canvas');
-    logo.className = 'logo-cv';
-    drawLogo(logo);
-    overlay.prepend(logo);
-    overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
+    if (tutorial) {
+      overlay.innerHTML = `<h1 class="title">집어던져! 성주</h1>
+        <p class="sub">적을 위로 쓸어 던지세요.<br>공중에서 톡 누르면 더 높이 올라요.</p>`;
+      overlay.append(button(save.totalStars() ? '이어하기' : '시작하기', () => game.toMap()));
+    } else {
+      // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
+      const logo = document.createElement('canvas');
+      logo.className = 'logo-cv';
+      drawLogo(logo);
+      overlay.prepend(logo);
+      overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
+    }
     overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
   } else if (p === 'map') {
     renderMap();
@@ -226,6 +270,7 @@ function showOverlay(p: Phase) {
     overlay.className = 'dim';
     overlay.innerHTML = `<p class="title" style="font-size:36px">${t('cardPick.title', { wave: game.wave, total: game.waveCount })}</p><p class="sub">${t('cardPick.sub')}</p>`;
     const list = document.createElement('div');
+    if (tutorial?.once('pick')) overlay.querySelector('.sub')!.textContent = '카드를 한 장 고르세요.';
     list.className = 'cards';
     for (const c of game.choices) {
       const b = document.createElement('button');
@@ -238,6 +283,7 @@ function showOverlay(p: Phase) {
     overlay.append(list);
   } else if (p === 'win') {
     renderWin();
+    if (tutorial?.once('win')) toast('금화로 성벽을 강화하세요.');
   } else if (p === 'over') {
     renderOver();
   }
@@ -851,6 +897,7 @@ function updateHud() {
 let prev = performance.now();
 function frame(now: number) {
   if (!modalOpen) game.update((now - prev) / 1000);
+  tutorial?.update();
   prev = now;
   // 지도는 화면을 다 덮으니 판을 그리지 않는다
   if (game.phase !== 'map') draw(ctx, game, now);
