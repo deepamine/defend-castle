@@ -1077,7 +1077,7 @@ export class Game {
   }
 
   // ---- 입력 (논리 좌표) ----
-  pointerDown(id: number, x: number, y: number, touch = false, viewTop = 0) {
+  pointerDown(id: number, x: number, y: number, touch = false, viewTop = 0, viewScale = 1) {
     if (this.phase !== 'play') return;
     // 같은 포인터 id가 다시 눌렸다면 이전 떼기 이벤트를 놓친 것이니 먼저 놓는다
     if (this.grabs.has(id)) this.pointerCancel(id);
@@ -1115,7 +1115,10 @@ export class Game {
         const c = e.rag.center();
         if (this.time - e.lastLift > 0.75 || c.y < viewTop || c.y > GROUND - 65) continue;
         // 몸 높이를 맞춘 재입력에만 가로 이동 여유를 더한다.
-        const reach = Math.abs(c.y - y) <= 38 ? 74 : 62;
+        // 작은 화면도 손가락 기준 폭을 유지하되 아주 좁은 창에서는 확대를 제한한다.
+        const near = Math.abs(c.y - y) <= 38;
+        const scale = Math.max(0.7, viewScale);
+        const reach = near ? Math.max(74, 61 / scale) : Math.max(62, 48 / scale);
         if (Math.abs(c.x - x) > reach || c.y - y > 175) continue;
         if (!best || e.lastLift > best.lastLift!) best = e;
       }

@@ -46,7 +46,7 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
     const x = 366 + [0, 1, -1, 0.6, -0.6, 0.5][j] * error / scale
     const y = j === 0 ? 662 : mode === 'same' ? 490 : [0, 490, 310, 140, 85, 65][j]
     const c = g.center(target)
-    g.pointerDown(1, x, y, true, -sky)
+    g.pointerDown(1, x, y, true, -sky, scale)
     const selected = g.grabs.get(1)?.e
     if (selected && selected !== target) switched = true
     for (let k = 1; k <= 4; k++) {
