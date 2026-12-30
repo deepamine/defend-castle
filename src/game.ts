@@ -120,6 +120,7 @@ function shuffle<T>(a: T[], rnd: () => number) {
 export class Game {
   // 개발용 비교 시험에서만 바꾸는 추가 가로 폭 (게임 좌표)
   extraReach: 0 | 12 | 24 = 0;
+  regrab: 'recent' | 'distance' = 'recent';
   phase: Phase = 'title';
   enemies: Enemy[] = [];
   popups: Popup[] = [];
@@ -1130,7 +1131,11 @@ export class Game {
         const scale = Math.max(0.7, viewScale);
         const reach = near ? Math.max(74, 61 / scale) : Math.max(62, 48 / scale);
         if (Math.abs(c.x - x) > reach + this.extraReach || c.y - y > 175) continue;
-        if (!best || e.lastLift > best.lastLift!) best = e;
+        const score = this.regrab === 'distance' ? Math.hypot(c.x - x, c.y - y) : -e.lastLift;
+        if (!best || score < bd) {
+          best = e;
+          bd = score;
+        }
       }
     }
     // 축소 화면에서 기존 판정이 비었을 때만 지상 적의 몸 중심까지 화면 거리로 확인한다.

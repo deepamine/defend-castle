@@ -19,7 +19,9 @@ import { t, fillStatic } from './content/texts';
 fillStatic();
 const game = new Game();
 if (import.meta.env.DEV) {
-  const extra = new URLSearchParams(location.search).get('extraReach');
+  const params = new URLSearchParams(location.search);
+  const extra = params.get('extraReach');
+  if (params.get('regrab') === 'distance') game.regrab = 'distance';
   if (extra === '12' || extra === '24') game.extraReach = Number(extra) as 12 | 24;
 }
 const root = document.getElementById('game')!;

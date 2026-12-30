@@ -1,4 +1,4 @@
-// node touch-matrix.cjs [--extra] [--random] [--pair] [--reach=0|12|24] [--trace]
+// node touch-matrix.cjs [--extra] [--random] [--pair] [--reach=0|12|24] [--regrab=recent|distance] [--trace]
 const mod = {}
 const bundle = require('esbuild').buildSync({
   stdin: {
@@ -17,6 +17,8 @@ const fair = {clear:0, ambiguous:0, empty:0, wrong:0, missed:0, neighbor:0, retu
 const seeded = process.argv.includes('--random')
 const extraReach = Number(process.argv.find(arg => arg.startsWith('--reach='))?.split('=')[1] ?? 0)
 if (![0, 12, 24].includes(extraReach)) throw Error('허용값은 0, 12, 24입니다.')
+const regrab = process.argv.find(arg => arg.startsWith('--regrab='))?.split('=')[1] ?? 'recent'
+if (!['recent', 'distance'].includes(regrab)) throw Error('recent 또는 distance를 선택하세요.')
 const seed = 20261230
 let state = seed
 function random() {
@@ -48,6 +50,7 @@ function firstAim(g, x, y, scale) {
 if (process.argv.includes('--pair')) {
   const g = new Game()
   g.extraReach = extraReach
+  g.regrab = regrab
   g.startStage(STAGES[3], { rand: () => 0.8 })
   const counts = { target:0, neighbor:0, missed:0 }
   for (let i = 0; i < 864; i++) {
@@ -68,7 +71,7 @@ if (process.argv.includes('--pair')) {
     counts[!selected ? 'missed' : selected === g.enemies[0] ? 'target' : 'neighbor']++
     g.pointerCancel(1)
   }
-  console.log({ seed, extraReach, ...counts })
+  console.log({ seed, regrab, extraReach, ...counts })
   process.exit(0)
 }
 
@@ -76,6 +79,7 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
   const trialSeed = state
   const g = new Game()
   g.extraReach = extraReach
+  g.regrab = regrab
   g.startStage(STAGES[stage - 1], { rand: () => 0.2 })
   g.spawnT = 100
   g.rand = () => 0.8
@@ -148,7 +152,7 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
   if (neighbor) fair.neighbor++
   if (intended && firstId === intended.id && fairReturn) fair.returned++
   const screen = width + 'x' + height
-  if (process.argv.includes('--trace')) console.log(JSON.stringify({...(seeded ? {seed,trialSeed,initial,inputs,aim,missed,fairReturn,neighbor,extraReach} : {}),stage, kind, screen, error, gap, duration, mode, peak:Math.round(peak), returned, returnY, switched, path}))
+  if (process.argv.includes('--trace')) console.log(JSON.stringify({...(seeded ? {seed,trialSeed,initial,inputs,aim,missed,fairReturn,neighbor,extraReach,regrab} : {}),stage, kind, screen, error, gap, duration, mode, peak:Math.round(peak), returned, returnY, switched, path}))
   for (const key of ['all', 'stage'+stage, kind, screen, 'error'+error, 'gap'+gap, 'duration'+duration, mode]) {
     if (!groups.has(key)) groups.set(key, { trials:0, outside:0, returned:0, switched:0 })
     const row = groups.get(key)
