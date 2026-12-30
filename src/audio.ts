@@ -7,11 +7,19 @@ let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 let drive: WaveShaperNode | null = null;
 let muted = false;
+export const separateFeedback = import.meta.env.DEV && new URLSearchParams(location.search).get('feedback') === '1';
+let vibration = true;
+export function vibrationEnabled() { return vibration; }
+export function setVibration(on: boolean) {
+  vibration = on;
+  try { localStorage.setItem('vibration', on ? '1' : '0'); } catch { /* 이번 실행에만 적용 */ }
+}
 const lastPlay: Partial<Record<string, number>> = {};
 let lastVibe = 0;
 
 try {
   muted = localStorage.getItem('muted') === '1';
+  if (separateFeedback) vibration = (localStorage.getItem('vibration') ?? (muted ? '0' : '1')) === '1';
 } catch {
   // 저장소를 못 쓰면 기본값
 }
@@ -25,6 +33,7 @@ export function setMuted(m: boolean) {
   if (master && ac) master.gain.setTargetAtTime(m ? 0 : 0.8, ac.currentTime, 0.02);
   try {
     localStorage.setItem('muted', m ? '1' : '0');
+    if (separateFeedback) setVibration(vibration);
   } catch {
     // 무시
   }
@@ -153,7 +162,7 @@ function hiss(dur: number, vol: number, filter: BiquadFilterType, f0: number, f1
 }
 
 function vibe(p: number | number[]) {
-  if (muted || !navigator.vibrate) return;
+  if (!navigator.vibrate) return;
   const now = performance.now();
   if (now - lastVibe < 60) return;
   lastVibe = now;
@@ -210,17 +219,35 @@ function arp(fs: number[], step: number, dur: number, vol: number) {
 const GAP: Partial<Record<string, number>> = { impact: 50, hit: 35, death: 40, castle: 150, zap: 80, boom: 60 };
 
 export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
-  if (!ac || muted) return;
+  const sound = ac && !muted;
+  const vibrate = separateFeedback ? vibration : sound;
+  if (!sound && !vibrate) return;
   const now = performance.now();
   if (now - (lastPlay[name] ?? 0) < (GAP[name] ?? 0)) return;
   lastPlay[name] = now;
+  if (vibrate) {
+    switch (name) {
+      case 'grab': vibe(12); break;
+      case 'impact': {
+        const k = Math.min(1, (v - 300) / 1300);
+        if (k > 0.45) vibe(Math.round(25 + 45 * k));
+        break;
+      }
+      case 'hit': vibe(v >= 3 && v % 3 === 0 ? [18, 30, 18, 30, 36] : 15); break;
+      case 'castle': vibe(50); break;
+      case 'boom': vibe([40, 20, 60]); break;
+      case 'win': vibe([30, 60, 30, 60, 80]); break;
+      case 'over': vibe([120, 80, 200]); break;
+      case 'convert': vibe([10, 40, 10]); break;
+    }
+  }
+  if (!sound) return;
   const P = pack;
   switch (name) {
     case 'grab':
       if (P === 'chip') tone(110, 0.06, 'square', 0.06, { slide: 165, lp: 1600 });
       else if (P === 'toon') tone(150, 0.12, 'sine', 0.22, { slide: 240 });
       else tone(55, 0.15, 'sawtooth', 0.12, { lp: 600, slide: 80 });
-      vibe(12);
       break;
     case 'throw': {
       // 낮은 바람 소리와 짧은 808
@@ -237,7 +264,6 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
       hiss(0.12 + 0.12 * k, 0.1 + 0.2 * k, 'lowpass', 600, 120);
       if (P === 'chip') tone(110, 0.1, 'square', 0.05 + 0.05 * k, { slide: 30, lp: 1200 });
       else if (P === 'toon') tone(90, 0.2, 'sine', 0.15 + 0.15 * k, { slide: 140, delay: 0.06 });
-      if (k > 0.45) vibe(Math.round(25 + 45 * k));
       break;
     }
     case 'hit': {
@@ -248,8 +274,6 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
       else if (P === 'toon') tone(f * 4, 0.1, 'sine', 0.14, { slide: f * 5 });
       else tone(f * 2, 0.22, 'sawtooth', 0.1, { lp: 1200, attack: 0.02, detune: 10 });
       hiss(0.04, 0.06, 'bandpass', 1800, 1200, 1.5);
-      if (v >= 3 && v % 3 === 0) vibe([18, 30, 18, 30, 36]);
-      else vibe(15);
       break;
     }
     case 'death':
@@ -262,13 +286,11 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
       sub808(90, 33, 0.9, 0.6);
       hiss(0.2, 0.16, 'lowpass', 350, 90);
       if (P === 'chip') tone(55, 0.14, 'square', 0.06, { slide: 33, lp: 800 });
-      vibe(50);
       break;
     case 'boom':
       sub808(130, 30, 1.2, 0.75);
       hiss(0.6, 0.4, 'lowpass', 700, 80);
       if (P === 'toon') tone(70, 0.35, 'sine', 0.25, { slide: 140 });
-      vibe([40, 20, 60]);
       break;
     case 'zap':
       tone(P === 'toon' ? 330 : 220, 0.18, P === 'toon' ? 'triangle' : 'sawtooth', 0.08, { slide: 70, lp: 1600 });
@@ -291,12 +313,10 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
     case 'win':
       sub808(110, 41, 1.4, 0.6);
       arp([131, 156, 196, 262, 311], 0.16, 0.5, 0.12);
-      vibe([30, 60, 30, 60, 80]);
       break;
     case 'over':
       sub808(80, 30, 1.6, 0.6);
       arp([196, 165, 131, 98], 0.28, 0.6, 0.11);
-      vibe([120, 80, 200]);
       break;
     case 'convert':
       // 낮은 종소리 (스타일마다 음색만 바꾼다)
@@ -304,7 +324,6 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
         tone(P === 'epic' ? f / 2 : f, 1.1 - i * 0.15, P === 'chip' ? 'square' : 'sine', (P === 'chip' ? 0.04 : 0.14) / (i + 1), { delay: i * 0.03, lp: 2000 }),
       );
       sub808(90, 49, 0.6, 0.3);
-      vibe([10, 40, 10]);
       break;
   }
 }

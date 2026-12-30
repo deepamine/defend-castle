@@ -13,7 +13,7 @@ import * as share from './share';
 import type { ShareInfo } from './share';
 import * as save from './save';
 import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
-import { play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
+import { separateFeedback, vibrationEnabled, setVibration, play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
 
 fillStatic();
@@ -833,6 +833,19 @@ function openSettings() {
       openSettings();
     }),
   );
+  if (separateFeedback) {
+    const sound = modal.querySelector('[data-mute]')!;
+    sound.querySelector('b')!.textContent = isMuted() ? '소리 꺼짐' : '소리 켜짐';
+    sound.setAttribute('aria-pressed', String(!isMuted()));
+    const supported = typeof navigator.vibrate === 'function';
+    const toggle = button(supported ? (vibrationEnabled() ? '진동 켜짐' : '진동 꺼짐') : '진동 미지원 (iOS 등)', () => {
+      setVibration(!vibrationEnabled());
+      openSettings();
+    }, 'pack');
+    toggle.disabled = !supported;
+    toggle.setAttribute('aria-pressed', String(supported && vibrationEnabled()));
+    modal.querySelector('.sheet')!.append(toggle);
+  }
   modal.querySelector('[data-mute]')!.addEventListener('click', () => {
     setMuted(!isMuted());
     syncMute();
@@ -860,7 +873,7 @@ for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener
 const muteBtn = $('mute');
 const syncMute = () => {
   muteBtn.textContent = isMuted() ? '🔇' : '🔊';
-  muteBtn.setAttribute('aria-label', isMuted() ? t('settings.turnOn') : t('settings.turnOff'));
+  muteBtn.setAttribute('aria-label', separateFeedback ? (isMuted() ? '소리 켜기' : '소리 끄기') : isMuted() ? t('settings.turnOn') : t('settings.turnOff'));
 };
 muteBtn.addEventListener('click', () => {
   setMuted(!isMuted());
