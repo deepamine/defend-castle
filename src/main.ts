@@ -31,7 +31,7 @@ function createTutorial() {
   }
   function update() {
     if (modalOpen || game.phase !== 'play') return;
-    if (game.stage?.n === 3 && once('rush')) return toast('빨간 꼬리의 돌진병부터!');
+    if (game.stage?.n === 3 && once('rush')) return toast('빨간 꼬리 돌진병부터!');
     if (game.stage?.n === 1 && game.wave === 1 && step < 5) {
       let next = step;
       for (const e of game.enemies) {
@@ -43,14 +43,14 @@ function createTutorial() {
       }
       if (next > step) {
         step = next;
-        return toast(['', '적을 위로 쓸어 올리세요.', '손을 떼세요.', '적을 다시 톡 누르세요.',
-          '위로 또 쓸어도 돼요.', '↓가 보이면 내려와요.'][step]);
+        return toast(['', '적을 쓸어 올리세요.', '손을 떼세요.', '뜬 적을 톡 누르세요.',
+          '또 쓸어 올리세요.', '↓ 곧 내려와요.'][step]);
       }
     }
     if (toastEl.className || game.enemies.some(e => e.held)) return;
-    if (save.rank('collision') && once('collision')) return toast('적을 던져 다른 적을 맞히세요.');
+    if (save.rank('collision') && once('collision')) return toast('적끼리 부딪치게 던지세요.');
     if (game.time > 6 && (['L', 'M', 'R'] as const).some(k => game.allies[k] < game.cap(k)) && once('tower'))
-      toast('성 안에 놓으면 아군이 돼요.');
+      toast('성에 놓으면 아군이 돼요.');
   }
   return { once, update };
 }
@@ -175,7 +175,7 @@ function prepare(n: number, boosters: string[], initial = save.data().supply) {
     ${wallet(initial, d.supply, false)}`);
   el.classList.add('supply');
   if (tutorial && d.supply >= 2 && save.trainingCost('bow') === 2 && tutorial.once('bow'))
-    el.querySelector('.sheet-title')!.append(' 보급 2점이면 궁수 한 명!');
+    el.querySelector('.sheet-title')!.append(' 보급 2점에 궁수 1명!');
   const effect = (id: save.Training, lv: number) => {
     const seats = 1 + save.upg('cap');
     const count = Math.min(lv, seats + (id === 'magic' && save.sk('a4') ? 1 : 0));
@@ -252,7 +252,7 @@ function showOverlay(p: Phase) {
       <p class="sub">${t('title.howTo')}</p>`;
     if (tutorial) {
       overlay.innerHTML = `<h1 class="title">집어던져! 성주</h1>
-        <p class="sub">적을 위로 쓸어 던지세요.<br>공중에서 톡 누르면 더 높이 올라요.</p>`;
+        <p class="sub">적을 위로 던지세요.<br>공중에서 톡 누르면 더 높이!</p>`;
       overlay.append(button(save.totalStars() ? '이어하기' : '시작하기', () => game.toMap()));
     } else {
       // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
@@ -271,7 +271,7 @@ function showOverlay(p: Phase) {
     overlay.className = 'dim';
     overlay.innerHTML = `<p class="title" style="font-size:36px">${t('cardPick.title', { wave: game.wave, total: game.waveCount })}</p><p class="sub">${t('cardPick.sub')}</p>`;
     const list = document.createElement('div');
-    if (tutorial?.once('pick')) overlay.querySelector('.sub')!.textContent = '카드를 한 장 고르세요.';
+    if (tutorial?.once('pick')) overlay.querySelector('.sub')!.textContent = '한 장을 고르세요.';
     list.className = 'cards';
     for (const c of game.choices) {
       const b = document.createElement('button');
@@ -284,7 +284,7 @@ function showOverlay(p: Phase) {
     overlay.append(list);
   } else if (p === 'win') {
     renderWin();
-    if (tutorial?.once('win')) toast('금화로 성벽을 강화하세요.');
+    if (tutorial?.once('win')) toast('금화로 성벽 강화!');
   } else if (p === 'over') {
     renderOver();
   }
