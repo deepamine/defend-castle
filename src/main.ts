@@ -23,7 +23,12 @@ const tutorial = import.meta.env.DEV && new URLSearchParams(location.search).get
 
 function createTutorial() {
   const seen = new Set<string>();
-  let step = 0;
+  let step = 0, reminder = -1, hint = '';
+  function reset() {
+    step = 0;
+    reminder = -1;
+    hint = '';
+  }
   function once(key: string) {
     if (seen.has(key)) return false;
     seen.add(key);
@@ -32,27 +37,36 @@ function createTutorial() {
   function update() {
     if (modalOpen || game.phase !== 'play') return;
     if (game.stage?.n === 3 && once('rush')) return toast('빨간 꼬리 돌진병부터!');
-    if (game.stage?.n === 1 && game.wave === 1 && step < 5) {
-      let next = step;
-      for (const e of game.enemies) {
-        if (e.state === 'dead') continue;
-        const flight = e.flight;
-        const level = e.held ? 2 : !flight?.armed ? 1 :
-          e.rag && e.rag.center().y < -sky ? 5 : flight.base > 0 ? 4 : 3;
-        next = Math.max(next, level);
+    if (game.stage?.n === 1 && !game.stage.daily) {
+      if (game.time < 30) {
+        const live = game.enemies.filter(e => e.state !== 'dead');
+        if (!live.length) return;
+        const held = live.some(e => e.held);
+        const flying = live.filter(e => !e.held && e.flight?.armed);
+        const bounced = flying.some(e => e.flight!.base > 0);
+        const next = Math.max(step, bounced ? 4 : flying.length ? 3 : held ? 2 : 1);
+        const slot = Math.floor(game.time / 5);
+        if (step < 4 && (next > step || slot > reminder)) {
+          step = next;
+          reminder = slot;
+          if (bounced) hint = '연속 튕기기 성공!';
+          else if (held) hint = '위로 쓸어 손을 떼세요.';
+          else if (flying.length) hint = flying.some(e => e.rag && e.rag.center().y < -sky)
+            ? '↓가 내려오면 톡 누르세요.' : '뜬 적을 다시 톡 누르세요.';
+          else hint = step === 1 ? '적을 꾹 눌러 잡으세요.' : '적을 다시 위로 던지세요.';
+          toast(hint);
+        }
+        return;
       }
-      if (next > step) {
-        step = next;
-        return toast(['', '적을 쓸어 올리세요.', '손을 떼세요.', '뜬 적을 톡 누르세요.',
-          '또 쓸어 올리세요.', '↓ 곧 내려와요.'][step]);
-      }
+      if (hint && toastEl.textContent === hint) toastEl.className = '';
+      hint = '';
     }
     if (toastEl.className || game.enemies.some(e => e.held)) return;
     if (save.rank('collision') && once('collision')) return toast('적끼리 부딪치게 던지세요.');
     if (game.time > 6 && (['L', 'M', 'R'] as const).some(k => game.allies[k] < game.cap(k)) && once('tower'))
       toast('성에 놓으면 아군이 돼요.');
   }
-  return { once, update };
+  return { once, update, reset };
 }
 if (import.meta.env.DEV) {
   const params = new URLSearchParams(location.search);
@@ -227,6 +241,7 @@ function startStage(n: number, boosters: string[] = [], ready = false) {
     if (id === 'gold2') o.goldMul = 2;
   }
   setTheme(st.chapter, st.n);
+  tutorial?.reset();
   game.startStage(st, o);
 }
 function startDaily() {
