@@ -12,6 +12,7 @@ html, body {
   overscroll-behavior: none;
 }
 #game {
+  -webkit-touch-callout: none;
   position: absolute;
   width: 450px;
   height: 800px;
@@ -485,6 +486,7 @@ html, body { background: radial-gradient(circle at 50% 40%, #2b3521, #0d110a); c
 
 /* 정비와 보급 */
 #overlay.scroll { padding-top: 18px; touch-action: pan-y; }
+#overlay.scroll, .map-scroll, .sheet { overscroll-behavior-y: none; }
 .wallet { --cash: #97f2dc; display:grid; grid-template-columns:repeat(3,1fr); background:#151e16; border:1px solid #75805d; color:#ece6c9; padding:9px 12px; text-align:center; border-radius:12px; font:700 14px/1.3 system-ui; }
 .wallet.coins { --cash:#ffcf61; }
 .wallet b { display:block; font-size:21px; font-variant-numeric:tabular-nums; }

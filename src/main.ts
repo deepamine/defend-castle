@@ -28,10 +28,16 @@ const hpFill = $('hpfill'), hpNum = $('hpnum'), stageEl = $('stage'), waveEl = $
 const modal = $('modal'), powersEl = $('powers'), toastEl = $('toast');
 
 let viewScale = 1, sky = 0;
+let landscape = window.innerWidth > window.innerHeight;
 
 function resize() {
   const vv = window.visualViewport;
   const vw = vv?.width ?? window.innerWidth, vh = vv?.height ?? window.innerHeight;
+  // 회전 전 좌표와 회전 후 좌표를 하나의 던지기로 계산하지 않는다.
+  if (landscape !== (vw > vh)) {
+    game.releaseAll();
+    landscape = vw > vh;
+  }
   viewScale = Math.min(vw / W, vh / H);
   root.style.transform = `scale(${viewScale})`;
   root.style.left = `${(vw - W * viewScale) / 2}px`;
