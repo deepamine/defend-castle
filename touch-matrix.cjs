@@ -13,6 +13,7 @@ let tick = 0
 Object.defineProperty(performance, 'now', { value: () => tick * 1000 / 120 })
 data().ups = { cap: 1, bow: 1, magic: 2, gun: 2 }
 const groups = new Map()
+const fair = {clear:0, ambiguous:0, empty:0, wrong:0, missed:0, returned:0}
 const seeded = process.argv.includes('--random')
 const seed = 20261230
 let state = seed
@@ -21,6 +22,24 @@ function random() {
   return state / 4294967296
 }
 const jitter = range => seeded ? (random() * 2 - 1) * range : 0
+
+// 입력 처리 전에 화면의 몸통 중심과 그리기 순서로 독립 판정한다.
+function firstAim(g, x, y, scale) {
+  const candidates = g.enemies.flatMap((e, order) => {
+    if (e.held || e.state === 'dead' || e.kind === 'giant') return []
+    // 이 배치의 일반 적과 풍선 적은 같은 걷기 주기를 쓴다.
+    const bob = e.state === 'walk' ? -Math.abs(Math.cos(e.walkT * 9)) * 1.5 : 0
+    const c = e.rag ? g.center(e) : { x:e.x, y:690 - 29 * e.s + bob }
+    const dx = c.x - x, dy = c.y - y
+    return [{ id:e.id, order, dx, dy, distance:Math.hypot(dx,dy)*scale,
+      covered:Math.abs(dx) <= 12 * e.s && Math.abs(dy) <= 25 * e.s }]
+  }).sort((a,b) => a.distance - b.distance || b.order - a.order)
+  const [first, second] = candidates
+  const covered = candidates.filter(c => c.covered)
+  const ambiguous = covered.length > 1 || (second && second.distance - first.distance <= 4)
+  const verdict = !first || first.distance > 32 ? 'empty' : ambiguous ? 'ambiguous' : 'clear'
+  return { verdict, nearest:first?.id, front:covered.sort((a,b)=>b.order-a.order)[0]?.id, candidates }
+}
 
 function run(stage, kind, width, height, error, gap, duration, mode) {
   const trialSeed = state
@@ -41,10 +60,16 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
   const sky = height / scale - 800
   let peak = Infinity, returned = false, switched = false, returnY = null
   const path = [], inputs = []
+  let aim, missed, intended, firstId, outside = false, fairReturn = false
   function wait(ms) {
     for (let i = 0; i < Math.round(ms * 0.12); i++) {
       tick++
       g.step()
+      if (intended) {
+        const cy = g.center(intended).y
+        if (intended.state !== 'dead' && cy < -sky) outside = true
+        if (outside && intended.rag && cy > 510) fairReturn = true
+      }
       const y = g.center(target).y + sky
       if (target.state !== 'dead') peak = Math.min(peak, y)
       if (!returned && peak < 0 && target.rag && y > sky + 510) {
@@ -61,9 +86,22 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
     const pause = gap + jitter(60)
     if (seeded) inputs.push([x, y, pause].map(Math.round))
     const c = g.center(target)
+    if (!j) {
+      aim = firstAim(g, x, y, scale)
+      fair[aim.verdict]++
+      if (aim.verdict === 'clear') intended = g.enemies.find(e => e.id === aim.nearest)
+    }
     g.pointerDown(1, x, y, true, -sky, scale)
     const selected = g.grabs.get(1)?.e
+    if (!j && intended) {
+      firstId = selected?.id
+      if (!selected) fair.missed++
+      else if (selected !== intended) fair.wrong++
+    }
     if (selected && selected !== target) switched = true
+    if (j && !selected && !missed && peak >= 0) {
+      missed = { j, dx:c.x-x, dy:c.y-y, y:c.y, age:g.time-target.lastLift, state:target.state, scale }
+    }
     for (let k = 1; k <= 4; k++) {
       wait(duration / 4)
       g.pointerMove(1, x + 3 * k / 4, Math.max(6 - sky, y - 75 * k / 4))
@@ -74,8 +112,9 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
     path.push([selected?.id ?? 0, Math.round(c.x - x), Math.round(c.y - y), Math.round(g.center(target).y + sky)])
   }
   wait(3000)
+  if (intended && firstId === intended.id && fairReturn) fair.returned++
   const screen = width + 'x' + height
-  if (process.argv.includes('--trace')) console.log(JSON.stringify({...(seeded ? {seed,trialSeed,initial,inputs} : {}),stage, kind, screen, error, gap, duration, mode, peak:Math.round(peak), returned, returnY, switched, path}))
+  if (process.argv.includes('--trace')) console.log(JSON.stringify({...(seeded ? {seed,trialSeed,initial,inputs,aim,missed,fairReturn} : {}),stage, kind, screen, error, gap, duration, mode, peak:Math.round(peak), returned, returnY, switched, path}))
   for (const key of ['all', 'stage'+stage, kind, screen, 'error'+error, 'gap'+gap, 'duration'+duration, mode]) {
     if (!groups.has(key)) groups.set(key, { trials:0, outside:0, returned:0, switched:0 })
     const row = groups.get(key)
@@ -96,5 +135,7 @@ for (const stage of [4, 6])
           for (const duration of [90, 270])
             for (const mode of ['same', 'up']) run(stage, kind, w, h, error, gap, duration, mode)
 if (!process.argv.includes('--trace')) console.table(Object.fromEntries(groups))
+if (seeded && !process.argv.includes('--trace')) console.table(fair)
 const total = groups.get('all')
-if (total.trials !== 432 || total.returned < 425 || total.switched) process.exitCode = 1
+const failed = seeded ? fair.wrong || fair.missed : total.returned < 425 || total.switched
+if (total.trials !== 432 || failed) process.exitCode = 1
