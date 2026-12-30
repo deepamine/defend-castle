@@ -15,9 +15,9 @@ data().ups = { cap: 1, bow: 1, magic: 2, gun: 2 }
 const groups = new Map()
 const fair = {clear:0, ambiguous:0, empty:0, wrong:0, missed:0, neighbor:0, returned:0}
 const seeded = process.argv.includes('--random')
-const extraReach = Number(process.argv.find(arg => arg.startsWith('--reach='))?.split('=')[1] ?? 0)
+const extraReach = Number(process.argv.find(arg => arg.startsWith('--reach='))?.split('=')[1] ?? new Game().extraReach)
 if (![0, 12, 24].includes(extraReach)) throw Error('허용값은 0, 12, 24입니다.')
-const regrab = process.argv.find(arg => arg.startsWith('--regrab='))?.split('=')[1] ?? 'recent'
+const regrab = process.argv.find(arg => arg.startsWith('--regrab='))?.split('=')[1] ?? new Game().regrab
 if (!['recent', 'distance'].includes(regrab)) throw Error('recent 또는 distance를 선택하세요.')
 const seed = 20261230
 let state = seed

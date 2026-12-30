@@ -318,3 +318,23 @@ test('충돌은 해금하고 손에서 놓은 뒤 한 번 이상 실제 상승�
     }
   } finally { data().ups.collision=old }
 })
+
+test('세 공중 후보 중 폭 24로 닿는 가장 가까운 적을 이어 잡는다',()=>{
+  const g=setup(4)
+  const far=add(g,225,180), target=add(g,305,300), other=add(g,180,215)
+  far.lastLift=other.lastLift=g.time
+  target.lastLift=g.time-0.3
+  g.pointerDown(1,225,420,true,0,390/450)
+  assert.equal(g.grabs.get(1)?.e.id,target.id)
+})
+
+test('작은 돌진병이 손가락 아래로 뛰어들면 공중 후보보다 직접 터치가 우선한다',()=>{
+  const g=setup(6), a=add(g,230,240), b=add(g,250,220), runner=add(g,310,420,'runner')
+  a.lastLift=b.lastLift=g.time
+  for(const p of runner.rag.pts) p.px=p.x+4
+  for(let i=0;i<18;i++) g.step()
+  const {x,y}=g.center(runner)
+  assert.ok(x<270 && y<530,JSON.stringify({x,y}))
+  g.pointerDown(1,240,440,true)
+  assert.equal(g.grabs.get(1)?.e.id,runner.id)
+})
