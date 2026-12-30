@@ -57,8 +57,9 @@ function createTutorial() {
 if (import.meta.env.DEV) {
   const params = new URLSearchParams(location.search);
   const extra = params.get('extraReach');
-  if (params.get('regrab') === 'distance') game.regrab = 'distance';
-  if (extra === '12' || extra === '24') game.extraReach = Number(extra) as 12 | 24;
+  const rule = params.get('regrab');
+  if (rule === 'recent' || rule === 'distance') game.regrab = rule;
+  if (extra === '0' || extra === '12' || extra === '24') game.extraReach = Number(extra) as 0 | 12 | 24;
 }
 const root = document.getElementById('game')!;
 const cv = document.getElementById('cv') as HTMLCanvasElement;

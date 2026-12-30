@@ -119,8 +119,8 @@ function shuffle<T>(a: T[], rnd: () => number) {
 
 export class Game {
   // 개발용 비교 시험에서만 바꾸는 추가 가로 폭 (게임 좌표)
-  extraReach: 0 | 12 | 24 = 0;
-  regrab: 'recent' | 'distance' = 'recent';
+  extraReach: 0 | 12 | 24 = 24;
+  regrab: 'recent' | 'distance' = 'distance';
   phase: Phase = 'title';
   enemies: Enemy[] = [];
   popups: Popup[] = [];
