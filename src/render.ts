@@ -1,4 +1,4 @@
-import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
+import { Game, Enemy, walkAngle, walkBob, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
 import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
 import { t as tr } from './content/texts';
 import {
@@ -353,9 +353,9 @@ function skinName(e: Enemy) {
 // 걷는 적의 관절 위치를 만든다 (래그돌과 같은 순서)
 function walkPose(e: Enemy, time: number): Pt[] {
   const s = e.s, x = e.x;
-  const t = e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : e.kind === 'runner' ? 23 : 9);
+  const t = walkAngle(e);
   const sw = e.state === 'walk' ? Math.sin(t) * 7 * s : 0;
-  const bob = e.state === 'walk' ? -Math.abs(Math.cos(t)) * 1.5 : 0;
+  const bob = walkBob(e, t);
   const p = (px: number, py: number): Pt => ({ x: px, y: py, px, py });
   const head = p(x + e.dir * 1.5 * s, GROUND - 46 * s + bob);
   const neck = p(x, GROUND - 38 * s + bob);

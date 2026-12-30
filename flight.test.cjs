@@ -232,3 +232,13 @@ test('30판 적 26명 사이에서 직접 누른 적이 이전 공중 목표보�
   g.releaseAll()
   assert.ok(g.enemies.every(e=>!e.held))
 })
+
+test('320 화면은 직접 잡기 범위 밖에서도 가까운 몸만 터치로 보정한다',()=>{
+  const g=setup(4), a=add(g,350)
+  g.pointerDown(1,397,662,true,0,0.71)
+  assert.ok(!a.held)
+  g.pointerDown(1,391,662,false,0,0.71)
+  assert.ok(!a.held)
+  g.pointerDown(1,391,662,true,0,0.71)
+  assert.ok(a.held)
+})

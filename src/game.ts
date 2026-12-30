@@ -78,6 +78,14 @@ export interface Enemy {
   hurtT: number;
 }
 
+export function walkAngle(e: Enemy) {
+  return e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : e.kind === 'runner' ? 23 : 9);
+}
+
+export function walkBob(e: Enemy, angle = walkAngle(e)) {
+  return e.state === 'walk' ? -Math.abs(Math.cos(angle)) * 1.5 : 0;
+}
+
 export interface Popup { x: number; y: number; text: string; color: string; size: number; t: number; life: number }
 export type Effect =
   | { kind: 'boom'; x: number; y: number; t: number }
@@ -1121,6 +1129,19 @@ export class Game {
         const reach = near ? Math.max(74, 61 / scale) : Math.max(62, 48 / scale);
         if (Math.abs(c.x - x) > reach || c.y - y > 175) continue;
         if (!best || e.lastLift > best.lastLift!) best = e;
+      }
+    }
+    // 축소 화면에서 기존 판정이 비었을 때만 지상 적의 몸 중심까지 화면 거리로 확인한다.
+    if (!best && touch && viewScale * 38 < 32) {
+      let nearest = 32;
+      for (const e of this.enemies) {
+        if (e.rag || e.held || e.kind === 'giant' || (e.state !== 'walk' && e.state !== 'attack')) continue;
+        const torsoY = GROUND - 29 * e.s + walkBob(e);
+        const distance = Math.hypot(e.x - x, torsoY - y) * viewScale;
+        if (distance < nearest) {
+          best = e;
+          nearest = distance;
+        }
       }
     }
     if (!best) return;
