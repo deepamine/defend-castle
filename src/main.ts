@@ -18,6 +18,10 @@ import { t, fillStatic } from './content/texts';
 
 fillStatic();
 const game = new Game();
+if (import.meta.env.DEV) {
+  const extra = new URLSearchParams(location.search).get('extraReach');
+  if (extra === '12' || extra === '24') game.extraReach = Number(extra) as 12 | 24;
+}
 const root = document.getElementById('game')!;
 const cv = document.getElementById('cv') as HTMLCanvasElement;
 const ctx = cv.getContext('2d')!;

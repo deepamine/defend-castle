@@ -1,8 +1,8 @@
-// node touch-matrix.cjs [--extra] [--random] [--trace]
+// node touch-matrix.cjs [--extra] [--random] [--pair] [--reach=0|12|24] [--trace]
 const mod = {}
 const bundle = require('esbuild').buildSync({
   stdin: {
-    contents: ['game', 'stages', 'save'].map(name => "export * from './src/" + name + "'").join(';'),
+    contents: ['game', 'stages', 'save', 'physics'].map(name => "export * from './src/" + name + "'").join(';'),
     resolveDir: __dirname,
   },
   platform: 'node', bundle: true, write: false,
@@ -13,8 +13,10 @@ let tick = 0
 Object.defineProperty(performance, 'now', { value: () => tick * 1000 / 120 })
 data().ups = { cap: 1, bow: 1, magic: 2, gun: 2 }
 const groups = new Map()
-const fair = {clear:0, ambiguous:0, empty:0, wrong:0, missed:0, returned:0}
+const fair = {clear:0, ambiguous:0, empty:0, wrong:0, missed:0, neighbor:0, returned:0}
 const seeded = process.argv.includes('--random')
+const extraReach = Number(process.argv.find(arg => arg.startsWith('--reach='))?.split('=')[1] ?? 0)
+if (![0, 12, 24].includes(extraReach)) throw Error('허용값은 0, 12, 24입니다.')
 const seed = 20261230
 let state = seed
 function random() {
@@ -41,9 +43,39 @@ function firstAim(g, x, y, scale) {
   return { verdict, nearest:first?.id, front:covered.sort((a,b)=>b.order-a.order)[0]?.id, candidates }
 }
 
+// 두 적이 함께 떠 있을 때, 목표 바로 아래를 눌러도 더 최근의 옆 적이 우선하는지 확인한다.
+// 주 시험의 난수 상태를 공유하지 않도록 별도 실행한다.
+if (process.argv.includes('--pair')) {
+  const g = new Game()
+  g.extraReach = extraReach
+  g.startStage(STAGES[3], { rand: () => 0.8 })
+  const counts = { target:0, neighbor:0, missed:0 }
+  for (let i = 0; i < 864; i++) {
+    g.enemies.length = 0
+    g.time = 1
+    const distance = 40 + 90 * random()
+    const x = 225 + (random() < 0.5 ? -distance : distance)
+    for (const position of [225, x]) {
+      g.spawn('basic')
+      const e = g.enemies.at(-1)
+      e.rag = new mod.exports.Ragdoll(position, 329, e.s)
+      e.state = 'rag'
+      e.thrown = true
+      e.lastLift = position === 225 ? 0.6 : 0.8
+    }
+    g.pointerDown(1, 225, 420, true, 0, 390 / 450)
+    const selected = g.grabs.get(1)?.e
+    counts[!selected ? 'missed' : selected === g.enemies[0] ? 'target' : 'neighbor']++
+    g.pointerCancel(1)
+  }
+  console.log({ seed, extraReach, ...counts })
+  process.exit(0)
+}
+
 function run(stage, kind, width, height, error, gap, duration, mode) {
   const trialSeed = state
   const g = new Game()
+  g.extraReach = extraReach
   g.startStage(STAGES[stage - 1], { rand: () => 0.2 })
   g.spawnT = 100
   g.rand = () => 0.8
@@ -60,7 +92,7 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
   const sky = height / scale - 800
   let peak = Infinity, returned = false, switched = false, returnY = null
   const path = [], inputs = []
-  let aim, missed, intended, firstId, outside = false, fairReturn = false
+  let aim, missed, intended, firstId, outside = false, fairReturn = false, neighbor = false
   function wait(ms) {
     for (let i = 0; i < Math.round(ms * 0.12); i++) {
       tick++
@@ -98,6 +130,7 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
       if (!selected) fair.missed++
       else if (selected !== intended) fair.wrong++
     }
+    if (j && intended && firstId === intended.id && selected && selected !== intended) neighbor = true
     if (selected && selected !== target) switched = true
     if (j && !selected && !missed && peak >= 0) {
       missed = { j, dx:c.x-x, dy:c.y-y, y:c.y, age:g.time-target.lastLift, state:target.state, scale }
@@ -112,9 +145,10 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
     path.push([selected?.id ?? 0, Math.round(c.x - x), Math.round(c.y - y), Math.round(g.center(target).y + sky)])
   }
   wait(3000)
+  if (neighbor) fair.neighbor++
   if (intended && firstId === intended.id && fairReturn) fair.returned++
   const screen = width + 'x' + height
-  if (process.argv.includes('--trace')) console.log(JSON.stringify({...(seeded ? {seed,trialSeed,initial,inputs,aim,missed,fairReturn} : {}),stage, kind, screen, error, gap, duration, mode, peak:Math.round(peak), returned, returnY, switched, path}))
+  if (process.argv.includes('--trace')) console.log(JSON.stringify({...(seeded ? {seed,trialSeed,initial,inputs,aim,missed,fairReturn,neighbor,extraReach} : {}),stage, kind, screen, error, gap, duration, mode, peak:Math.round(peak), returned, returnY, switched, path}))
   for (const key of ['all', 'stage'+stage, kind, screen, 'error'+error, 'gap'+gap, 'duration'+duration, mode]) {
     if (!groups.has(key)) groups.set(key, { trials:0, outside:0, returned:0, switched:0 })
     const row = groups.get(key)
@@ -137,5 +171,5 @@ for (const stage of [4, 6])
 if (!process.argv.includes('--trace')) console.table(Object.fromEntries(groups))
 if (seeded && !process.argv.includes('--trace')) console.table(fair)
 const total = groups.get('all')
-const failed = seeded ? fair.wrong || fair.missed : total.returned < 425 || total.switched
+const failed = seeded ? fair.wrong || fair.missed || fair.neighbor : total.returned < 425 || total.switched
 if (total.trials !== 432 || failed) process.exitCode = 1

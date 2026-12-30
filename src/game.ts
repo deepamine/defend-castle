@@ -118,6 +118,8 @@ function shuffle<T>(a: T[], rnd: () => number) {
 }
 
 export class Game {
+  // 개발용 비교 시험에서만 바꾸는 추가 가로 폭 (게임 좌표)
+  extraReach: 0 | 12 | 24 = 0;
   phase: Phase = 'title';
   enemies: Enemy[] = [];
   popups: Popup[] = [];
@@ -1127,7 +1129,7 @@ export class Game {
         const near = Math.abs(c.y - y) <= 38;
         const scale = Math.max(0.7, viewScale);
         const reach = near ? Math.max(74, 61 / scale) : Math.max(62, 48 / scale);
-        if (Math.abs(c.x - x) > reach || c.y - y > 175) continue;
+        if (Math.abs(c.x - x) > reach + this.extraReach || c.y - y > 175) continue;
         if (!best || e.lastLift > best.lastLift!) best = e;
       }
     }
