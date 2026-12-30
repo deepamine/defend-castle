@@ -242,3 +242,79 @@ test('320 화면은 직접 잡기 범위 밖에서도 가까운 몸만 터치로
   g.pointerDown(1,391,662,true,0,0.71)
   assert.ok(a.held)
 })
+
+test('공중에서 바닥까지 끌어내린 거리는 손을 뗀 뒤의 피해에 포함하지 않는다',()=>{
+  const g=setup(), a=add(g,70,240)
+  g.pointerDown(1,70,240,true)
+  g.pointerMove(1,70,690)
+  for(let i=0;i<45;i++)g.step()
+  assert.ok(g.center(a).y>630 && a.held)
+  assert.equal(a.hp,100)
+  g.pointerUp(1)
+  for(let i=0;i<120;i++)g.step()
+  assert.equal(a.hp,100)
+})
+
+test('내리꽂는 속도가 커도 놓은 뒤 실제 낙하 거리로 충격을 제한한다',()=>{
+  for(const y of [610,490]){
+    const g=setup(), a=add(g,70,y)
+    g.pointerDown(1,70,y,true)
+    g.pointerMove(1,70,y+100)
+    g.grabs.get(1).hist[0].t-=45
+    g.pointerUp(1)
+    const release=g.center(a).y
+    for(let i=0;i<60&&!a.lastImpact;i++)g.step()
+    const cap=Math.sqrt(2*mod.exports.GRAVITY*(g.center(a).y-release))
+    assert.ok(a.lastImpact>0 && a.lastImpact<=cap+1e-6)
+    assert.equal(a.hp<100,y===490)
+  }
+})
+
+test('지상에서 기본 힘으로 세 번까지 화면 안에 있고 네 번째에 벗어난다',()=>{
+  const g=setup(), a=add(g,70)
+  g.pointerDown(1,70,662,true)
+  g.pointerMove(1,70,580)
+  const grab=g.grabs.get(1)
+  grab.hist[0].t-=60
+  g.pointerUp(1)
+  for(let n=1;n<=4;n++){
+    if(n>1)tap(g,a)
+    let min=Infinity
+    for(let i=0;i<60;i++){g.step();min=Math.min(min,g.center(a).y)}
+    assert.equal(min<0,n===4)
+  }
+})
+
+test('최면은 같은 쪽 적끼리 싸우게 하고 6초 뒤 풀린다',()=>{
+  const g=setup(), a=add(g,60), b=add(g,75)
+  a.hp=b.hp=1000
+  assert.ok(g.usePower('slow'))
+  assert.ok(!g.usePower('slow'))
+  g.step()
+  assert.equal(a.rival,b)
+  assert.equal(b.rival,a)
+  assert.ok(a.hp<1000 && b.hp<1000)
+  for(let i=0;i<718;i++)g.step()
+  assert.ok(g.hypnosisT>0)
+  g.step();g.step()
+  assert.equal(g.hypnosisT,0)
+  assert.equal(a.rival,undefined)
+  assert.equal(b.rival,undefined)
+})
+
+test('충돌은 해금하고 손에서 놓은 뒤 한 번 이상 실제 상승해야 한다',()=>{
+  const old=data().ups.collision
+  try {
+    for(const unlocked of [0,1]){
+      data().ups.collision=unlocked
+      const g=setup(), a=add(g,65,300), b=add(g,82,300)
+      tap(g,a)
+      g.collideProjectiles()
+      assert.equal(g.combo,0)
+      g.step()
+      assert.ok(g.center(a).y<299)
+      assert.equal(g.combo,unlocked)
+      assert.equal(b.hp<100,!!unlocked)
+    }
+  } finally { data().ups.collision=old }
+})
