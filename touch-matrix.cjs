@@ -47,7 +47,12 @@ function firstAim(g, x, y, scale) {
 
 // 두 적이 함께 떠 있을 때, 목표 바로 아래를 눌러도 더 최근의 옆 적이 우선하는지 확인한다.
 // 주 시험의 난수 상태를 공유하지 않도록 별도 실행한다.
+const size = process.argv.find(arg => arg.startsWith('--screen='))?.slice(9)
+if (size !== undefined && !/^[1-9]\d*x[1-9]\d*$/.test(size)) throw Error('--screen=320x568')
+const screenSize = size?.split('x').map(Number)
 if (process.argv.includes('--pair')) {
+  const [width, height] = screenSize ?? [390, 800]
+  const scale = Math.min(width / 450, height / 800)
   const g = new Game()
   g.extraReach = extraReach
   g.regrab = regrab
@@ -66,7 +71,7 @@ if (process.argv.includes('--pair')) {
       e.thrown = true
       e.lastLift = position === 225 ? 0.6 : 0.8
     }
-    g.pointerDown(1, 225, 420, true, 0, 390 / 450)
+    g.pointerDown(1, 225, 420, true, size ? 800 - height / scale : 0, scale)
     const selected = g.grabs.get(1)?.e
     counts[!selected ? 'missed' : selected === g.enemies[0] ? 'target' : 'neighbor']++
     g.pointerCancel(1)
@@ -164,7 +169,7 @@ function run(stage, kind, width, height, error, gap, duration, mode) {
 }
 
 const extra = process.argv.includes('--extra')
-const screens = extra ? [[320, 568], [360, 800], [430, 932]] : [[390, 693], [390, 844], [375, 667]]
+const screens = size ? [screenSize] : extra ? [[320, 568], [360, 800], [430, 932]] : [[390, 693], [390, 844], [375, 667]]
 for (const stage of [4, 6])
   for (const kind of ['basic', 'balloon'])
     for (const [w, h] of screens)
@@ -175,5 +180,5 @@ for (const stage of [4, 6])
 if (!process.argv.includes('--trace')) console.table(Object.fromEntries(groups))
 if (seeded && !process.argv.includes('--trace')) console.table(fair)
 const total = groups.get('all')
-const failed = seeded ? fair.wrong || fair.missed || fair.neighbor : total.returned < 425 || total.switched
-if (total.trials !== 432 || failed) process.exitCode = 1
+const failed = seeded ? fair.wrong || fair.missed || fair.neighbor : total.returned < Math.ceil(425 * screens.length / 3) || total.switched
+if (total.trials !== 144 * screens.length || failed) process.exitCode = 1
