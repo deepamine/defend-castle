@@ -29,6 +29,39 @@ export const CHAPTERS: Chapter[] = [
 export const PER_CHAPTER = 10;
 export const STAGE_COUNT = CHAPTERS.length * PER_CHAPTER;
 
+interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
+export const KINDS: Record<Kind, KindDef> = {
+  runner: { hp: 46, speed: 118, dps: 8, s: 0.68, score: 16 },
+  basic: { hp: 100, speed: 25, dps: 5.5, s: 1, score: 10 },
+  balloon: { hp: 80, speed: 28, dps: 4.5, s: 0.95, score: 15 },
+  heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
+  // 보스: 들 수 없다. 다른 적을 던져 부딪히거나 화살, 마법으로 잡는다. 체력은 스테이지마다 정한다
+  giant: { hp: 1000, speed: 9, dps: 10, s: 2.2, score: 500 },
+};
+
+const GOLD: Record<Kind, number> = { runner: 4, basic: 3, balloon: 4, heavy: 8, giant: 80 };
+
+export const REWARD = {
+  gold: GOLD, comboCap: 10, comboDivisor: 2, highImpact: 1100, highBonus: 2, greed: 1.5, greedy: 0.1,
+};
+
+export const SPAWN = {
+  opening: ['basic', 'basic'] as Kind[], maxActive: 26,
+  burstStart: 3, heavyStart: 8,
+  supportLimit: 8, balloonChance: 0.25, supportInterval: 2.2,
+  intervalMin: 0.7, intervalRange: 0.6, speedMin: 0.9, speedRange: 0.2,
+};
+
+export function burstEvery(n: number) {
+  return n >= 15 ? 4 : 6;
+}
+
+export function enemyHp(stage: StageDef, kind: Kind) {
+  const pressure = stage.daily || stage.n < 3 ? 1 : 1.08 + (stage.n - 3) * 0.025;
+  return Math.round((kind === 'giant' ? stage.bossHp : KINDS[kind].hp) * pressure);
+}
+
+// 첫 웨이브 속도가 직전 판보다 낮은 판은 6, 8, 11, 16, 18, 21, 26, 28이다.
 // 장 안의 아홉 스테이지 주제. 섞는 비율과 속도를 조금씩 바꿔 판마다 느낌이 다르게 한다
 const THEMES: { name: string; mix: Partial<Record<Kind, number>>; count?: number; speed?: number; interval?: number }[] = [
   { name: t('stages.themes.plain'), mix: { basic: 0.85, balloon: 0.15 } },

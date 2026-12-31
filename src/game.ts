@@ -1,6 +1,7 @@
 import { DT, Ragdoll, HIP, HEAD } from './physics';
 import { CARDS, Card } from './cards';
-import { StageDef } from './stages';
+import { StageDef, KINDS, SPAWN, REWARD, enemyHp, burstEvery } from './stages';
+export { KINDS } from './stages';
 import * as save from './save';
 import { t as tr } from './content/texts';
 
@@ -15,7 +16,6 @@ export const cy = (y: number) => GROUND - (GROUND - y) * CASTLE_SCALE;
 export const CASTLE_L = cx(150), CASTLE_R = cx(300);
 export const SPIKE_W = 48;
 export const MAX_HP = 100;
-const MAX_ACTIVE = 26;
 
 export interface Rect { l: number; r: number; t: number }
 // 성벽, 양쪽 탑, 가운데 망루
@@ -30,16 +30,6 @@ export type Kind = 'runner' | 'basic' | 'balloon' | 'heavy' | 'giant';
 export type EState = 'walk' | 'attack' | 'rag' | 'dead';
 export type Phase = 'title' | 'map' | 'play' | 'pick' | 'over' | 'win';
 export type Tower = 'L' | 'R' | 'M';
-
-interface KindDef { hp: number; speed: number; dps: number; s: number; score: number }
-export const KINDS: Record<Kind, KindDef> = {
-  runner: { hp: 46, speed: 118, dps: 8, s: 0.68, score: 16 },
-  basic: { hp: 100, speed: 25, dps: 5.5, s: 1, score: 10 },
-  balloon: { hp: 80, speed: 28, dps: 4.5, s: 0.95, score: 15 },
-  heavy: { hp: 200, speed: 16, dps: 9, s: 1.3, score: 30 },
-  // 보스: 들 수 없다. 다른 적을 던져 부딪히거나 화살, 마법으로 잡는다. 체력은 스테이지마다 정한다
-  giant: { hp: 1000, speed: 9, dps: 10, s: 2.2, score: 500 },
-};
 
 export interface Enemy {
   id: number;
@@ -97,7 +87,6 @@ export type Effect =
 export const EFFECT_LIFE = { boom: 0.45, bolt: 0.3, spark: 0.3, pop: 0.3, pillar: 1.1, magic: 0.45 };
 // 탑 위치 (성 좌표 기준 x를 줄인 값)
 export const TOWER_X: Record<Tower, number> = { L: cx(172), R: cx(278), M: CASTLE_X };
-const GOLD: Record<Kind, number> = { runner: 4, basic: 3, balloon: 4, heavy: 8, giant: 80 };
 
 export type Sfx = 'grab' | 'throw' | 'impact' | 'hit' | 'death' | 'castle' | 'card' | 'wave' | 'convert' | 'boom' | 'zap';
 export interface StartOpts { rand?: () => number; hpBonus?: number; allyStart?: boolean; repairKit?: boolean; goldMul?: number }
@@ -352,7 +341,7 @@ export class Game {
     shuffle(list, this.rand);
     // 처음 두 명은 기본 졸개로 시작하고 보스는 그 다음에 나온다
     if (def.boss) list.push('giant');
-    list.push('basic', 'basic');
+    list.push(...SPAWN.opening);
     // 돌진병과 보병을 같은 순간에 보내고 나머지는 기존 순서로 보낸다.
     this.burst = 0;
     this.spawnList = list;
@@ -413,23 +402,23 @@ export class Game {
 
     if (this.spawnList.length) {
       this.spawnT -= dt;
-      if (this.spawnT <= 0 && this.enemies.filter((e) => this.alive(e)).length < MAX_ACTIVE) {
+      if (this.spawnT <= 0 && this.enemies.filter((e) => this.alive(e)).length < SPAWN.maxActive) {
         this.spawn(this.spawnList.pop()!);
         const stage = this.stage!;
-        if (!stage.daily && stage.n >= 3 && ++this.burst % (stage.n >= 15 ? 4 : 6) === 0) {
+        if (!stage.daily && stage.n >= SPAWN.burstStart && ++this.burst % burstEvery(stage.n) === 0) {
           const active = this.enemies.filter(e => this.alive(e)).length;
-          if (active < MAX_ACTIVE) this.spawn('runner');
-          if (active + 1 < MAX_ACTIVE) this.spawn(stage.n >= 8 ? 'heavy' : 'basic');
+          if (active < SPAWN.maxActive) this.spawn('runner');
+          if (active + 1 < SPAWN.maxActive) this.spawn(stage.n >= SPAWN.heavyStart ? 'heavy' : 'basic');
         }
         this.stallT = 0;
-        this.spawnT = this.spawnInterval * (0.7 + this.rand() * 0.6);
+        this.spawnT = this.spawnInterval * (SPAWN.intervalMin + this.rand() * SPAWN.intervalRange);
       }
     } else if (boss) {
       // 보스가 살아 있는 동안 던질 졸개가 계속 나온다
       this.spawnT -= dt;
       if (this.spawnT <= 0) {
-        if (this.enemies.filter((e) => this.alive(e)).length < 8) this.spawn(this.rand() < 0.25 ? 'balloon' : 'basic');
-        this.spawnT = 2.2;
+        if (this.enemies.filter((e) => this.alive(e)).length < SPAWN.supportLimit) this.spawn(this.rand() < SPAWN.balloonChance ? 'balloon' : 'basic');
+        this.spawnT = SPAWN.supportInterval;
       }
     }
 
@@ -486,8 +475,7 @@ export class Game {
   private spawn(kind: Kind) {
     const d = KINDS[kind];
     const stage = this.stage!;
-    const pressure = stage.daily || stage.n < 3 ? 1 : 1.08 + (stage.n - 3) * 0.025;
-    const hp = Math.round((kind === 'giant' ? stage.bossHp : d.hp) * pressure);
+    const hp = enemyHp(stage, kind);
     if (kind === 'giant') {
       this.bossBannerT = 2.6;
       this.shake = 8;
@@ -496,7 +484,7 @@ export class Game {
     const dir: 1 | -1 = this.rand() < 0.5 ? 1 : -1;
     this.enemies.push({
       id: this.nextId++, kind, state: 'walk', x: dir > 0 ? -18 : W + 18, dir,
-      speed: d.speed * this.speedMul * (0.9 + this.rand() * 0.2),
+      speed: d.speed * this.speedMul * (SPAWN.speedMin + this.rand() * SPAWN.speedRange),
       hp, maxHp: hp, s: d.s, walkT: this.rand() * 3,
       rag: null, held: false, thrown: false, settle: 0,
       balloon: kind === 'balloon', floatT: 0, charged: false, exploded: false,
@@ -773,10 +761,10 @@ export class Game {
     this.kills++;
     this.stallT = 0;
     if (byThrow) this.bumpCombo();
-    const mul = Math.min(10, Math.max(1, this.combo));
+    const mul = Math.min(REWARD.comboCap, Math.max(1, this.combo));
     this.score += KINDS[e.kind].score * mul;
     // 금화: 종류별 기본 + 콤보 보너스 + 높이 떨어뜨린 보너스
-    const high = byThrow && e.lastImpact > 1100;
+    const high = byThrow && e.lastImpact > REWARD.highImpact;
     if (e.kind === 'giant') {
       this.shake = 14;
       this.effects.push({ kind: 'boom', x: e.x, y: GROUND - 50, t: 0 });
@@ -784,7 +772,9 @@ export class Game {
       this.popup(CASTLE_X, 250, tr('play.bossDown'), '#ffd23f', 36, 1.6);
       this.bossKills++;
     }
-    const g = Math.round(GOLD[e.kind] * (this.has('greed') ? 1.5 : 1) * (1 + 0.1 * this.upg('greedy')) * this.goldMul) + Math.floor(mul / 2) + (high ? 2 : 0);
+    const g = Math.round(REWARD.gold[e.kind] * (this.has('greed') ? REWARD.greed : 1)
+      * (1 + REWARD.greedy * this.upg('greedy')) * this.goldMul)
+      + Math.floor(mul / REWARD.comboDivisor) + (high ? REWARD.highBonus : 0);
     this.gold += g;
     const c = e.rag.center();
     this.popup(c.x, c.y - 40, tr(high ? 'play.goldHigh' : 'play.gold', { g }), '#ffd23f', 17, 0.9);
