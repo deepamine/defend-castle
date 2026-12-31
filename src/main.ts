@@ -3,7 +3,7 @@ import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
 import { SHOP, TREE } from './shop';
 import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily } from './stages';
 import * as meta from './meta';
-import { onFonts, carve, DISP, GOLD } from './art';
+import { onFonts, fontVer, carve, DISP, GOLD } from './art';
 onFonts(() => {
   const logo = document.querySelector<HTMLCanvasElement>('.logo-cv');
   if (logo) drawLogo(logo);
@@ -273,8 +273,14 @@ function showOverlay(p: Phase) {
       // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
       const logo = document.createElement('canvas');
       logo.className = 'logo-cv';
-      drawLogo(logo);
+      // 배경을 먼저 그린다. 그 사이 글꼴이 준비되면 onFonts가 그린 로고를 그대로 쓴다.
+      logo.width = 700;
+      logo.height = 360;
       overlay.prepend(logo);
+      const version = fontVer;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (logo.isConnected && version === fontVer) drawLogo(logo);
+      }));
       overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
     }
     overlay.append(button(t('title.soundSettings'), openSettings, 'small'));

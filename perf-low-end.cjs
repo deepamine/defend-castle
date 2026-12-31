@@ -1,10 +1,12 @@
 // node perf-low-end.cjs
 const { chromium } = require('./node_modules/.perf/node_modules/playwright-core')
 
+const startup = process.argv.includes('--startup')
+const profile = process.argv.includes('--profile')
 async function run() {
   const { build } = await import('vite')
   const output = await build({
-    logLevel: 'error', build: { write: false },
+    logLevel: 'error', build: { write: false, minify: profile ? false : undefined },
     plugins: [{
       name: 'measure',
       transform(code, id) {
@@ -16,7 +18,7 @@ async function run() {
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
     console.log(browser.version())
-    for (const rate of [4, 6]) {
+    for (let i=0; i<(startup ? 10 : 1); i++) for (const rate of [4, 6]) {
       const page = await browser.newPage({ viewport: { width: 360, height: 640 } })
       await page.route('**/*', route => {
         const url = new URL(route.request().url())
@@ -40,9 +42,13 @@ async function run() {
         })
         window.initial = sample()
       })
+      if (profile) {
+        await client.send('Profiler.enable')
+        await client.send('Profiler.start')
+      }
       await page.goto('https://game.test/defend-castle/index.html')
       await page.waitForFunction(() => window.game)
-      for (const n of [0,4,6,30]) {
+      for (const n of startup || profile ? [0] : [0,4,6,30]) {
         const times = await page.evaluate(async n => {
           if (!n) return initial
           game.startStage(STAGES[n-1], { rand: Math.random })
@@ -60,6 +66,10 @@ async function run() {
         }, n)
         times.sort((a,b) => a-b)
         console.log('|'+[rate,n,...[(times[59]+times[60])/2,times[113],times[119]].map(x=>x.toFixed(1))].join('|')+'|')
+      }
+      if (profile) {
+        const { profile } = await client.send('Profiler.stop')
+        require('node:fs').writeFileSync('node_modules/start-'+rate+'.cpuprofile', JSON.stringify(profile))
       }
       await page.close()
     }
