@@ -1,6 +1,7 @@
 // node perf-low-end.cjs
 const { chromium } = require('./node_modules/.perf/node_modules/playwright-core')
 
+const fx = process.argv.includes('--fx')
 const startup = process.argv.includes('--startup')
 const profile = process.argv.includes('--profile')
 async function run() {
@@ -10,6 +11,8 @@ async function run() {
     plugins: [{
       name: 'measure',
       transform(code, id) {
+        if (fx && id.endsWith('/src/render.ts'))
+          return code.replace('import.meta.env.DEV', 'true') + '\nwindow.measureLowFx = lowFx;'
         if (id.endsWith('/src/main.ts'))
           return code + '\nObject.assign(window, { game, STAGES });'
       },
@@ -18,7 +21,9 @@ async function run() {
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
     console.log(browser.version())
-    for (let i=0; i<(startup ? 10 : 1); i++) for (const rate of [4, 6]) {
+    const rates = fx ? [6,6] : [4,6]
+    for (let i=0; i<(startup ? 10 : 1); i++) for (const [index,rate] of rates.entries()) {
+      const query = fx ? '?lowfx=' + index : ''
       const page = await browser.newPage({ viewport: { width: 360, height: 640 } })
       await page.route('**/*', route => {
         const url = new URL(route.request().url())
@@ -46,9 +51,11 @@ async function run() {
         await client.send('Profiler.enable')
         await client.send('Profiler.start')
       }
-      await page.goto('https://game.test/defend-castle/index.html')
+      await page.goto('https://game.test/defend-castle/index.html' + query)
       await page.waitForFunction(() => window.game)
-      for (const n of startup || profile ? [0] : [0,4,6,30]) {
+      if (fx && await page.evaluate(() => window.measureLowFx) !== Boolean(index))
+        throw Error('lowfx 설정 불일치')
+      for (const n of fx ? [0,6] : startup || profile ? [0] : [0,4,6,30]) {
         const times = await page.evaluate(async n => {
           if (!n) return initial
           game.startStage(STAGES[n-1], { rand: Math.random })
@@ -65,7 +72,7 @@ async function run() {
           return result
         }, n)
         times.sort((a,b) => a-b)
-        console.log('|'+[rate,n,...[(times[59]+times[60])/2,times[113],times[119]].map(x=>x.toFixed(1))].join('|')+'|')
+        console.log(query+'|'+[rate,n,...[(times[59]+times[60])/2,times[113],times[119]].map(x=>x.toFixed(1))].join('|')+'|')
       }
       if (profile) {
         const { profile } = await client.send('Profiler.stop')

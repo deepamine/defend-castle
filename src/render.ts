@@ -6,6 +6,7 @@ import {
   carve, place, Carved, CarveOpt, DISP, KR, TOXF, BONE, GOLD, fontVer, onFonts, buildChapter, paintSky, castle, groundFront, king, STRIP_H, grain, vignette, tornBanner,
 } from './art';
 
+const lowFx = import.meta.env.DEV && new URLSearchParams(location.search).get('lowfx') === '1';
 const INK = '#0d110a';
 const SWAY = 14; // 레이어가 좌우로 흔들릴 여유
 
@@ -624,7 +625,7 @@ function burst(ctx: C2, x: number, y: number, k: number, size: number) {
   ctx.save();
   ctx.globalAlpha = 1 - k;
   ctx.fillStyle = mix(PAL.stone, PAL.fog, 0.2);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (lowFx ? 3 : 8); i++) {
     const a = i * 2.4, r = size * (0.3 + 1.1 * k), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + 60 * k * k;
     ctx.fillRect(px - 2, py - 2, 3 + (i % 3), 3 + ((i + 1) % 3));
   }
@@ -649,7 +650,7 @@ function updateTrails(g: Game) {
 function drawTrails(ctx: C2) {
   for (const tr of trails.values()) {
     if (tr.length < 3) continue;
-    if (puff) for (let i = 0; i < tr.length; i += 2) {
+    if (puff) for (let i = 0; i < tr.length; i += lowFx ? 4 : 2) {
       const k = i / tr.length, r = 6 + 14 * k;
       ctx.globalAlpha = 0.15 + 0.35 * k;
       ctx.drawImage(puff, tr[i].x - r, tr[i].y - r, r * 2, r * 2);
@@ -672,7 +673,8 @@ function drawTrails(ctx: C2) {
 
 export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   ctx.save();
-  if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
+  const shake = lowFx ? g.shake * 0.25 : g.shake;
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   const time = now / 1000;
   const sway = Math.sin(time * 0.15);
   if (back) ctx.drawImage(back, -SWAY + sway * 5, -sky, W + SWAY * 2, H + sky);
@@ -683,7 +685,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.globalAlpha = 1;
   }
   if (midL) ctx.drawImage(midL, -SWAY + sway * 11, 0, W + SWAY * 2, H);
-  if (fogStrip) {
+  if (fogStrip && !lowFx) {
     const fx = -((time * 11 + 200) % W);
     ctx.globalAlpha = 0.45;
     ctx.drawImage(fogStrip, fx, 580, W * 2, 120);
