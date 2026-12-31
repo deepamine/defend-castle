@@ -159,6 +159,11 @@ const kindsOf = (st: StageDef) => {
   return [...k].map((id) => t(`enemies.${id}`)).concat(st.boss ? [t('enemies.giant')] : []).join(', ');
 };
 
+// 안내가 20px 위에서 내려오는 동안에도 목표를 가리지 않는다.
+new ResizeObserver(() => {
+  toastEl.style.setProperty('--hud-bottom', (hud.offsetHeight + 28) + 'px');
+}).observe(hud);
+
 let toastT = 0;
 function toast(msg: string) {
   toastEl.textContent = msg;
