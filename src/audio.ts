@@ -8,6 +8,7 @@ let noise: AudioBuffer | null = null;
 let drive: WaveShaperNode | null = null;
 let muted = false;
 export const separateFeedback = import.meta.env.DEV && new URLSearchParams(location.search).get('feedback') === '1';
+const synth = import.meta.env.DEV && new URLSearchParams(location.search).get('synth') === '1';
 let vibration = true;
 export function vibrationEnabled() { return vibration; }
 export function setVibration(on: boolean) {
@@ -242,6 +243,18 @@ export function play(name: Sfx | 'clear' | 'over' | 'win', v = 0) {
     }
   }
   if (!sound) return;
+  if (synth) {
+    switch (name) {
+      case 'grab':
+        return hiss(0.07, 0.32, 'bandpass', 1650, 650);
+      case 'throw':
+        return hiss(0.15, 0.3, 'bandpass', 350, 850 + 2300 * Math.min(1, v / 2200));
+      case 'impact':
+        hiss(0.16, 0.45, 'lowpass', 850, 150);
+        if (v > 1100) tone(90, 0.22, 'sine', 0.28, { slide: 42 });
+        return;
+    }
+  }
   const P = pack;
   switch (name) {
     case 'grab':
