@@ -25,6 +25,7 @@ export const GROUPS: Record<string, { label: string; where: string }> = {
   login: { label: '7일 출석', where: '지도의 출석 창과 날마다 받는 보상' },
   missions: { label: '오늘의 미션', where: '지도의 미션 창' },
   achievements: { label: '업적', where: '지도의 업적 창' },
+  supply: { label: '출전 보급', where: '판 사이에 수비대와 기술, 수리를 선택하는 창' },
   shop: { label: '상점', where: '정비 화면의 상점 탭' },
   tree: { label: '기술 트리', where: '정비 화면의 기술 탭' },
   settings: { label: '소리 설정', where: '톱니 버튼을 누르면 뜨는 설정 창' },

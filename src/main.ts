@@ -3,7 +3,7 @@ import { Game, Phase, W, H, POWER_IDS, PowerId, StartOpts } from './game';
 import { SHOP, TREE } from './shop';
 import { STAGES, CHAPTERS, PER_CHAPTER, STAGE_COUNT, StageDef, makeDaily } from './stages';
 import * as meta from './meta';
-import { onFonts, carve, BHS, GOLD } from './art';
+import { onFonts, fontVer, carve, DISP, GOLD } from './art';
 onFonts(() => {
   const logo = document.querySelector<HTMLCanvasElement>('.logo-cv');
   if (logo) drawLogo(logo);
@@ -13,11 +13,68 @@ import * as share from './share';
 import type { ShareInfo } from './share';
 import * as save from './save';
 import { draw, resizeRender, setTheme, chapterArt, drawLogo } from './render';
-import { play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
+import { separateFeedback, vibrationEnabled, setVibration, play, unlockAudio, isMuted, setMuted, PACKS, getPack, setPack } from './audio';
 import { t, fillStatic } from './content/texts';
 
 fillStatic();
 const game = new Game();
+const tutorial = import.meta.env.DEV && new URLSearchParams(location.search).get('tutorial') === '1'
+  ? createTutorial() : undefined;
+
+function createTutorial() {
+  const seen = new Set<string>();
+  let step = 0, reminder = -1, hint = '';
+  function reset() {
+    step = 0;
+    reminder = -1;
+    hint = '';
+  }
+  function once(key: string) {
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }
+  function update() {
+    if (modalOpen || game.phase !== 'play') return;
+    if (game.stage?.n === 3 && once('rush')) return toast('돌진병을 잡아요!');
+    if (game.stage?.n === 1 && !game.stage.daily) {
+      if (game.time < 30) {
+        const live = game.enemies.filter(e => e.state !== 'dead');
+        if (!live.length) return;
+        const held = live.some(e => e.held);
+        const flying = live.filter(e => !e.held && e.flight?.armed);
+        const bounced = flying.some(e => e.flight!.base > 0);
+        const next = Math.max(step, bounced ? 4 : flying.length ? 3 : held ? 2 : 1);
+        const slot = Math.floor(game.time / 5);
+        if (step < 4 && (next > step || slot > reminder)) {
+          step = next;
+          reminder = slot;
+          if (bounced) hint = '연속 성공!';
+          else if (held) hint = '위로 쓸고 떼세요.';
+          else if (flying.length) hint = flying.some(e => e.rag && e.rag.center().y < -sky)
+            ? '내려오는 적을 톡!' : '뜬 적을 톡 누르세요.';
+          else hint = step === 1 ? '적을 꾹 누르세요.' : '다시 위로 던지세요.';
+          toast(hint);
+        }
+        return;
+      }
+      if (hint && toastEl.textContent === hint) toastEl.className = '';
+      hint = '';
+    }
+    if (toastEl.className || game.enemies.some(e => e.held)) return;
+    if (save.rank('collision') && once('collision')) return toast('다른 적에게 던지세요.');
+    if (game.time > 6 && (['L', 'M', 'R'] as const).some(k => game.allies[k] < game.cap(k)) && once('tower'))
+      toast('성에 놓아 보세요.');
+  }
+  return { once, update, reset };
+}
+if (import.meta.env.DEV) {
+  const params = new URLSearchParams(location.search);
+  const extra = params.get('extraReach');
+  const rule = params.get('regrab');
+  if (rule === 'recent' || rule === 'distance') game.regrab = rule;
+  if (extra === '0' || extra === '12' || extra === '24') game.extraReach = Number(extra) as 0 | 12 | 24;
+}
 const root = document.getElementById('game')!;
 const cv = document.getElementById('cv') as HTMLCanvasElement;
 const ctx = cv.getContext('2d')!;
@@ -27,27 +84,38 @@ const $ = (id: string) => document.getElementById(id)!;
 const hpFill = $('hpfill'), hpNum = $('hpnum'), stageEl = $('stage'), waveEl = $('wave'), scoreEl = $('score'), goldEl = $('gold'), goalEl = $('goals');
 const modal = $('modal'), powersEl = $('powers'), toastEl = $('toast');
 
-let viewScale = 1;
+let viewScale = 1, sky = 0;
+let landscape = window.innerWidth > window.innerHeight;
 
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vv = window.visualViewport;
+  const vw = vv?.width ?? window.innerWidth, vh = vv?.height ?? window.innerHeight;
+  // 회전 전 좌표와 회전 후 좌표를 하나의 던지기로 계산하지 않는다.
+  if (landscape !== (vw > vh)) {
+    game.releaseAll();
+    landscape = vw > vh;
+  }
   viewScale = Math.min(vw / W, vh / H);
   root.style.transform = `scale(${viewScale})`;
   root.style.left = `${(vw - W * viewScale) / 2}px`;
-  root.style.top = `${(vh - H * viewScale) / 2}px`;
+  // 세로로 긴 화면은 땅을 아래에 맞추고 남는 공간까지 하늘을 그린다.
+  sky = Math.max(0, vh / viewScale - H);
+  root.style.top = '0';
+  root.style.height = cv.style.height = `${H + sky}px`;
   const scale = viewScale * Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W * scale);
-  cv.height = Math.round(H * scale);
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  resizeRender(scale);
+  cv.height = Math.round((H + sky) * scale);
+  ctx.setTransform(scale, 0, 0, scale, 0, sky * scale);
+  resizeRender(scale, sky);
 }
 window.addEventListener('resize', resize);
+window.visualViewport?.addEventListener('resize', resize);
 resize();
 
 // ---- 입력: 포인터 이벤트로 터치와 마우스를 같이 받는다 ----
 function toLogical(ev: PointerEvent) {
   const r = cv.getBoundingClientRect();
-  return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H };
+  return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * (H + sky) - sky };
 }
 cv.addEventListener('pointerdown', (ev) => {
   ev.preventDefault();
@@ -59,7 +127,7 @@ cv.addEventListener('pointerdown', (ev) => {
     // 합성 이벤트에서는 캡처가 안 될 수 있다
   }
   const p = toLogical(ev);
-  game.pointerDown(ev.pointerId, p.x, p.y);
+  game.pointerDown(ev.pointerId, p.x, p.y, ev.pointerType === 'touch', -sky, viewScale);
 });
 // 손가락이 게임 영역 밖(위아래 여백)으로 나가도 놓치지 않게 window에서 받는다
 window.addEventListener('pointermove', (ev) => {
@@ -68,8 +136,9 @@ window.addEventListener('pointermove', (ev) => {
 });
 const up = (ev: PointerEvent) => game.pointerUp(ev.pointerId);
 window.addEventListener('pointerup', up);
-window.addEventListener('pointercancel', up);
-cv.addEventListener('lostpointercapture', up);
+const cancelGrab = (ev: PointerEvent) => game.pointerCancel(ev.pointerId);
+window.addEventListener('pointercancel', cancelGrab);
+cv.addEventListener('lostpointercapture', cancelGrab);
 window.addEventListener('blur', () => game.releaseAll());
 document.addEventListener('visibilitychange', () => game.releaseAll());
 document.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -90,6 +159,11 @@ const kindsOf = (st: StageDef) => {
   return [...k].map((id) => t(`enemies.${id}`)).concat(st.boss ? [t('enemies.giant')] : []).join(', ');
 };
 
+// 안내가 20px 위에서 내려오는 동안에도 목표를 가리지 않는다.
+new ResizeObserver(() => {
+  toastEl.style.setProperty('--hud-bottom', (hud.offsetHeight + 28) + 'px');
+}).observe(hud);
+
 let toastT = 0;
 function toast(msg: string) {
   toastEl.textContent = msg;
@@ -98,15 +172,73 @@ function toast(msg: string) {
   toastT = window.setTimeout(() => (toastEl.className = ''), 1800);
 }
 
-// 하트가 있어야 시작한다 (앞쪽 스테이지는 공짜). 부스터는 고른 것만 쓴다
-function startStage(n: number, boosters: string[] = []) {
+function wallet(initial: number, left: number, gold: boolean) {
+  const unit = (amount: number) => gold ? t('common.price', { g: amount }) : t('supply.cost', { cost: amount });
+  return `<div class="wallet ${gold ? 'coins' : ''}" aria-live="polite">
+    <span>${t('supply.initial')}<b>${unit(initial)}</b></span>
+    <span>${t('supply.spent')}<b>${initial > left ? "−" : ""}${unit(initial - left)}</b></span>
+    <span>${t('supply.left')}<b>${unit(left)}</b></span>
+    <i style="--spent:${initial ? 100 * (initial-left) / initial : 0}%"></i></div>`;
+}
+
+function upgrade(icon: string, name: string, lv: number, max: number, effect: string, price: string) {
+  const bars = Array.from({length:max}, (_, i) => `<i class="${i < lv ? 'filled' : ''}"></i>`).join('');
+  return `<span class="ic">${icon}</span><span class="tx"><b>${name} <em>${lv}/${max}</em></b>
+    <small>${effect}</small></span><span class="price">${price}<span class="levels">${bars}</span></span>`;
+}
+
+function prepare(n: number, boosters: string[], initial = save.data().supply) {
+  const d = save.data();
+  const icons = { bow:'🏹', magic:'🔮', gun:'💣', cap:'🏰', bounce:'💪', collision:'💥', repairKit:'🔧' };
+  const el = sheet(`<p class="sheet-title">📦 ${t('supply.title', { n, points: d.supply })}</p>
+    ${wallet(initial, d.supply, false)}`);
+  el.classList.add('supply');
+  if (tutorial && d.supply >= 2 && save.trainingCost('bow') === 2 && tutorial.once('bow'))
+    el.querySelector('.sheet-title')!.append(' 궁수 훈련은 2점!');
+  const effect = (id: save.Training, lv: number) => {
+    const seats = 1 + save.upg('cap');
+    const count = Math.min(lv, seats + (id === 'magic' && save.sk('a4') ? 1 : 0));
+    switch (id) {
+      case 'bow': return t('supply.bowStat', { count, power: 100 + 15 * lv });
+      case 'magic': return t('supply.magicStat', { count, power: (30 + 6 * lv) * (save.sk('a4') ? 1.5 : 1) });
+      case 'gun': return t('supply.gunStat', { count, power: 36 + 8 * lv });
+      case 'cap': return t('supply.seats', { count: lv + 1 });
+      case 'bounce': return String(205 + lv * 41);
+      case 'collision': return lv ? t('supply.active') : t('supply.locked');
+      case 'repairKit': return lv ? '+40' : '0';
+    }
+  };
+  for (const id of save.training) {
+    const cost = save.trainingCost(id), lv = save.rank(id);
+    const b = document.createElement('button');
+    b.className = 'item';
+    b.disabled = cost === null || cost > d.supply;
+    const next = cost === null ? '' : ' → ' + effect(id, lv + 1);
+    const name = t('supply.' + id).split('/')[0].trim();
+    b.innerHTML = upgrade(icons[id], name, lv, save.trainingMax[id], effect(id, lv) + next,
+      cost === null ? t('shop.maxed') : t('supply.cost', { cost }));
+    b.onclick = () => { if (save.train(id)) prepare(n, boosters, initial); };
+    el.append(b);
+  }
+  const notes = save.training.map(id => t('supply.' + id)).filter(text => text.includes('/'));
+  el.insertAdjacentHTML('beforeend', `<details><summary>${t('supply.details')}</summary>${t('supply.hint')}<br>${notes.join('<br>')}<br>${t('supply.unlocked')}</details>`);
+  el.append(button(t('supply.go', { points: d.supply }), () => startStage(n, boosters, true), 'go'));
+}
+
+function startStage(n: number, boosters: string[] = [], ready = false) {
   if (!meta.heartFree(n) && meta.hearts() <= 0) {
     openHearts();
     return;
   }
+  if (!ready && save.data().supply > 0) return prepare(n, boosters);
   closeModal();
   const st = STAGES[n - 1];
   const o: StartOpts = {};
+  if (save.upg('repairKit')) {
+    o.repairKit = true;
+    save.data().ups.repairKit = 0;
+    save.save();
+  }
   for (const id of boosters) {
     if (!meta.useBooster(id)) continue;
     if (id === 'hp') o.hpBonus = 30;
@@ -114,6 +246,7 @@ function startStage(n: number, boosters: string[] = []) {
     if (id === 'gold2') o.goldMul = 2;
   }
   setTheme(st.chapter, st.n);
+  tutorial?.reset();
   game.startStage(st, o);
 }
 function startDaily() {
@@ -131,18 +264,30 @@ function showOverlay(p: Phase) {
   overlay.className = '';
   hud.classList.toggle('hidden', p === 'title' || p === 'map' || p === 'win' || p === 'over');
   powersEl.classList.toggle('hidden', p !== 'play');
-  if (p === 'play') renderPowers();
+  if (p === 'play') { toastEl.className = ''; renderPowers(); }
   if (p === 'title') {
     overlay.className = 'top';
     overlay.innerHTML = `
       <h1 class="title">${t('title.logo')}<small>${t('title.tag')}</small></h1>
       <p class="sub">${t('title.howTo')}</p>`;
-    // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
-    const logo = document.createElement('canvas');
-    logo.className = 'logo-cv';
-    drawLogo(logo);
-    overlay.prepend(logo);
-    overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
+    if (tutorial) {
+      overlay.innerHTML = `<h1 class="title">집어던져! 성주</h1>
+        <p class="sub">위로 던지세요.<br>뜬 적을 톡 누르세요.</p>`;
+      overlay.append(button(save.totalStars() ? '이어하기' : '시작하기', () => game.toMap()));
+    } else {
+      // 깎은 돌 로고를 제목 글 대신 보여 준다 (제목 글은 화면 읽기용으로 남긴다)
+      const logo = document.createElement('canvas');
+      logo.className = 'logo-cv';
+      // 배경을 먼저 그린다. 그 사이 글꼴이 준비되면 onFonts가 그린 로고를 그대로 쓴다.
+      logo.width = 700;
+      logo.height = 360;
+      overlay.prepend(logo);
+      const version = fontVer;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (logo.isConnected && version === fontVer) drawLogo(logo);
+      }));
+      overlay.append(button(save.totalStars() ? t('title.continue') : t('title.start'), () => game.toMap()));
+    }
     overlay.append(button(t('title.soundSettings'), openSettings, 'small'));
   } else if (p === 'map') {
     renderMap();
@@ -152,6 +297,7 @@ function showOverlay(p: Phase) {
     overlay.className = 'dim';
     overlay.innerHTML = `<p class="title" style="font-size:36px">${t('cardPick.title', { wave: game.wave, total: game.waveCount })}</p><p class="sub">${t('cardPick.sub')}</p>`;
     const list = document.createElement('div');
+    if (tutorial?.once('pick')) overlay.querySelector('.sub')!.textContent = '한 장 고르세요.';
     list.className = 'cards';
     for (const c of game.choices) {
       const b = document.createElement('button');
@@ -164,6 +310,7 @@ function showOverlay(p: Phase) {
     overlay.append(list);
   } else if (p === 'win') {
     renderWin();
+    if (tutorial?.once('win')) toast('성벽 강화해요!');
   } else if (p === 'over') {
     renderOver();
   }
@@ -251,10 +398,10 @@ function renderWin() {
     ${starRow(stars, 'big fly')}
     <ul class="goals">${goalTexts(st).map((t, i) => `<li class="${goals[i] ? 'ok' : ''}">${goals[i] ? '✅' : '❌'} ${t}</li>`).join('')}</ul>
     ${nearMiss(st, goals)}
-    <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span></p>${msg}`;
+    <p class="result">${t('clear.result', { score: game.score, bestMark: isBest ? t('clear.bestMark') : '', combo: game.maxCombo })}<br><span id="goldLine">${t('clear.gold', { gold: game.gold })}</span>  ${t('supply.earned', { points: prev ? 1 : 3 })}</p>${msg}`;
   const heading = overlay.querySelector<HTMLElement>('.title')!;
   const label = heading.textContent!;
-  const stone = carve(label, { font: `44px ${BHS}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
+  const stone = carve(label, { font: `44px ${DISP}`, size: 44, S: 2, fill: GOLD, bevel: 2, chip: 5, moss: 0.25 });
   stone.c.setAttribute('aria-label', label);
   stone.c.style.cssText = 'display:block;width:100%;max-width:400px;height:auto';
   heading.replaceChildren(stone.c);
@@ -315,6 +462,7 @@ function renderOver() {
 function finishOver() {
   const st = game.stage!;
   if (st.daily) return renderDailyEnd(false);
+  if (game.wave > 1) save.data().supply++;
   save.addGold(game.gold);
   const free = meta.heartFree(st.n);
   if (!free) meta.loseHeart();
@@ -324,7 +472,7 @@ function finishOver() {
   overlay.className = 'dim result-screen';
   overlay.innerHTML = `
     <p class="title" style="font-size:40px">${t('over.title')}</p>${near}
-    <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })}</p>
+    <p class="result">${t('over.result', { stage: st.n, wave: game.wave, total: game.waveCount, score: game.score, combo: game.maxCombo, gold: game.gold })} ${game.wave > 1 ? t('supply.earned', { points: 1 }) : ''}</p>
     <p class="sub">${free ? t('over.freeHeart') : t('over.lostHeart', { hearts: meta.hearts(), max: meta.HEART_MAX })}</p>${msg}`;
   overlay.append(button(t('over.retry'), leave(retry), 'go'));
   const btns = [button(t('over.toShop'), leave(() => game.toMap()), 'small')];
@@ -609,8 +757,10 @@ function usePower(id: PowerId) {
 }
 
 // ---- 상점과 기술 트리 (지도에서만) ----
+let initialGold = 0;
 let shopTab: 'shop' | 'tree' = 'shop';
 function openShop(tab: 'shop' | 'tree') {
+  initialGold = save.data().gold;
   shopTab = tab;
   overlay.className = 'dim scroll';
   renderShop();
@@ -619,8 +769,8 @@ function renderShop() {
   const gold = save.data().gold;
   overlay.innerHTML = `
     <div class="shop">
-      <div class="shop-head"><b>${t('shop.title')}</b><span class="gold">💰 ${gold}</span></div>
-      <p class="hint">${t('shop.hint')}</p>
+      <b class="sheet-title">💰 ${t('shop.title')}</b>
+      ${wallet(initialGold, gold, true)}
       <div class="tabs">
         <button data-tab="shop" class="${shopTab === 'shop' ? 'on' : ''}">${t('shop.tabShop')}</button>
         <button data-tab="tree" class="${shopTab === 'tree' ? 'on' : ''}">${t('shop.tabTree')}</button>
@@ -639,11 +789,20 @@ function renderShop() {
     for (const it of SHOP) {
       const cost = save.shopCost(it.id);
       const lv = save.upg(it.id);
-      const state = it.id === 'cap' ? t('shop.capLevel', { n: 1 + lv, lv, max: it.max }) : t('shop.level', { lv, max: it.max });
+      const stat = (level: number) => {
+        switch (it.id) {
+          case 'wall': return String(100 + 20 * level + (save.sk('d4') ? 40 : 0));
+          case 'cap': return t('supply.seats', { count: level + 1 });
+          case 'bounce': return String(205 + 41 * level);
+          case 'arrow': return (100 + 25 * level) + '%';
+          default: return (100 + 10 * level) + '%';
+        }
+      };
       const b = document.createElement('button');
       b.className = 'item';
       b.disabled = cost === null || cost > gold;
-      b.innerHTML = `<span class="ic">${it.icon}</span><span class="tx"><b>${it.name}</b><small>${it.desc}</small><small class="st">${state}</small></span><span class="price">${cost === null ? t('shop.maxed') : t('common.price', { g: cost })}</span>`;
+      b.innerHTML = upgrade(it.icon, it.name, lv, it.max, stat(lv) + (cost === null ? '' : ' → ' + stat(lv + 1)),
+        cost === null ? t('shop.maxed') : t('common.price', { g: cost }));
       b.addEventListener('click', () => {
         if (save.buy(it.id)) {
           play('card');
@@ -676,6 +835,8 @@ function renderShop() {
       pane.append(col);
     }
   }
+  if (shopTab === 'shop') pane.insertAdjacentHTML('afterend', `<details><summary>${t('supply.details')}</summary>
+    ${t('shop.hint')}<br>${SHOP.map(it => it.name + ' / ' + it.desc).join('<br>')}</details>`);
   overlay.querySelector('.shop')!.append(button(t('common.toMap'), () => showOverlay('map'), 'go'));
 }
 
@@ -698,6 +859,19 @@ function openSettings() {
       openSettings();
     }),
   );
+  if (separateFeedback) {
+    const sound = modal.querySelector('[data-mute]')!;
+    sound.querySelector('b')!.textContent = isMuted() ? '소리 꺼짐' : '소리 켜짐';
+    sound.setAttribute('aria-pressed', String(!isMuted()));
+    const supported = typeof navigator.vibrate === 'function';
+    const toggle = button(supported ? (vibrationEnabled() ? '진동 켜짐' : '진동 꺼짐') : '진동 미지원 (iOS 등)', () => {
+      setVibration(!vibrationEnabled());
+      openSettings();
+    }, 'pack');
+    toggle.disabled = !supported;
+    toggle.setAttribute('aria-pressed', String(supported && vibrationEnabled()));
+    modal.querySelector('.sheet')!.append(toggle);
+  }
   modal.querySelector('[data-mute]')!.addEventListener('click', () => {
     setMuted(!isMuted());
     syncMute();
@@ -725,7 +899,7 @@ for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener
 const muteBtn = $('mute');
 const syncMute = () => {
   muteBtn.textContent = isMuted() ? '🔇' : '🔊';
-  muteBtn.setAttribute('aria-label', isMuted() ? t('settings.turnOn') : t('settings.turnOff'));
+  muteBtn.setAttribute('aria-label', separateFeedback ? (isMuted() ? '소리 켜기' : '소리 끄기') : isMuted() ? t('settings.turnOn') : t('settings.turnOff'));
 };
 muteBtn.addEventListener('click', () => {
   setMuted(!isMuted());
@@ -763,6 +937,7 @@ function updateHud() {
 let prev = performance.now();
 function frame(now: number) {
   if (!modalOpen) game.update((now - prev) / 1000);
+  tutorial?.update();
   prev = now;
   // 지도는 화면을 다 덮으니 판을 그리지 않는다
   if (game.phase !== 'map') draw(ctx, game, now);

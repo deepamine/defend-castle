@@ -1,16 +1,17 @@
-import { Game, Enemy, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
+import { Game, Enemy, walkAngle, walkBob, W, H, GROUND, CASTLE_L, CASTLE_R, CASTLE_X, CASTLE_SCALE, SPIKE_W, EFFECT_LIFE, cx, cy } from './game';
 import { LINKS, HEAD, NECK, HIP, LH, RH, LF, RF, Pt } from './physics';
 import { t as tr } from './content/texts';
 import {
   C2, PAL, seed, rr, mix, rgba, surface, mk, jag, fillJag, blob, glow, line, drips, mossLip, fog, branch, skull,
-  carve, place, Carved, CarveOpt, BHS, TOXF, BONE, GOLD, fontVer, onFonts, buildChapter, paintSky, castle, groundFront, king, STRIP_H, grain, vignette, tornBanner,
+  carve, place, Carved, CarveOpt, DISP, KR, TOXF, BONE, GOLD, fontVer, onFonts, buildChapter, paintSky, castle, groundFront, king, STRIP_H, grain, vignette, tornBanner,
 } from './art';
 
+const lowFx = import.meta.env.DEV && new URLSearchParams(location.search).get('lowfx') === '1';
 const INK = '#0d110a';
 const SWAY = 14; // 레이어가 좌우로 흔들릴 여유
 
 let bgScale = 0;
-let theme = 0;
+let theme = 0, sky = 0;
 let back: HTMLCanvasElement | null = null; // 하늘과 먼 레이어
 let midL: HTMLCanvasElement | null = null; // 가까운 폐허
 let front: HTMLCanvasElement | null = null; // 땅과 성 (흔들리지 않음)
@@ -47,21 +48,24 @@ function buildScene(scale: number) {
   const bw = W + SWAY * 2;
   const ch = buildChapter(theme, bw, scale);
   const top = GROUND - 290; // 띠의 땅선(290)이 게임 땅(690)에 오게
-  const b = surface(bw, H, scale);
+  const b = surface(bw, H + sky, scale);
   seed(5);
-  paintSky(b.g, bw, H, ch.warm);
+  paintSky(b.g, bw, H + sky, ch.warm);
+  b.g.translate(0, sky);
   const m = surface(bw, H, scale);
   for (const l of ch.layers) (l.sp < 0.5 ? b.g : m.g).drawImage(l.c, 0, top, bw, STRIP_H);
   back = b.c;
   midL = m.c;
-  const f = surface(W, H, scale);
+  const f = surface(W, H + sky, scale);
+  f.g.translate(0, sky);
   groundFront(f.g, W, GROUND, H);
   f.g.save();
   castleSpace(f.g);
   castle(f.g);
   king(f.g, 225, 468, 0.85);
   f.g.restore();
-  grain(f.g, W, H, 0.1);
+  f.g.translate(0, -sky);
+  grain(f.g, W, H + sky, 0.1);
   front = f.c;
 }
 
@@ -94,8 +98,9 @@ export function setTheme(chapter: number, n = 0) {
   if (bgScale) buildScene(bgScale);
 }
 
-export function resizeRender(scale: number) {
-  if (scale === bgScale) return;
+export function resizeRender(scale: number, extraSky: number) {
+  if (scale === bgScale && sky === extraSky) return;
+  sky = extraSky;
   bgScale = scale;
   buildScene(scale);
   buildCommon(scale);
@@ -342,16 +347,16 @@ function rotPart(ctx: C2, sp: Spr, p: Pt, ang: number, s: number, dir: number) {
 function skinName(e: Enemy) {
   if (e.kind === 'giant') return 'giant';
   if (e.kind === 'heavy') return 'brute';
-  if (e.kind === 'balloon') return 'goblin';
+  if (e.kind === 'balloon' || e.kind === 'runner') return 'goblin';
   return ['goblin', 'skeleton', 'cultist'][e.id % 3];
 }
 
 // 걷는 적의 관절 위치를 만든다 (래그돌과 같은 순서)
 function walkPose(e: Enemy, time: number): Pt[] {
   const s = e.s, x = e.x;
-  const t = e.walkT * (e.kind === 'giant' ? 3.5 : e.kind === 'heavy' ? 6 : 9);
+  const t = walkAngle(e);
   const sw = e.state === 'walk' ? Math.sin(t) * 7 * s : 0;
-  const bob = e.state === 'walk' ? -Math.abs(Math.cos(t)) * 1.5 : 0;
+  const bob = walkBob(e, t);
   const p = (px: number, py: number): Pt => ({ x: px, y: py, px, py });
   const head = p(x + e.dir * 1.5 * s, GROUND - 46 * s + bob);
   const neck = p(x, GROUND - 38 * s + bob);
@@ -406,6 +411,30 @@ function drawEnemy(ctx: C2, e: Enemy, pts: Pt[], time: number, frozen: boolean) 
     ctx.beginPath();
     ctx.ellipse(e.x, GROUND, 12 * s, 3 * s, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (e.kind === 'runner' && !e.rag) {
+    ctx.save();
+    ctx.strokeStyle = '#c33816';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (const y of [head.y, neck.y + 4]) {
+      ctx.moveTo(head.x - dir * 8, y);
+      ctx.lineTo(head.x - dir * 24, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 낮 안개 속에서도 머리와 몸통 윤곽이 보이게 한다.
+  if (e.state !== 'dead') {
+    ctx.save();
+    ctx.strokeStyle = e.held ? '#ffcf57' : 'rgba(255,247,202,0.78)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = (e.held ? 23 : 19) * s;
+    ctx.beginPath();
+    ctx.moveTo(head.x, head.y);
+    ctx.lineTo(hip.x, hip.y);
+    ctx.stroke();
+    ctx.restore();
   }
   if (e.balloon) {
     const b = getBladder();
@@ -516,12 +545,12 @@ function drawBaked(ctx: C2, t: Carved, x: number, y: number, s = 1, alpha = 1, r
   ctx.drawImage(t.c, (-t.W / 2) * s, (-t.H / 2) * s, t.W * s, t.H * s);
   ctx.restore();
 }
-// 자주 바뀌는 작은 글자는 깎지 않고 굵은 글꼴과 테두리로
+// 자주 바뀌는 작은 글자는 깎지 않고 본문 글꼴과 얇은 테두리로
 function outlinedText(ctx: C2, text: string, x: number, y: number, size: number, color: string) {
-  ctx.font = `${size}px ${BHS}`;
+  ctx.font = `${size}px ${KR}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = Math.max(3, size / 5);
+  ctx.lineWidth = Math.max(2, size / 8);
   ctx.strokeStyle = INK;
   ctx.lineJoin = 'round';
   ctx.strokeText(text, x, y);
@@ -596,7 +625,7 @@ function burst(ctx: C2, x: number, y: number, k: number, size: number) {
   ctx.save();
   ctx.globalAlpha = 1 - k;
   ctx.fillStyle = mix(PAL.stone, PAL.fog, 0.2);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (lowFx ? 3 : 8); i++) {
     const a = i * 2.4, r = size * (0.3 + 1.1 * k), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + 60 * k * k;
     ctx.fillRect(px - 2, py - 2, 3 + (i % 3), 3 + ((i + 1) % 3));
   }
@@ -621,7 +650,7 @@ function updateTrails(g: Game) {
 function drawTrails(ctx: C2) {
   for (const tr of trails.values()) {
     if (tr.length < 3) continue;
-    if (puff) for (let i = 0; i < tr.length; i += 2) {
+    if (puff) for (let i = 0; i < tr.length; i += lowFx ? 4 : 2) {
       const k = i / tr.length, r = 6 + 14 * k;
       ctx.globalAlpha = 0.15 + 0.35 * k;
       ctx.drawImage(puff, tr[i].x - r, tr[i].y - r, r * 2, r * 2);
@@ -644,10 +673,11 @@ function drawTrails(ctx: C2) {
 
 export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   ctx.save();
-  if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake, (Math.random() - 0.5) * g.shake);
+  const shake = lowFx ? g.shake * 0.25 : g.shake;
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   const time = now / 1000;
   const sway = Math.sin(time * 0.15);
-  if (back) ctx.drawImage(back, -SWAY + sway * 5, 0, W + SWAY * 2, H);
+  if (back) ctx.drawImage(back, -SWAY + sway * 5, -sky, W + SWAY * 2, H + sky);
   if (fogStrip) {
     const fx = -((time * 6) % W);
     ctx.globalAlpha = 0.7;
@@ -655,13 +685,13 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.globalAlpha = 1;
   }
   if (midL) ctx.drawImage(midL, -SWAY + sway * 11, 0, W + SWAY * 2, H);
-  if (fogStrip) {
+  if (fogStrip && !lowFx) {
     const fx = -((time * 11 + 200) % W);
     ctx.globalAlpha = 0.45;
     ctx.drawImage(fogStrip, fx, 580, W * 2, 120);
     ctx.globalAlpha = 1;
   }
-  if (front) ctx.drawImage(front, 0, 0, W, H);
+  if (front) ctx.drawImage(front, 0, -sky, W, H + sky);
 
   // 깃발
   ctx.save();
@@ -694,12 +724,21 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.restore();
   };
   for (let i = 0; i < Math.min(g.allies.L, 2); i++) ally(al.archer, 172 + (i ? 10 : -10), 494, 1);
-  for (let i = 0; i < Math.min(g.allies.R, 2); i++) ally(al.archer, 278 + (i ? 10 : -10), 494, -1);
-  for (let i = 0; i < g.allies.M; i++) ally(al.mage, 225 + (g.allies.M > 1 ? (i ? 11 : -11) : 0), 530, 1);
+  if (g.allies.R) {
+    ally(al.archer, 271, 494, -1);
+    ctx.fillStyle = '#302d29';
+    ctx.fillRect(276, 478, 28, 10);
+    ctx.fillStyle = '#dfa845';
+    ctx.fillRect(299, 476, 5, 14);
+    ctx.beginPath();
+    ctx.arc(284, 490, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < Math.min(g.allies.M, 2); i++) ally(al.mage, 225 + (g.allies.M > 1 ? (i ? 11 : -11) : 0), 530, 1);
   ctx.restore();
   // 탑마다 현재/정원
   outlinedText(ctx, `🏹${g.allies.L}/${g.cap('L')}`, cx(172), cy(590), 13, g.allies.L >= g.cap('L') ? '#ffb3a7' : PAL.bone);
-  outlinedText(ctx, `🏹${g.allies.R}/${g.cap('R')}`, cx(278), cy(590), 13, g.allies.R >= g.cap('R') ? '#ffb3a7' : PAL.bone);
+  outlinedText(ctx, `💣${g.allies.R}/${g.cap('R')}`, cx(278), cy(590), 13, g.allies.R >= g.cap('R') ? '#ffb3a7' : PAL.bone);
   if (g.cap('M') > 0) outlinedText(ctx, `🔮${g.allies.M}/${g.cap('M')}`, CASTLE_X, cy(535), 12, '#e8ffc0');
 
   // 가시
@@ -726,7 +765,16 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     const fade = e.state === 'dead' ? Math.max(0, Math.min(1, 1 - (e.deadT - 1.6))) : 1;
     if (fade <= 0) continue;
     ctx.globalAlpha = fade;
-    drawEnemy(ctx, e, e.rag ? e.rag.pts : walkPose(e, g.time), g.time, g.freezeT > 0);
+    const fighter = e.rival && !e.rag ? e.rival : null;
+    const pose = fighter ? { ...e, dir: (fighter.x < e.x ? -1 : 1) as Enemy['dir'] } : e;
+    drawEnemy(ctx, pose, e.rag ? e.rag.pts : walkPose(pose, g.time), g.time, g.freezeT > 0);
+    if (fighter) {
+      ctx.save();
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌀', e.x, GROUND - 65 * e.s);
+      ctx.restore();
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -817,30 +865,30 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
   for (const f of g.effects) {
     if (f.kind !== 'pillar' || f.t > 0.18) continue;
     ctx.fillStyle = `rgba(232,255,200,${0.35 * (1 - f.t / 0.18)})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -sky, W, H + sky);
   }
   if (g.freezeT > 0) {
     ctx.fillStyle = `rgba(170,220,255,${0.18 * Math.min(1, g.freezeT)})`;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, -sky, W, H + sky);
   }
   if (g.combo >= 2 && g.phase === 'play') {
     // 콤보가 오르면 1.3배로 튀었다가 제 크기로 돌아온다
     const since = 1.5 - g.comboT;
     const pop = since < 0.08 ? 0.7 + (since / 0.08) * 0.6 : since < 0.2 ? 1.3 - ((since - 0.08) / 0.12) * 0.3 : 1;
     const big = g.combo >= 10;
-    const t = baked('combo', tr('play.combo', { n: g.combo }), { font: `${big ? 40 : 34}px ${BHS}`, size: big ? 40 : 34, fill: big ? TOXF : BONE, hi: '#ffffff', dk: '#0a1205', bevel: 2, jit: 0.04 }, PAL.toxic, big ? 24 : 14);
+    const t = baked('combo', tr('play.combo', { n: g.combo }), { font: `${big ? 40 : 34}px ${DISP}`, size: big ? 40 : 34, fill: big ? TOXF : BONE, hi: '#ffffff', dk: '#0a1205', bevel: 2, jit: 0.04 }, PAL.toxic, big ? 24 : 14);
     drawBaked(ctx, t, CASTLE_X, 130, pop * (1 + Math.min(0.3, g.combo * 0.01)), 1, -0.04);
   }
   if (g.bannerT > 0 && g.phase === 'play' && g.bossBannerT <= 0) {
     const a = Math.min(1, g.bannerT * 2);
-    const t = baked('wave', g.wave === g.waveCount ? tr('play.lastWave') : tr('play.wave', { wave: g.wave, total: g.waveCount }), { font: `44px ${BHS}`, size: 44, fill: BONE, bevel: 2, drips: 0.15, dripCol: '#7a2a1a', moss: 0.3 }, PAL.orange, 14);
+    const t = baked('wave', g.wave === g.waveCount ? tr('play.lastWave') : tr('play.wave', { wave: g.wave, total: g.waveCount }), { font: `44px ${DISP}`, size: 44, fill: BONE, bevel: 2, drips: 0.15, dripCol: '#7a2a1a', moss: 0.3 }, PAL.orange, 14);
     ctx.save();
     ctx.globalAlpha = a * 0.85;
     const bgW = Math.min(W - 20, t.W * 0.8);
     ctx.fillStyle = 'rgba(20,26,16,0.55)';
-    ctx.fillRect(CASTLE_X - bgW / 2, 266, bgW, 68);
+    ctx.fillRect(CASTLE_X - bgW / 2, 149 - sky, bgW, 48);
     ctx.restore();
-    drawBaked(ctx, t, CASTLE_X, 300, 1, a);
+    drawBaked(ctx, t, CASTLE_X, 173 - sky, 0.75, a);
   }
   const boss = g.boss;
   if (boss && g.phase === 'play') {
@@ -876,10 +924,21 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, now: number) {
     ctx.fillStyle = rgba(PAL.toxic, 0.8);
     ctx.fillRect(0, 250, W, 3);
     ctx.fillRect(0, 377, W, 3);
-    const t1 = baked('bossT', tr('play.bossAppears'), { font: `22px ${BHS}`, size: 22, track: 4, fill: TOXF, hi: '#ffffff', bevel: 1.4 }, PAL.toxic, 12);
-    const t2 = baked('bossN', g.stage!.name, { font: `46px ${BHS}`, size: 46, track: 2, jit: 0.03, fill: ['#c9d6b0', '#6f8458', '#2c3a22'], crack: 6, chip: 8, moss: 0.5, drips: 0.3 }, PAL.toxic, 22);
+    const t1 = baked('bossT', tr('play.bossAppears'), { font: `22px ${DISP}`, size: 22, track: 4, fill: TOXF, hi: '#ffffff', bevel: 1.4 }, PAL.toxic, 12);
+    const t2 = baked('bossN', g.stage!.name, { font: `46px ${DISP}`, size: 46, track: 2, jit: 0.03, fill: ['#c9d6b0', '#6f8458', '#2c3a22'], crack: 6, chip: 8, moss: 0.5, drips: 0.3 }, PAL.toxic, 22);
     drawBaked(ctx, t1, CASTLE_X, 285);
     drawBaked(ctx, t2, CASTLE_X, 333, Math.min(1, (W - 20) / t2.W));
+    ctx.restore();
+  }
+  // 상태창 아래에 화면 밖 거리와 진행 방향을 표시한다.
+  if (g.phase === 'play') for (const e of g.enemies) {
+    if (!e.rag || e.state !== 'rag') continue;
+    const { x, y } = e.rag.center();
+    if (y >= -sky) continue;
+    const up = e.rag.vel(HIP).y < 0;
+    ctx.save();
+    outlinedText(ctx, `${up ? '↑' : '↓'} ${Math.ceil(-sky - y)}`,
+      Math.max(32, Math.min(W - 32, x)), 150 - sky, 21, up ? PAL.bone : '#ffd45a');
     ctx.restore();
   }
 }
